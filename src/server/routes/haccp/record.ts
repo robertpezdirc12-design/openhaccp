@@ -7,6 +7,7 @@ import { CLOCK_SKEW_MARK_MS, personLabel } from '../../../shared/haccp/format.ts
 import type { Evaluation, EvaluationCheck } from '../../../shared/haccp/fields.ts';
 import { chainVerification, coverage, coverageQuery, entryDetail, entryList, entryListQuery, recordFilters, series, seriesQuery } from '../../../shared/haccp/record.ts';
 import { config } from '../../config.ts';
+import { summaryFor } from '../../haccp/summary.ts';
 import { nameFor, textsFor } from '../../haccp/forms.ts';
 import type { UiLang } from '../../../shared/lang.ts';
 import { currentProfiles } from '../../haccp/limits.ts';
@@ -119,7 +120,7 @@ export const recordRoutes: FastifyPluginAsyncZod = async (app) => {
     return {
       entry: dto(row, req.uiLang),
       chain: chain.map((r) => dto(r, req.uiLang)),
-      deviation: dev ?? null,
+      deviation: dev ? { ...dev, summary: summaryFor(dev.summary, { key: row.template_key, name: row.template_name, pack_key: row.template_pack_key }, row.equipment_name, templateDefinition.parse(version.definition), row.evaluation as Evaluation, req.uiLang) } : null,
       due: due
         ? dueView.parse({
             id: due.id,

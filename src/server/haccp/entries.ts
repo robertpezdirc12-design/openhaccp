@@ -2,8 +2,8 @@ import { audit } from '../audit.ts';
 import type { Db, EntryCapture } from '../db.ts';
 import { notFound, Problem } from '../http/problem.ts';
 import type { Actor } from '../policy.ts';
-import { templateDefinition, type Evaluation, type StoredCorrectiveAction, type TemplateDefinition } from '../../shared/haccp/fields.ts';
-import { formatMinutes, formatTemp, formatNumber } from '../../shared/haccp/format.ts';
+import { templateDefinition, type StoredCorrectiveAction } from '../../shared/haccp/fields.ts';
+import { deviationSummary } from './summary.ts';
 import { cleanCapture } from './canonical.ts';
 import { chainHash, lockChainHead } from './chain.ts';
 import { isLate } from './due.ts';
@@ -54,22 +54,6 @@ export const AGENT_MAX_AGE_MS = 60 * 60_000;
 export const MAX_AGE_MS = 30 * 86_400_000;
 
 const validation = (errors: { field: string; message: string }[]) => new Problem(400, 'validation', 'Die Eingaben sind nicht gültig.', errors[0]?.message, { errors });
-
-/** "Kühlschrank 1: 9,1 °C über 7,0 °C" — what was wrong, for lists and the PDF. */
-export function deviationSummary(where: string, def: TemplateDefinition, ev: Evaluation) {
-  const parts = ev.checks
-    .filter((c) => !c.ok)
-    .map((c) => {
-      const f = def.fields.find((x) => x.key === c.field);
-      const fmt = (v: number) => (c.unit === '°C' ? formatTemp(v) : formatNumber(v, c.unit));
-      if (c.rule === 'max_duration' && typeof c.value === 'number') return `${c.label} ${formatMinutes(c.value)} statt höchstens ${formatMinutes(c.max!)}`;
-      if (typeof c.value === 'number' && c.max !== null && c.value > c.max) return `${fmt(c.value)} über ${fmt(c.max)}`;
-      if (typeof c.value === 'number' && c.min !== null && c.value < c.min) return `${fmt(c.value)} unter ${fmt(c.min)}`;
-      if (typeof c.value === 'boolean') return `${f?.label ?? c.label}: ${c.value ? 'Ja' : 'Nein'}`;
-      return `${f?.label ?? c.label}: ${String(c.value)}`;
-    });
-  return `${where}: ${parts.join('; ')}`.slice(0, 300);
-}
 
 /**
  * The single write path for check entries and corrections (design.md D2): performer and PIN, template version and

@@ -12,6 +12,7 @@ import { OUTCOME, VIA } from '../../shared/haccp/labels.ts';
 import type { Db } from '../db.ts';
 import { getBlob } from '../files/store.ts';
 import { dateTime } from '../haccp-export/data.ts';
+import { summaryFor } from '../haccp/summary.ts';
 import { loadEntry } from '../haccp/query.ts';
 import { demoWatermark, drawMark, face, PDF_COLOURS as C, registerBrandFonts } from './brand.ts';
 
@@ -75,7 +76,7 @@ export async function loadEntryDoc(db: Db, organizationId: string, id: string, d
     templateVersion: version.version,
     siteName: site?.name ?? null,
     areaName: area?.name ?? null,
-    deviation: dev ?? null,
+    deviation: dev ? { ...dev, summary: summaryFor(dev.summary, template, entry.equipmentName, storedDefinition, entry.evaluation, lang) } : null,
     findings: lang === 'sl' ? findings.map((f) => ({ ...f, title: findingTitleFor(f.title, f.field_key, storedDefinition, texts) })) : findings,
     correctedBySeq: newer ? Number(newer.seq) : null,
     correctsSeq: original ? Number(original.seq) : null,

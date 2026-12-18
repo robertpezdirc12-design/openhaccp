@@ -68,6 +68,20 @@ beforeEach(async () => {
 const docOf = async (siteId?: string) => inspectionDoc(await loadExport(ctx.db, k.org, { ...DEC, includeStaff: false, siteId }), { number: '2026-0001', createdAt: new Date(), createdBy: 'Erika Mustermann' });
 
 describe('inspection PDF, wave 2', () => {
+  it('shows translated incident choices and predefined actions without changing the report', async () => {
+    await ctx.app.inject({ method: 'PUT', url: '/api/v1/language', headers: { cookie: k.cookies.owner }, payload: { language: 'sl' } });
+    const list = await k.as('owner').get('/deviations?kind=incident');
+    const incident = list.body.items[0];
+    expect(incident).toMatchObject({ templateName: 'Prijavi dogodek', incident: { kind: 'Najden tujek', description: 'Glassplitter in der Salatbar' }, correctiveAction: { key: 'discarded', text: 'Živila zavržena' } });
+    const detail = await k.as('owner').get(`/deviations/${incident.id}`);
+    expect(detail.body.deviation.correctiveAction.text).toBe('Živila zavržena');
+    expect(detail.body.entry.correctiveAction.text).toBe('Ware entsorgt');
+    const exp = await loadExport(ctx.db, k.org, { ...DEC, includeStaff: false }, 'sl');
+    expect(exp.incidents[0]).toMatchObject({ kind: 'Najden tujek', description: 'Glassplitter in der Salatbar', correctiveAction: 'Živila zavržena' });
+    const before = await ctx.db.selectFrom('deviation').select('corrective_action').where('id', '=', incident.id).executeTakeFirstOrThrow();
+    expect(before.corrective_action).toMatchObject({ text: 'Ware entsorgt' });
+  });
+
   it('lists incidents, findings and sensor alarms in their own sections and marks sensor and offline entries', async () => {
     const doc = await docOf();
     const section = (h: string) => doc.sections.find((s) => s.heading === h)!;

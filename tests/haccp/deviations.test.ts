@@ -1,4 +1,7 @@
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
+import { orgDay } from '../../src/server/haccp/due.ts';
+import { loadExport } from '../../src/server/haccp-export/data.ts';
+import { loadEntryDoc, entryContent } from '../../src/server/pdf/entry.ts';
 import { reset, testApp } from '../helpers.ts';
 import { haccpOrg } from './fixtures.ts';
 
@@ -36,6 +39,37 @@ describe('deviations list and detail', () => {
     expect(detail.headers.etag).toBe(`"${detail.body.deviation.version}"`);
     expect(detail.body.entry).toMatchObject({ id: old.entry.id, outcome: 'deviation', deviationId: old.id });
     expect(detail.body.followUpEntry).toBeNull();
+  });
+
+  it('localizes generated summaries across views but preserves edits and stored evidence', async () => {
+    const d = await warmFridge(new Date(Date.now() - 60_000));
+    const original = await ctx.db.selectFrom('deviation').select(['summary', 'corrective_action']).where('id', '=', d.id).executeTakeFirstOrThrow();
+    await ctx.app.inject({ method: 'PUT', url: '/api/v1/language', headers: { cookie: k.cookies.owner }, payload: { language: 'sl' } });
+    const list = await k.as('owner').get('/deviations');
+    const item = list.body.items.find((x: { id: string }) => x.id === d.id);
+    expect(item).toMatchObject({ templateName: 'Temperatura hladilnika', summary: 'Kühlschrank 1: 9,1 °C nad 7,0 °C' });
+    const detail = await k.as('owner').get(`/deviations/${d.id}`);
+    expect(detail.body.deviation.summary).toBe(item.summary);
+    expect(detail.body.entry.hash).toBe(d.entry.hash);
+    const rec = await k.as('owner').get(`/record/entries/${d.entry.id}`);
+    expect(rec.body.deviation.summary).toBe(item.summary);
+    const pdf = entryContent((await loadEntryDoc(ctx.db, k.org, d.entry.id, false, 'sl'))!);
+    expect(JSON.stringify(pdf)).toContain(item.summary);
+    const today = await orgDay(ctx.db, k.org);
+    const exp = await loadExport(ctx.db, k.org, { from: today, to: today, includeStaff: false }, 'sl');
+    expect(exp.deviations.find((x) => x.id === d.id)?.summary).toBe(item.summary);
+    expect(await ctx.db.selectFrom('deviation').select(['summary', 'corrective_action']).where('id', '=', d.id).executeTakeFirstOrThrow()).toEqual(original);
+    await ctx.db.updateTable('deviation').set({ summary: 'Ročno spremenjen opis' }).where('id', '=', d.id).execute();
+    expect((await k.as('owner').get(`/deviations/${d.id}`)).body.deviation.summary).toBe('Ročno spremenjen opis');
+    expect((await k.as('reader').get(`/deviations/${d.id}`)).body.deviation.summary).toBe('Ročno spremenjen opis');
+  });
+
+  it('translates generated boolean summaries but keeps a user-written action verbatim', async () => {
+    const { deviationId } = await k.recordAt(new Date(Date.now() - 60_000), { templateId: k.templates.chill, equipmentId: k.equipment.fridge, values: { temp: 4, door_seal_ok: false }, correctiveAction: { key: 'adjust', text: 'Ročni ukrep: preveriti vrata' } });
+    await ctx.app.inject({ method: 'PUT', url: '/api/v1/language', headers: { cookie: k.cookies.owner }, payload: { language: 'sl' } });
+    const out = await k.as('owner').get(`/deviations/${deviationId}`);
+    expect(out.body.deviation.summary).toBe('Kühlschrank 1: Vrata dobro tesnijo: Ne');
+    expect(out.body.deviation.correctiveAction.text).toBe('Ročni ukrep: preveriti vrata');
   });
 
   it('pages with a cursor across open and closed', async () => {

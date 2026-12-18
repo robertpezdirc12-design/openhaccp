@@ -9,6 +9,7 @@ import { formatDate, initialsOf, personLabel } from '../../shared/haccp/format.t
 import { ALLERGEN, ALLERGENS, BUSINESS_TYPE, CAPTURE_MODE, WEEKDAY } from '../../shared/haccp/labels.ts';
 import type { UiLang } from '../../shared/lang.ts';
 import { applyTexts } from '../../shared/haccp/i18n.ts';
+import { summaryFor } from '../haccp/summary.ts';
 import { actionTextFor, findingTitleFor, nameFor, textsFor } from '../haccp/forms.ts';
 import { captureMarksIn, formatTempIn, formatValueIn, labelIn, limitTextIn, textsIn } from './lang.ts';
 
@@ -218,7 +219,7 @@ export async function loadExport(db: Db, organizationId: string, scope: ExportSc
     .leftJoin('equipment as q', 'q.id', 'd.equipment_id')
     .leftJoin('check_entry as f', 'f.id', 'd.follow_up_entry_id')
     .leftJoin('check_due as fd', 'fd.id', 'd.follow_up_due_id')
-    .select(['d.id', 'd.detected_at', 'd.summary', 'd.corrective_action', 'd.follow_up_required', 'd.status', 'd.closed_at', 'd.close_note', 'e.id as entry_id', 'e.seq', 'e.values', 'ev.definition', 't.category', 't.name as template_name', 't.key as template_key', 't.pack_key as template_pack_key', 'q.name as equipment_name', 'f.seq as follow_up_seq', 'f.outcome as follow_up_outcome', 'f.performed_at as follow_up_at', 'fd.status as follow_up_status', 'fd.window_end as follow_up_due'])
+    .select(['d.id', 'd.detected_at', 'd.summary', 'd.corrective_action', 'd.follow_up_required', 'd.status', 'd.closed_at', 'd.close_note', 'e.id as entry_id', 'e.seq', 'e.values', 'e.evaluation', 'ev.definition', 't.category', 't.name as template_name', 't.key as template_key', 't.pack_key as template_pack_key', 'q.name as equipment_name', 'f.seq as follow_up_seq', 'f.outcome as follow_up_outcome', 'f.performed_at as follow_up_at', 'fd.status as follow_up_status', 'fd.window_end as follow_up_due'])
     .where('d.organization_id', '=', organizationId)
     .where('d.detected_at', '>=', start)
     .where('d.detected_at', '<', end);
@@ -235,7 +236,7 @@ export async function loadExport(db: Db, organizationId: string, scope: ExportSc
     when: dateTime(d.detected_at, tz, lang),
     seq: Number(d.seq),
     what: [lang === 'sl' ? nameFor({ key: d.template_key, name: d.template_name, pack_key: d.template_pack_key }, 'sl') : d.template_name, d.equipment_name].filter(Boolean).join(' · '),
-    summary: d.summary,
+    summary: lang === 'sl' ? summaryFor(d.summary, { key: d.template_key, name: d.template_name, pack_key: d.template_pack_key }, d.equipment_name, d.definition as TemplateDefinition, d.evaluation as import('../../shared/haccp/fields.ts').Evaluation, lang) : d.summary,
     correctiveAction: lang === 'sl' ? actionTextFor(d.corrective_action as { key?: string; text: string } | null, d.definition as TemplateDefinition, textsFor({ key: d.template_key, name: d.template_name, pack_key: d.template_pack_key }, d.definition as TemplateDefinition, 'sl'), 'sl') : actionText(d.corrective_action),
     followUp: d.follow_up_seq
       ? t('exp.followUp.entry', { seq: d.follow_up_seq, at: dateTime(d.follow_up_at!, tz, lang), outcome: t(d.follow_up_outcome === 'ok' ? 'exp.followUp.ok' : 'exp.followUp.again') })
