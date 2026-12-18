@@ -17,7 +17,9 @@ internal static class Launcher
             return 0;
         }
         if (args.Length != 0) { Console.Error.WriteLine("Neznana možnost. Uporabi --help."); return 2; }
-        string data = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "OpenHACCP");
+        string local = Environment.GetEnvironmentVariable("LOCALAPPDATA");
+        if (String.IsNullOrWhiteSpace(local)) local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        string data = Path.Combine(local, "OpenHACCP");
         bool hasMutex = false;
         Mutex mutex = null;
         try
