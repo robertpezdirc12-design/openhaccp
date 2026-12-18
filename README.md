@@ -24,7 +24,7 @@ Navodila za obrat: [docs/anleitung.md](docs/anleitung.md). Sodelovanje in prijav
 
 ## Jeziki
 
-Vmesnik podpira nemščino, angleščino in slovenščino; pri vnosu kontrol so na voljo tudi dodatni jeziki. Gostitelji v `EN_HOSTS` privzeto uporabljajo angleščino, drugi nemščino, uporabnik pa lahko jezik zamenja. Dokumenti in predloge temeljijo na isti evropski in nemški zakonodaji.
+Vmesnik podpira nemščino, angleščino in slovenščino; pri vnosu kontrol so na voljo tudi dodatni jeziki. Gostitelji v `EN_HOSTS` privzeto uporabljajo angleščino, drugi nemščino, uporabnik pa lahko jezik zamenja. Dokumenti in predloge temeljijo na isti evropski in nemški zakonodaji. Novi osnutek koncepta HACCP se pri slovenski izbiri ustvari v slovenščini; že shranjeni ali spremenjeni koncepti se samodejno ne prepisujejo in ohranijo jezik nastanka.
 
 ## Pomočniki UI in MCP
 

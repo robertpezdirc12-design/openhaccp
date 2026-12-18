@@ -6,6 +6,7 @@ import { schedule } from '../../src/shared/haccp/schedule.ts';
 import { DEFAULT_PROFILES } from '../../src/server/haccp/limits.ts';
 import { PACKS } from '../../src/server/packs/index.ts';
 import { equipmentSuggestionsSl, furtherReadingSl } from '../../src/server/packs/i18n/onboarding-sl.ts';
+import { conceptStarterSl, localizeConceptStarter } from '../../src/server/packs/i18n/concept-sl.ts';
 import { client, reset, setupOrganization, testApp, userWithRole } from '../helpers.ts';
 
 const https = /^https:\/\/\S+$/;
@@ -59,6 +60,28 @@ describe('pack data', () => {
     }
   });
 
+  it('translates all shipped concept starter fields without changing their numbers or legal identifiers', () => {
+    const fields = ['processStep', 'hazard', 'controlMeasure', 'criticalLimit', 'monitoring', 'correctiveAction', 'verification', 'responsible'] as const;
+    for (const pack of PACKS) for (const step of pack.conceptStarter) {
+      const translated = localizeConceptStarter(step, 'sl');
+      expect(translated.templateKey).toBe(step.templateKey);
+      expect(translated.hazardKind).toBe(step.hazardKind);
+      expect(translated.classification).toBe(step.classification);
+      for (const field of fields) {
+        const original = step[field];
+        if (!original) continue;
+        expect(conceptStarterSl[original], `${pack.key}: ${original}`).toBeTruthy();
+        expect(translated[field], `${pack.key}: ${field}`).toBe(conceptStarterSl[original]);
+        expect(translated[field]!.match(/\d+(?:[.,]\d+)?/g) ?? []).toEqual(original.match(/\d+(?:[.,]\d+)?/g) ?? []);
+        for (const identifier of ['Tier-LMHV', 'TLMV', 'BfR', 'Cook & Chill']) {
+          if (original.includes(identifier)) expect(translated[field], original).toContain(identifier);
+        }
+      }
+      expect(localizeConceptStarter(step, 'de')).toEqual(step);
+      expect(localizeConceptStarter(step, 'en')).toEqual(step);
+    }
+  });
+
   it('translates every shipped onboarding suggestion and source description', () => {
     for (const pack of PACKS) {
       for (const item of pack.equipmentSuggestions) expect(equipmentSuggestionsSl[item.name], item.name).toBeTruthy();
@@ -101,6 +124,19 @@ describe('packs API', () => {
     expect(install.status).toBe(200);
     const stored = await ctx.db.selectFrom('equipment').select('name').where('organization_id', '=', org).execute();
     expect(stored.map((e) => e.name)).toContain('Hladilnik v kuhinji');
+    const overview = await owner.get('/haccp/concept');
+    expect(overview.body.draft.steps[0].processStep).toBe('Prejem blaga');
+    expect(overview.body.draft.steps[0].hazard).toBe('Hlajeno blago prispe pretoplo ali poškodovano');
+    // Reinstalling does not replace an existing draft or its user-edited text.
+    const draftId = overview.body.draft.id;
+    await ctx.db.updateTable('haccp_concept_step').set({ hazard: 'Posebna nevarnost obrata' }).where('concept_version_id', '=', draftId).where('position', '=', 0).execute();
+    await owner.post('/packs/restaurant/install', { businessType: 'restaurant' });
+    expect((await owner.get('/haccp/concept')).body.draft.steps[0].hazard).toBe('Posebna nevarnost obrata');
+    expect((await owner.del('/haccp/concept/draft')).status).toBe(204);
+    const fresh = await owner.post('/haccp/concept/draft', { from: 'starter' });
+    expect(fresh.status).toBe(201);
+    expect(fresh.body.steps[0].processStep).toBe('Prejem blaga');
+    expect(fresh.body.steps[0].hazard).toBe('Hlajeno blago prispe pretoplo ali poškodovano');
   });
 
   it('lists the seven packs and shows one with schedules, sources and further reading', async () => {

@@ -9,6 +9,7 @@ import { config } from '../../config.ts';
 import type { Db } from '../../db.ts';
 import { assertIfMatch, setETag, versionOf } from '../../http/concurrency.ts';
 import { notFound, Problem } from '../../http/problem.ts';
+import { localizeConceptStarter } from '../../packs/i18n/concept-sl.ts';
 import { packByKey } from '../../packs/index.ts';
 import { renderConcept } from '../../pdf/concept.ts';
 import { UI_LANGS } from '../../../shared/lang.ts';
@@ -129,7 +130,10 @@ export const conceptRoutes: FastifyPluginAsyncZod = async (app) => {
         const pack = packByKey(settings?.business_type ?? '');
         if (!pack?.conceptStarter.length) throw new Problem(409, 'no-starter', 'Für Deinen Betrieb gibt es keine Startvorlage.', 'Wähle in der Einrichtung zuerst die Betriebsart.');
         const keys = await tx.selectFrom('check_template').select(['id', 'key']).where('organization_id', '=', org).where('archived_at', 'is', null).execute();
-        steps = pack.conceptStarter.map(({ templateKey, ...s }) => ({ ...s, templateId: keys.find((k) => k.key === templateKey)?.id ?? null }));
+        steps = pack.conceptStarter.map((source) => {
+          const { templateKey, ...s } = localizeConceptStarter(source, req.uiLang);
+          return { ...s, templateId: keys.find((k) => k.key === templateKey)?.id ?? null };
+        });
       } else steps = [];
       const v = await tx.insertInto('haccp_concept_version').values({ organization_id: org, version: (rows.at(-1)?.version ?? 0) + 1, status: 'draft', scope_note: scopeNote, created_by: actor.userId }).returning('id').executeTakeFirstOrThrow();
       await insertSteps(tx, org, v.id, steps);

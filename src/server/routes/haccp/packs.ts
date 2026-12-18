@@ -72,7 +72,7 @@ export const packRoutes: FastifyPluginAsyncZod = async (app) => {
     requirePermission(actor, 'plan', 'write');
     const p = packByKey(req.params.key);
     if (!p) throw notFound('Paket');
-    const result = await db.transaction().execute((tx) => installPack(tx, actor, p, req.body));
+    const result = await db.transaction().execute((tx) => installPack(tx, actor, p, { ...req.body, language: req.uiLang }));
     await regenerateDue(db, actor.organizationId);
     return result;
   });
