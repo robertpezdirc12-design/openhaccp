@@ -1,69 +1,68 @@
-# Betrieb
+# Delovanje
 
-## Ein Image, drei Wege
+## Ena slika, trije načini
 
-Das Docker-Image enthält API und gebaute Weboberfläche. Beim Start wendet der Server ausstehende Migrationen an und nimmt erst danach Anfragen an; ein Deploy braucht keinen eigenen Migrationsschritt. `GET /api/v1/health` antwortet mit 200 und `{"ok":true}`, sobald die Datenbank erreichbar ist (auch der `HEALTHCHECK` im Image nutzt das).
+Slika Docker vsebuje API in zgrajeni spletni vmesnik. Strežnik ob zagonu izvede čakajoče migracije in šele nato sprejema zahteve; ločen korak migracije ni potreben. `GET /api/v1/health` vrne 200 in `{"ok":true}`, ko je baza dosegljiva (uporablja ga tudi `HEALTHCHECK` v sliki).
 
-**Coolify (oder ein anderer Orchestrator):** Baue aus dem `Dockerfile`, Port 3400, Health-Check-Pfad `/api/v1/health`. Setze mindestens `DATABASE_URL`, `PUBLIC_URL`, `DATA_KEY` (`openssl rand -base64 32`), `SMTP_URL`, `MAIL_FROM`, `COOKIE_SECURE=true` und `TRUST_PROXY` (Adresse des Proxys). Hänge ein Volume an `/data` (hochgeladene Dateien).
+**Coolify ali drug orkestrator:** zgradi iz `Dockerfile`, vrata 3400, pot preverjanja `/api/v1/health`. Nastavi vsaj `DATABASE_URL`, `PUBLIC_URL`, `DATA_KEY` (`openssl rand -base64 32`), `SMTP_URL`, `MAIL_FROM`, `COOKIE_SECURE=true` in `TRUST_PROXY` (naslov posrednika). Priklopi nosilec na `/data` za naložene datoteke.
 
-Signiert Dein Mail-Relay nicht selbst, setzt die App die DKIM-Signatur: `DKIM_PRIVATE_KEY` (RSA-Schlüssel im PEM-Format, als eine Base64-Zeile) und `DKIM_SELECTOR`, dazu den öffentlichen Schlüssel als TXT-Eintrag `<selector>._domainkey.<Domain aus MAIL_FROM>`.
+Če poštni posrednik ne podpisuje sam, aplikacija doda podpis DKIM: `DKIM_PRIVATE_KEY` (ključ RSA v obliki PEM kot ena vrstica Base64) in `DKIM_SELECTOR`; javni ključ dodaj kot zapis TXT `<selector>._domainkey.<domena iz MAIL_FROM>`.
 
-**Eigener Server mit Caddy:** Lege `deploy/.env` an (Modus 600, nie committen) mit `DOMAIN`, `POSTGRES_PASSWORD`, `DATA_KEY`, `SMTP_URL`, `MAIL_FROM` und starte:
+**Lastni strežnik s Caddy:** ustvari `deploy/.env` z dovoljenji 600 (nikoli ga ne objavi), nastavi `DOMAIN`, `POSTGRES_PASSWORD`, `DATA_KEY`, `SMTP_URL`, `MAIL_FROM` in zaženi:
 
 ```sh
 docker compose -f deploy/compose.yml --env-file deploy/.env up -d --build
 ```
 
-Caddy holt das HTTPS-Zertifikat selbst. Öffne `https://<domain>` und lege die Organisation und den ersten Admin an, oder führe `seed:accounts` aus (unten).
+Caddy sam pridobi potrdilo HTTPS. Odpri `https://<domain>` in ustvari organizacijo ter prvega skrbnika ali zaženi `seed:accounts` spodaj.
 
-**Hinter einem vorhandenen Proxy (NGINX, Traefik):** zusätzlich `-f deploy/compose.external.yml`. Caddy startet dann nicht, die App lauscht per HTTP auf `APP_BIND_ADDRESS:APP_PORT` (Standard `127.0.0.1:3400`). `TRUST_PROXY` muss die Adresse Deines Proxys nennen, sonst sieht die App alle Besucher als einen (gemeinsames Rate-Limit, falsche Adressen im Audit-Log).
+**Za obstoječim posrednikom (NGINX, Traefik):** dodaj `-f deploy/compose.external.yml`. Caddy se ne zažene, aplikacija pa posluša prek HTTP na `APP_BIND_ADDRESS:APP_PORT` (privzeto `127.0.0.1:3400`). `TRUST_PROXY` mora vsebovati naslov posrednika, sicer aplikacija vse obiskovalce vidi kot enega (skupna omejitev zahtev in napačni naslovi v revizijskem dnevniku).
 
-Alle Einstellungen mit Bedeutung und Voreinstellung stehen in `.env.example`.
+Pomeni in privzete vrednosti vseh nastavitev so v `.env.example`.
 
-## Zugänge ohne Klicken anlegen
+## Ustvarjanje računov brez klikanja
 
 ```sh
 ADMIN_EMAIL=… ADMIN_PASSWORD=… TEST_EMAIL=… TEST_PASSWORD=… npm run seed:accounts
-# im Container: docker compose … exec app node src/server/seed-accounts-cli.ts
+# V vsebniku: docker compose … exec app node src/server/seed-accounts-cli.ts
 ```
 
-Legt bei leerer Datenbank die Organisation (`ORGANIZATION_NAME`, sonst der Markenname), den Admin und optional einen Test-Zugang mit der Rolle Mitarbeit an und schließt die Einrichtung ab. Ein zweiter Lauf ändert nichts; bestehende Zugänge und Passwörter bleiben, wie sie sind. Passwörter werden nie ausgegeben. Nimm sie aus Deinem Secret-Speicher, nicht aus der Shell-History. Mit `MULTI_TENANT=true` verweigert der Befehl den Dienst (dort legt die Betreiber-API Organisationen an).
+Pri prazni bazi ustvari organizacijo (`ORGANIZATION_NAME`, sicer ime znamke), skrbnika in po želji testni račun z vlogo sodelavca ter zaključi nastavitev. Ponovni zagon ne spremeni obstoječih računov ali gesel. Gesla se nikoli ne izpišejo; pridobi jih iz varne shrambe, ne iz zgodovine lupine. Pri `MULTI_TENANT=true` ukaz ne deluje, saj organizacije ustvari API upravljavca.
 
-## Suchmaschinen
+## Iskalniki
 
-Ohne `ALLOW_INDEXING=true` trägt jede Antwort `X-Robots-Tag: noindex, nofollow` und jede Seite das passende Meta-Tag. Setze es erst, wenn das Produkt öffentlich gefunden werden soll.
+Brez `ALLOW_INDEXING=true` vsak odgovor vsebuje `X-Robots-Tag: noindex, nofollow`, vsaka stran pa ustrezen metapodatek. Vklopi šele, ko želiš javno indeksiranje.
 
-## Betreiber, Impressum, Datenschutz
+## Upravljavec, kolofon in zasebnost
 
-Die Fußzeile der Landingpage, der Anmeldeseiten und der App nennt, wer diese Installation betreibt, und verlinkt Impressum, Datenschutz und den Quellcode (AGPL-3.0, Abschnitt 13). Name und Adressen stehen nie im Code, sondern in der Umgebung:
+Noga pristajalne strani, prijave in aplikacije navaja upravljavca in povezave do kolofona, politike zasebnosti in izvorne kode (AGPL-3.0, razdelek 13). Podatki so v okolju, ne v kodi:
 
-- `OPERATOR_LINE`: freier Text, zum Beispiel Name und Anschrift. Leer: keine Betreiberzeile.
-- `IMPRINT_URL`, `PRIVACY_URL`: Adressen von Impressum und Datenschutzerklärung; `%LANG%` wird zu `de` oder `en`. Leer: kein Link. Mit `PRIVACY_URL` steht unter „Interesse melden“ ein Hinweis auf die Datenschutzerklärung.
-- `CONTACT_URL`: Ziel von „Interesse melden“ und „Problem melden“. Eine `mailto:`-Adresse bekommt Betreff und Text vorbelegt; ohne Wert geht der Link zu den GitHub-Issues, wo Anfragen öffentlich wären.
+- `OPERATOR_LINE`: besedilo, na primer ime in naslov. Prazno pomeni brez vrstice.
+- `IMPRINT_URL`, `PRIVACY_URL`: povezavi do kolofona in politike zasebnosti; `%LANG%` se nadomesti z izbrano jezikovno kodo. Prazna vrednost skrije povezavo. `PRIVACY_URL` doda obvestilo pod povezavo za izkaz interesa.
+- `CONTACT_URL`: cilj povezav za izkaz interesa in prijavo težave. Pri naslovu `mailto:` sta zadeva in besedilo vnaprej izpolnjena; brez vrednosti vodi na javne zahtevke GitHub.
+- `HOSTED_SIGNUP_URL`: prijavna stran gostovane izdaje. Prazna vrednost prikaže, da naročanje še ni na voljo, in povezavo za interes prek `CONTACT_URL`. Nastavljena vrednost HTTP ali HTTPS omogoči prikaz cene, pogojev za podjetja, 14-dnevnega preizkusa in povezave z `lang` ter `src=landing`. Odgovor FAQ in JSON-LD sledita isti nastavitvi. Različici v `src/landing/*.html` sta med `<!--interest-->…<!--/interest-->` in `<!--signup-->…<!--/signup-->`.
 
-- `HOSTED_SIGNUP_URL`: Anmeldeseite einer gehosteten Ausgabe. Leer: Der Preisblock der Landingpage sagt „Noch nicht buchbar“ und bietet „Interesse melden“ über `CONTACT_URL`. Gesetzt (http oder https): Der Preisblock wird buchbar, mit Netto- und Bruttopreis, der Zeile „nur für Unternehmer“, „14 Tage kostenlos testen …“ und dem Link „14 Tage testen“ / „Start the 14-day trial“ auf diese Adresse mit `lang=de|en` und `src=landing`. Die FAQ-Antwort zum Preis und das JSON-LD folgen demselben Schalter. In `src/landing/*.html` stehen beide Fassungen zwischen `<!--interest-->…<!--/interest-->` und `<!--signup-->…<!--/signup-->`.
+### Izvorna koda te različice (`GET /source`)
 
-### Quellcode dieser Version (`GET /source`)
+Slika pri gradnji shrani trenutni commit z `git archive HEAD` v `/app/source/source.tar.gz`, SHA pa v `/app/source/GIT_SHA`. `GET /source` brez prijave vrne arhiv z glavo `X-Git-Sha`; noga prikaže tudi povezavo do kode te različice. Če `.git` v kontekstu gradnje manjka (Coolify ga odstrani), slika arhivira kontekst brez datotek, izključenih z `.dockerignore`, in brez `.env`. SHA dobi iz `GIT_SHA` ali `SOURCE_COMMIT`, ki ga nastavi Coolify. Brez arhiva pri razvoju `/source` vrne 404 in dokument o napaki, povezave pa ni. Z `.git` arhiv vsebuje le objavljene spremembe, brez njega ves kontekst: sliko gradi iz čistega stanja. Okoljska `GIT_SHA` preglasi vrednost v sliki, `SOURCE_ARCHIVE` pa pot arhiva.
 
-Das Docker-Image packt beim Bau den gebauten Commit mit `git archive HEAD` nach `/app/source/source.tar.gz` und dessen SHA nach `/app/source/GIT_SHA`. `GET /source` liefert das Archiv ohne Anmeldung (Header `X-Git-Sha`), und jede Fußzeile zeigt dann neben dem Repository-Link „Quellcode dieser Version“. Fehlt `.git` im Bau-Kontext (Coolify löscht es vor dem Bau), packt das Image stattdessen den Kontext selbst, ohne das, was `.dockerignore` ausschließt, und ohne `.env`; die SHA kommt dann aus `GIT_SHA` oder aus `SOURCE_COMMIT`, das Coolify setzt. Ohne Archiv (Entwicklung) antwortet `/source` mit 404 und einem Problem-Dokument, und der Link fehlt. Mit `.git` enthält das Archiv nur, was committet ist; ohne `.git` alles im Kontext: Baue Images aus einem sauberen Stand. `GIT_SHA` in der Umgebung überschreibt die SHA aus dem Image, `SOURCE_ARCHIVE` den Pfad des Archivs.
+Strežniški dnevnik vsebuje metodo, naslov in gostitelja zahteve, ne pa IP-naslova. Vse tri datoteke Compose omejujejo dnevnike vsebnikov na tri datoteke po 10 MB.
 
-Das Server-Protokoll enthält Methode, Adresse und Host jeder Anfrage, aber keine IP-Adresse. Alle drei Compose-Dateien begrenzen die Container-Protokolle auf drei Dateien zu je 10 MB.
+## Varnostno kopiranje, posodobitev in obnovitev
 
-## Sichern, aktualisieren, zurückspielen
+Bazo (`pg_dump`) in datotečni nosilec (`/data`) varnostno kopiraj skupaj in kopije prenesi s strežnika. `DATA_KEY` hrani ločeno: brez njega skrivnosti TOTP, OIDC in spletnih kavljev niso berljive, z drugim ključem pa se strežnik ne zažene.
 
-Sichere Datenbank (`pg_dump`) und das Datei-Volume (`/data`) zusammen und kopiere beides vom Server weg. Bewahre `DATA_KEY` getrennt auf: Ohne ihn sind TOTP-Geheimnisse, OIDC- und Webhook-Geheimnisse nicht lesbar, und mit einem anderen Schlüssel startet der Server nicht.
+Vsaka anonimizacija je v bazi (`erasure_log`) in dodana v `FILES_DIR/erasure-log.jsonl`. Ob zagonu strežnik ponovno anonimizira vsako osebo iz te datoteke, ki jo je obnovljena baza vrnila. Zato ob obnovi ohrani aktualni `erasure-log.jsonl`.
 
-Jede Anonymisierung steht in der Datenbank (`erasure_log`) und wird an `FILES_DIR/erasure-log.jsonl` angehängt. Beim Start anonymisiert der Server jede Person aus dieser Datei erneut, die eine zurückgespielte Datenbank wiedergebracht hat. Behalte beim Zurückspielen deshalb die aktuelle `erasure-log.jsonl`.
-
-Mit den Compose-Dateien aus `deploy/` (hinter einem eigenen Proxy überall zusätzlich `-f deploy/compose.external.yml`):
+Z datotekami Compose iz `deploy/` (za lastnim posrednikom povsod dodaj `-f deploy/compose.external.yml`):
 
 ```sh
 dc="docker compose -f deploy/compose.yml --env-file deploy/.env"
-# sichern, außerhalb des Repositorys: sonst kann der Dump beim Bauen ins Image geraten
+# Kopiraj zunaj repozitorija, sicer lahko izpis med gradnjo zaide v sliko.
 $dc exec -T db pg_dump -U openapps -Fc openapps > ../db.dump && $dc exec -T app tar -C /data -czf - . > ../files.tgz
-# aktualisieren (vorher sichern; Migrationen laufen beim Start)
+# Posodobi (najprej varnostna kopija; migracije se izvedejo ob zagonu).
 git pull && $dc up -d --build
-# zurückspielen: ersetzt die Datenbank
+# Obnovi: zamenja podatkovno bazo.
 $dc stop app
 $dc exec -T db dropdb -U openapps openapps && $dc exec -T db createdb -U openapps openapps
 $dc exec -T db pg_restore -U openapps -d openapps --exit-on-error < ../db.dump
@@ -71,9 +70,9 @@ $dc run --rm -T --no-deps --entrypoint tar app -C /data --exclude ./erasure-log.
 $dc up -d
 ```
 
-## Der einzige Admin hat Handy und Wiederherstellungscodes verloren
+## Edini skrbnik je izgubil telefon in obnovitvene kode
 
-Ein anderer Admin kann den zweiten Faktor unter Einstellungen → Zugänge zurücksetzen. Gibt es keinen, auf dem Server (das geht am Änderungsprotokoll vorbei; halte es fest):
+Drug skrbnik lahko ponastavi drugi faktor pod Nastavitve → Računi. Če ga ni, na strežniku izvedi spodnje; to zaobide revizijski dnevnik, zato poseg posebej zabeleži:
 
 ```sql
 update app_user set totp_secret_encrypted = null, totp_pending_secret_encrypted = null, totp_enabled_at = null, totp_last_step = null where lower(email) = lower('admin@example.org');
@@ -81,15 +80,15 @@ delete from totp_recovery_code where user_id = (select id from app_user where lo
 delete from session where user_id = (select id from app_user where lower(email) = lower('admin@example.org'));
 ```
 
-## Zweiter Faktor über den Identitätsanbieter (OIDC)
+## Drugi faktor prek ponudnika identitete (OIDC)
 
-Erzwingt der Identitätsanbieter der Organisation schon MFA, kann eine OIDC-Anmeldung den TOTP-Code ersetzen: `OIDC_TRUST_MFA=true` (Standard aus), `OIDC_MFA_AMR` (Werte im `amr`, die als MFA gelten, Standard `mfa`), optional `OIDC_MFA_ACR`. Nur ein genannter Wert zählt, nie eine Kombination (RFC 8176). Mit `MULTI_TENANT` lässt es sich nicht einschalten. Schaltest Du es wieder aus, enden beim Neustart alle Sitzungen, die sich darauf gestützt haben.
+Če ponudnik identitete že zahteva MFA, lahko prijava OIDC nadomesti TOTP: `OIDC_TRUST_MFA=true` (privzeto izklopljeno), `OIDC_MFA_AMR` (vrednosti `amr`, ki pomenijo MFA, privzeto `mfa`) in po želji `OIDC_MFA_ACR`. Zadostuje posamezna navedena vrednost, ne kombinacija (RFC 8176). Pri `MULTI_TENANT` možnosti ni mogoče vklopiti. Po izklopu se ob ponovnem zagonu končajo vse seje, ki so se nanjo opirale.
 
-## Hosting für andere: mehrere Organisationen auf einer Installation
+## Gostovanje za več organizacij
 
-1. Setze `MULTI_TENANT=true` und ein `OPERATOR_TOKEN` aus mindestens 32 zufälligen Zeichen. `DEMO_MODE` lässt sich damit nicht kombinieren; die offene Einrichtungsseite ist geschlossen.
-2. Lass den Hostnamen jeder Organisation auf den Server zeigen (Wildcard-Zertifikat oder On-Demand-TLS, beschränkt auf angelegte Hostnamen).
-3. Lege eine Organisation mit ihrem ersten Admin an:
+1. Nastavi `MULTI_TENANT=true` in `OPERATOR_TOKEN` z vsaj 32 naključnimi znaki. `DEMO_MODE` s tem ni združljiv; odprta stran za nastavitev se zapre.
+2. Gostiteljsko ime vsake organizacije usmeri na strežnik (nadomestno potrdilo ali TLS na zahtevo, omejen na ustvarjena imena).
+3. Ustvari organizacijo in prvega skrbnika:
 
    ```sh
    curl -X POST https://<host>/api/v1/operator/tenants \
@@ -97,16 +96,15 @@ Erzwingt der Identitätsanbieter der Organisation schon MFA, kann eine OIDC-Anme
      -d '{"organizationName":"Beispiel gGmbH","hostname":"beispiel.example-hosting.de","adminName":"Erika Mustermann","adminEmail":"erika@example.org"}'
    ```
 
-Der Admin bekommt eine Einladung auf den Hostnamen der Organisation. `GET /api/v1/operator/tenants` listet, `PATCH /api/v1/operator/tenants/<id>` ändert Hostname oder Namen. E-Mails gehen von `MAIL_FROM` mit dem Namen der Organisation hinaus, ihre eigene Adresse wird Reply-To; `MAIL_PER_MINUTE_MAX` begrenzt die Rate je Organisation. Als Betreiber verarbeitest Du Daten im Auftrag: Schließe einen Vertrag nach Art. 28 DSGVO.
+Skrbnik prejme povabilo na gostiteljskem imenu organizacije. `GET /api/v1/operator/tenants` izpiše organizacije, `PATCH /api/v1/operator/tenants/<id>` spremeni ime ali gostitelja. Sporočila pošilja `MAIL_FROM` z imenom organizacije, njen naslov je Reply-To; `MAIL_PER_MINUTE_MAX` omejuje hitrost po organizacijah. Upravljavec obdeluje podatke po naročilu in mora skleniti pogodbo po členu 28 GDPR.
 
-**Wenn eine Organisation geht:** Export mit `GET /api/v1/operator/tenants/<id>/export.zip` (Header `X-Operator-Token`), dann `DELETE /api/v1/operator/tenants/<id>` mit `{"confirmHostname":"…"}`. Die Löschung läuft mit abgeschalteten Triggern und braucht deshalb eine Superuser-Verbindung; sie prüft vor dem Commit jeden Fremdschlüssel und steht in `operator_event` und im Löschprotokoll.
+**Ob odhodu organizacije:** izvozi z `GET /api/v1/operator/tenants/<id>/export.zip` (glava `X-Operator-Token`) in nato uporabi `DELETE /api/v1/operator/tenants/<id>` z `{"confirmHostname":"…"}`. Brisanje začasno izklopi sprožilnike in potrebuje povezavo superuporabnika; pred potrditvijo preveri vse tuje ključe ter se zabeleži v `operator_event` in dnevnik brisanj.
 
-## Erweiterungen für einen Fork
+## Razširitve za razcep
 
-Ein Fork (zum Beispiel eine gehostete Ausgabe mit Abrechnung) ergänzt Code, ohne gemeinsame Dateien zu ändern. Ohne die beiden Einstiegsdateien verhält sich die App genau wie ohne diese Erweiterungspunkte.
+Razcep, na primer gostovana izdaja z obračunavanjem, lahko doda kodo brez spreminjanja skupnih datotek. Brez obeh vstopnih datotek aplikacija deluje enako kot brez razširitvenih točk.
 
-- **Server:** `src/cloud/server/index.ts` mit `export default` eines `ServerExtension` (oder einer Liste) aus `src/server/extensions.ts`. Felder: `name`; `plugin` (Fastify-Plugin, an der Wurzel nach allen eingebauten Routen registriert); `jobs` (weitere Arten der Job-Warteschlange mit `label`, `resultPath`, `run`; die Migration des Forks erweitert `job_kind_check`); `hourly(db)` (läuft mit der stündlichen Pflege); `migrations` (absolute Ordner mit `*.sql`, laufen nach den eingebauten, Dateinamen dürfen sich nicht wiederholen); `checkConfig()` (wirft beim Start bei falscher Konfiguration); `limits`.
-- **Grenzen:** `src/server/limits.ts`. `limits.assertCanAdd({ db, organizationId, what, bytes })` wird vor dem Anlegen eines Standorts (`site`), einer Messquelle (`sensor_source`) und vor jedem Datei-Upload (`file`, mit `bytes`) gefragt; ein geworfenes `Problem` lehnt ab. `limits.writeGuard(req)` läuft vor jeder schreibenden API-Anfrage (nicht GET/HEAD/OPTIONS), nachdem `req.actor` feststeht, auch für Sensor-Eingänge und die Betreiber-API; er entscheidet selbst, was offen bleibt (Anmeldung, Exporte).
-- **Web:** `src/web/extensions.ts` lädt `src/cloud/web/index.ts` (oder `.tsx`) mit `export default` eines `WebExtension`: `routes` (`{ path, component }`, Seiten in der Shell), `nav` (Einträge wie in `src/web/lib/nav.ts`, `label` als Schlüssel aus `texts`, als `TextKey` gecastet), `banners` (Komponenten über jeder angemeldeten Seite) und `texts` (`{ de, en }`).
-- Das Docker-Image kopiert ganz `src`, also auch `src/cloud`.
-
+- **Strežnik:** `src/cloud/server/index.ts` z `export default` za `ServerExtension` ali seznam iz `src/server/extensions.ts`. Polja: `name`; `plugin` (Fastify, registriran po vseh vgrajenih poteh); `jobs` (dodatne vrste opravil z `label`, `resultPath`, `run`; migracija razširi `job_kind_check`); `hourly(db)` (urna opravila); `migrations` (absolutne mape z `*.sql`, izvedejo se po vgrajenih, imena se ne smejo ponoviti); `checkConfig()` (ob napačni konfiguraciji sproži napako pri zagonu); `limits`.
+- **Omejitve:** `src/server/limits.ts`. `limits.assertCanAdd({ db, organizationId, what, bytes })` se preveri pred ustvarjanjem lokacije (`site`), vira meritev (`sensor_source`) ali nalaganjem datoteke (`file`, z `bytes`); sproženi `Problem` zahtevo zavrne. `limits.writeGuard(req)` se izvede pred vsako zapisovalno zahtevo API (ne GET/HEAD/OPTIONS), potem ko je `req.actor` znan, tudi za vhode senzorjev in API upravljavca; sam določi izjeme, na primer prijavo in izvoze.
+- **Splet:** `src/web/extensions.ts` naloži `src/cloud/web/index.ts` ali `.tsx` z `export default` za `WebExtension`: `routes` (`{ path, component }`, strani v lupini), `nav` (vnosi kot v `src/web/lib/nav.ts`, `label` kot ključ `texts`, pretvorjen v `TextKey`), `banners` (komponente nad vsako prijavljeno stranjo) in `texts` (`{ de, en }`).
+- Slika Docker kopira celotni `src`, tudi `src/cloud`.
