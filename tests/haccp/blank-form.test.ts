@@ -36,6 +36,23 @@ describe('paper form', () => {
     expect(cover.note).toContain('nachgetragen');
   });
 
+  it('localizes unchanged Slovenian paper form labels while preserving edited fields', async () => {
+    const q = { templateId: k.templates.chill, from: FROM, days: 1 };
+    const translated = await loadBlankForm(ctx.db, k.org, q, 'sl');
+    expect(translated.template.name).toBe('Temperatura hladilnika');
+    expect(translated.template.def.fields.find((f) => f.key === 'door_seal_ok')?.label).toBe('Vrata dobro tesnijo');
+    expect(blankFormDoc(translated).sections[1]!.heading).toContain('04. 01. 2027');
+    const row = await ctx.db.selectFrom('check_template_version').select(['id', 'definition']).where('template_id', '=', k.templates.chill).executeTakeFirstOrThrow();
+    const def = row.definition as typeof translated.template.def;
+    def.fields.find((f) => f.key === 'door_seal_ok')!.label = 'Moje besedilo';
+    const changed = await k.as('owner').post(`/plan/templates/${k.templates.chill}/versions`, { definition: def, changeNote: 'Lastna oznaka' });
+    expect(changed.status).toBe(201);
+    const edited = await loadBlankForm(ctx.db, k.org, q, 'sl');
+    expect(edited.template.def.fields.find((f) => f.key === 'door_seal_ok')?.label).toBe('Moje besedilo');
+    expect(edited.template.legalBasis).toBe(translated.template.legalBasis);
+    expect((await loadBlankForm(ctx.db, k.org, q, 'de')).template.name).toBe('Kühltemperatur');
+  });
+
   it('serves a PDF for chosen units without an audit event, and refuses foreign units and too many days', async () => {
     const owner = k.as('owner');
     const res = await ctx.app.inject({ method: 'GET', url: `/api/v1/exports/blank-form.pdf?templateId=${k.templates.chill}&equipmentIds=${k.equipment.fridge}&from=${FROM}&days=7`, headers: { cookie: k.cookies.owner } });

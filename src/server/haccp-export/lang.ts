@@ -39,7 +39,7 @@ export function formatValueIn(lang: UiLang, f: Field | undefined, v: unknown): s
   if (f?.type === 'signature') return t('exp.signature');
   if (f?.type === 'temperature' && typeof v === 'number') return `${num(lang, v, 1)} °C`;
   if (f?.type === 'number' && typeof v === 'number') return `${num(lang, v, f.decimals ?? (Number.isInteger(v) ? 0 : 1))}${f.unit ? (f.unit === '%' ? ' %' : ` ${f.unit}`) : ''}`;
-  return formatValue(f, v);
+  return formatValue(f, v, lang === 'sl' ? 'sl' : 'de');
 }
 
 export const formatTempIn = (lang: UiLang, v: number) => (lang === 'de' ? formatValue({ type: 'temperature' } as Field, v) : `${num(lang, v, 1)} °C`);

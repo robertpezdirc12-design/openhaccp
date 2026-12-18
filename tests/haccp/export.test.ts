@@ -71,6 +71,35 @@ describe('inspector PDF', () => {
     expect(doc.footer).toContain('Export 2026-0009');
   });
 
+  it('localizes Slovenian exports without changing historical entries or free text', async () => {
+    const before = await ctx.db.selectFrom('check_entry').select(['id', 'values', 'hash']).where('organization_id', '=', k.org).orderBy('seq').execute();
+    const data = await loadExport(ctx.db, k.org, { ...NOV, includeStaff: false }, 'sl');
+    const section = data.templates.find((t) => t.id === k.templates.chill)!;
+    expect(section.name).toBe('Temperatura hladilnika');
+    expect(section.entries[0]!.values).toContain('Vrata dobro tesnijo Da');
+    expect(section.entries[0]!.correction?.before).toContain('Vrata dobro tesnijo Da');
+    expect(section.entries[0]!.correction?.reason).toBe('Komma vergessen');
+    expect(section.entries[0]!.day).toBe('10. 11. 2026');
+    expect(data.chain.ok).toBe(true);
+    const csv = await k.as('owner').get(`/exports/checks.csv?from=${NOV.from}&to=${NOV.to}&language=sl`);
+    expect(csv.status).toBe(200);
+    expect(csv.body).toContain('Temperatura hladilnika');
+    expect(csv.body).toContain('Vrata dobro tesnijo Da');
+    expect(csv.body).toContain('Komma vergessen');
+    const lines = (csv.body as string).slice(1).trim().split('\r\n').map((line) => line.split(';'));
+    expect(lines.find((line) => line[0] === '2')![3]).toBe('da');
+    expect(lines.find((line) => line[0] === '3')![9]).toBe('Odstopanje');
+    const german = await k.as('owner').get(`/exports/checks.csv?from=${NOV.from}&to=${NOV.to}&language=de`);
+    expect(german.body).toContain('Kühltemperatur');
+    expect(german.body).toContain('Tür schließt dicht Ja');
+    const english = await k.as('owner').get(`/exports/checks.csv?from=${NOV.from}&to=${NOV.to}&language=en`);
+    expect(english.body).toContain('Tür schließt dicht Ja');
+    const xlsx = await ctx.app.inject({ url: `/api/v1/exports/checks.xlsx?from=${NOV.from}&to=${NOV.to}&language=sl`, headers: { cookie: k.cookies.owner } });
+    expect(xlsx.statusCode).toBe(200);
+    expect(xlsx.rawPayload.subarray(0, 2).toString()).toBe('PK');
+    expect(await ctx.db.selectFrom('check_entry').select(['id', 'values', 'hash']).where('organization_id', '=', k.org).orderBy('seq').execute()).toEqual(before);
+  });
+
   it('refuses more than 366 days and lets a reader download but not staff', async () => {
     const long = await k.as('owner').post('/exports/inspection.pdf', { from: '2026-01-01', to: '2027-01-02' });
     expect(long.status).toBe(400);

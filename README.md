@@ -13,7 +13,7 @@ Brezplačna odprtokodna spletna aplikacija za evidence lastne kontrole HACCP v m
 - **Ogledi obrata** s seznamom pomanjkljivosti, roki in odgovornimi osebami.
 - **Evidence:** čas meritve in vnosa, izvajalec, omejitev in vir. Popravki ostanejo vidni; vnosi se ne prepisujejo ali brišejo. Zgoščene vrednosti SHA-256 povezujejo vnose v verigo, katere preverjanje odkrije naknadne spremembe ali izbris. Pogled vrzeli pokaže zamujene kontrole.
 - **Odstopanja**, naknadne kontrole, načrt, naprave, omejitve, dnevi zaprtja, ekipa in PIN-i, dobavitelji, 14 skupin alergenov in različice koncepta HACCP.
-- **Izvoz:** PDF za nadzor z dogodki, pomanjkljivostmi in alarmi, CSV, XLSX, papirni obrazec za izredne razmere in časovno omejene povezave za pregled brez računa, tudi po lokacijah.
+- **Izvoz:** PDF za nadzor z dogodki, pomanjkljivostmi in alarmi, CSV, XLSX, papirni obrazec za izredne razmere in časovno omejene povezave za pregled brez računa, tudi po lokacijah. Slovenska CSV in XLSX uporabljata slovenske prikazne oznake (tudi da/ne in izid); vrstni red stolpcev in številčne vrednosti ostanejo enaki. Za obstoječe avtomatizacije je mogoče zahtevati nemški izvoz z `language=de`.
 - **Nastavitev:** sedem začetnih paketov za restavracije, okrepčevalnice, prodajo iz vozila, pekarne, mesnice, skupinsko prehrano in kmetijske trgovine.
 
 **Predstavitev:** https://haccp.saas-killer.de/app/anmelden — izmišljen obrat, dva javna računa, prijava z enim dotikom in ponastavitev vsakih 24 ur. Ne vnašaj resničnih podatkov.

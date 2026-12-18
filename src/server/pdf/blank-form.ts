@@ -1,6 +1,8 @@
 import { isValueField, templateDefinition, type ResolvedLimit, type TemplateDefinition } from '../../shared/haccp/fields.ts';
 import { schedule as scheduleSchema } from '../../shared/haccp/schedule.ts';
 import { formatDate } from '../../shared/haccp/format.ts';
+import { applyTexts } from '../../shared/haccp/i18n.ts';
+import { nameFor, textsFor } from '../haccp/forms.ts';
 import type { UiLang } from '../../shared/lang.ts';
 import { labelIn, limitTextIn, textsIn } from '../haccp-export/lang.ts';
 import { WEEKDAY } from '../../shared/haccp/labels.ts';
@@ -36,7 +38,7 @@ export function blankFormDoc(d: BlankFormData): TableDoc {
   const own = valueFields.length <= MAX_VALUE_COLUMNS ? valueFields : [];
   const first = d.days[0]?.day ?? '';
   const last = d.days.at(-1)?.day ?? '';
-  const period = t('pdf.period', { from: formatDate(first), to: formatDate(last) });
+  const period = t('pdf.period', { from: formatDate(first, lang === 'sl' ? 'sl' : 'de'), to: formatDate(last, lang === 'sl' ? 'sl' : 'de') });
   const basis = [...new Set([d.template.legalBasis, ...d.units.flatMap((u) => u.basis)])];
 
   const cover: TableSection = {
@@ -65,7 +67,7 @@ export function blankFormDoc(d: BlankFormData): TableDoc {
   for (const day of d.days) {
     // The second line gives room to write by hand; a trailing newline alone does not count, so it holds a no-break space.
     const rows = day.closed ? [] : day.slots.flatMap((s) => d.units.map((u) => ({ slot: `${SLOTS.has(s) ? t(`blank.slot.${s as 'day'}`) : s}\n\u00a0`, eq: u.name, limit: u.limit })));
-    sections.push({ heading: `${labelIn(lang, 'weekday', WEEKDAY, isoWeekdayOf(day.day) as keyof typeof WEEKDAY)}, ${formatDate(day.day)}`, columns, rows, empty: t(day.closed ? 'blank.closed' : 'blank.noSlot') });
+    sections.push({ heading: `${labelIn(lang, 'weekday', WEEKDAY, isoWeekdayOf(day.day) as keyof typeof WEEKDAY)}, ${formatDate(day.day, lang === 'sl' ? 'sl' : 'de')}`, columns, rows, empty: t(day.closed ? 'blank.closed' : 'blank.noSlot') });
   }
   return {
     title: t('blank.title'),
@@ -93,13 +95,14 @@ export async function loadBlankForm(db: Db, organizationId: string, q: BlankForm
   const t = await db
     .selectFrom('check_template as t')
     .innerJoin('check_template_version as v', (j) => j.onRef('v.template_id', '=', 't.id').onRef('v.version', '=', 't.current_version'))
-    .select(['t.name', 't.scope', 't.schedule', 't.site_id', 'v.definition'])
+    .select(['t.name', 't.key', 't.pack_key', 't.scope', 't.schedule', 't.site_id', 'v.definition'])
     .where('t.organization_id', '=', organizationId)
     .where('t.id', '=', q.templateId)
     .where('t.archived_at', 'is', null)
     .executeTakeFirst();
   if (!t) throw unknown('Kontrolle');
-  const def = templateDefinition.parse(t.definition);
+  const originalDef = templateDefinition.parse(t.definition);
+  const def = lang === 'sl' ? applyTexts(originalDef, textsFor(t, originalDef, 'sl')) : originalDef;
   const settings = await db.selectFrom('haccp_settings').select('default_site_id').where('organization_id', '=', organizationId).executeTakeFirst();
 
   let units: { name: string; site_id: string; limit_profile_key: string | null }[] = [];
@@ -149,7 +152,7 @@ export async function loadBlankForm(db: Db, organizationId: string, q: BlankForm
 
   const org = await db.selectFrom('organization').select(['name', 'street', 'postal_code', 'city', 'is_demo']).where('id', '=', organizationId).executeTakeFirstOrThrow();
   const address = [org.street, [org.postal_code, org.city].filter(Boolean).join(' ')].filter(Boolean).join(', ') || null;
-  return { org: { name: org.name, address, demo: org.is_demo || config.demoMode }, template: { name: t.name, legalBasis: def.legalBasis, sourceUrl: def.sourceUrl, def }, site: site?.name ?? '', units: unitRows, days, lang };
+  return { org: { name: org.name, address, demo: org.is_demo || config.demoMode }, template: { name: lang === 'sl' ? nameFor(t, 'sl') : t.name, legalBasis: def.legalBasis, sourceUrl: def.sourceUrl, def }, site: site?.name ?? '', units: unitRows, days, lang };
 }
 
 export const renderBlankForm = (d: BlankFormData) => renderTable(blankFormDoc(d));
