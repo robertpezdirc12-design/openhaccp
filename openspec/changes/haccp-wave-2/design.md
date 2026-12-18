@@ -75,7 +75,7 @@ insert into site (organization_id, name, street, postal_code, city)
   select id, name, street, postal_code, city from organization;
 alter table haccp_settings add column default_site_id uuid references site(id);
 update haccp_settings s set default_site_id = (select id from site where organization_id = s.organization_id);
--- ov_seed_builtin_roles (create or replace) also inserts the first site and sets default_site_id for new organisations.
+-- ov_seed_builtin_roles (create or replace) za nove organizacije vstavi tudi prvo lokacijo in nastavi default_site_id.
 
 create table area (
   id uuid primary key default uuidv7(),
@@ -117,7 +117,7 @@ alter table check_due
   add column site_id uuid references site(id),
   add column origin text not null default 'plan' check (origin in ('plan','follow_up','one_off','sensor')),
   add column note text check (length(note) <= 300),
-  add column postponed_from timestamptz,          -- the window_end before the postponement
+  add column postponed_from timestamptz,          -- window_end pred prestavitvijo
   add column postpone_reason text check (length(postpone_reason) between 3 and 300),
   add column postponed_by uuid references app_user(id),
   add column created_by uuid references app_user(id);
@@ -132,7 +132,7 @@ drop index check_due_slot_key;
 create unique index check_due_slot_key on check_due (template_id, equipment_id, site_id, due_on, slot) nulls not distinct where origin = 'plan';
 create index check_due_site_day_idx on check_due (site_id, due_on, status);
 
-alter table inspector_link add column site_id uuid references site(id);   -- null = every site
+alter table inspector_link add column site_id uuid references site(id);   -- null = vsaka lokacija
 ```
 
 ### 0009_haccp_entry_v2.sql
@@ -150,7 +150,7 @@ alter table check_entry drop constraint check_entry_via_check,
   add constraint check_entry_sensor_ok check (via <> 'sensor' or outcome = 'ok'),
   add constraint check_entry_v2_site check (canonical_version = 1 or site_id is not null);
 create index check_entry_site_time_idx on check_entry (site_id, performed_at desc) where site_id is not null;
--- Existing rows keep site_id null (form 1); queries read coalesce(entry.site_id, due.site_id, equipment.site_id, default site).
+-- Obstoječe vrstice ohranijo site_id null (oblika 1); poizvedbe berejo coalesce(entry.site_id, due.site_id, equipment.site_id, default site).
 
 alter table check_template drop constraint check_template_category_check,
   add constraint check_template_category_check check (category in ('chill','freeze','goods_in','core_temp','hot_holding','cooling','raw_egg','cleaning','pests','frying_oil','calibration','maintenance','water','retained_sample','incident','checklist','audit','other'));
@@ -166,11 +166,10 @@ create table sync_receipt (
   primary key (organization_id, client_id),
   check ((status = 'recorded') = (entry_id is not null))
 );
-create index sync_receipt_created_idx on sync_receipt (created_at);   -- pruned after 30 days
+create index sync_receipt_created_idx on sync_receipt (created_at);   -- očiščeno po 30 dneh
 ```
 
-The append-only trigger on `check_entry` fires on row changes only; `alter table … add column` does not rewrite rows
-through it. The test reset and tenant purge already disable triggers.
+Sprožilec samo za dodajanje na `check_entry` se sproži le ob spremembah vrstic; `alter table … add column` vrstic ne prepiše prek njega. Ponastavitev testov in čiščenje najemnika sprožilce že onemogočita.
 
 ### 0010_haccp_findings.sql
 
@@ -180,10 +179,10 @@ create table finding (
   organization_id uuid not null references organization(id),
   entry_id uuid not null references check_entry(id),
   field_key text not null,
-  title text not null check (length(title) between 1 and 200),     -- field label at the time of the audit
+  title text not null check (length(title) between 1 and 200),     -- oznaka polja ob času ogleda
   site_id uuid not null references site(id),
   area_id uuid references area(id),
-  responsible text check (length(responsible) <= 120),            -- free text like dish_version.responsible
+  responsible text check (length(responsible) <= 120),            -- prosto besedilo kot dish_version.responsible
   due_on date,
   note text check (length(note) <= 1000),
   status text not null default 'open' check (status in ('open','done')),
@@ -204,7 +203,7 @@ create trigger zz_bump_updated_at before update on finding for each row execute 
 ```sql
 alter table haccp_settings
   add column daily_report_time text not null default '21:00' check (daily_report_time ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'),
-  add column reminder_minutes smallint not null default 30 check (reminder_minutes between 0 and 240),   -- 0 = off
+  add column reminder_minutes smallint not null default 30 check (reminder_minutes between 0 and 240),   -- 0 = izklopljeno
   add column escalation_hours smallint not null default 24 check (escalation_hours between 1 and 168);
 
 create table notification_pref (
@@ -234,7 +233,7 @@ create table notification (
   unique (organization_id, user_id, kind, dedupe_key)
 );
 create index notification_queue_idx on notification (next_attempt_at) where status in ('queued','sending');
-create index notification_created_idx on notification (created_at);   -- pruned after 90 days
+create index notification_created_idx on notification (created_at);   -- očiščeno po 90 dneh
 
 alter table file add column valid_until date;
 create index file_valid_until_idx on file (organization_id, valid_until) where valid_until is not null and superseded_at is null;
@@ -251,7 +250,7 @@ create table sensor_source (
   template_id uuid not null references check_template(id),
   field_key text not null check (field_key ~ '^[a-z][a-z0-9_]{0,39}$'),
   token_prefix text not null check (token_prefix ~ '^[a-z0-9]{8}$'),
-  token_hash text not null unique,                 -- sha256 hex of the full token; the token is shown once
+  token_hash text not null unique,                 -- sha256 hex celotnega žetona; žeton se prikaže enkrat
   alarm_after_minutes smallint not null default 30 check (alarm_after_minutes between 5 and 240),
   silence_minutes smallint not null default 60 check (silence_minutes between 15 and 1440),
   last_seen_at timestamptz,
@@ -282,9 +281,9 @@ create table sensor_alarm (
   source_id uuid not null references sensor_source(id),
   kind text not null check (kind in ('limit','silent')),
   opened_at timestamptz not null default now(),
-  since timestamptz not null,                      -- first out-of-limit reading, or last reading before the silence
+  since timestamptz not null,                      -- prva meritev zunaj omejitve ali zadnja pred molkom
   peak_value numeric(5,1),
-  due_id uuid references check_due(id),            -- the "measure by hand" due of a limit alarm
+  due_id uuid references check_due(id),            -- zapadlost »izmeri ročno« alarma omejitve
   status text not null default 'open' check (status in ('open','closed')),
   closed_at timestamptz,
   close_reason text check (close_reason in ('recovered','acknowledged','source_archived')),
@@ -311,16 +310,16 @@ create trigger zz_bump_updated_at before update on sensor_alarm for each row exe
 ### Definicija predloge (`src/shared/haccp/fields.ts`)
 
 ```ts
-type NotApplicable = { na: true; reason: string };          // reason 3..200; value of any field with allowNa
+type NotApplicable = { na: true; reason: string };          // razlog 3..200; vrednost katerega koli polja z allowNa
 type Field =
-  | …haccp-core field types, each value field may carry allowNa?: boolean
-  | { key: string; type: 'heading'; label: string }                                    // section title, no value
-  | { key: string; type: 'info'; label: string; text: string /* ≤ 1000 */; imageFileId?: string };  // no value
+  | …vrste polj haccp-core, vsako polje z vrednostjo lahko vsebuje allowNa?: boolean
+  | { key: string; type: 'heading'; label: string }                                    // naslov razdelka, brez vrednosti
+  | { key: string; type: 'info'; label: string; text: string /* ≤ 1000 */; imageFileId?: string };  // brez vrednosti
 type TemplateDefinition = {
   …haccp-core,
-  fields: Field[];             // 1..60 (was 20); at least one value field
-  photoOnDeviation?: boolean;  // a deviation needs correctiveAction.photoFileId
-  findings?: boolean;          // only category 'audit': failed check lines become findings
+  fields: Field[];             // 1..60 (prej 20); vsaj eno polje z vrednostjo
+  photoOnDeviation?: boolean;  // odstopanje potrebuje correctiveAction.photoFileId
+  findings?: boolean;          // samo kategorija 'audit': neuspešne vrstice preverjanja postanejo pomanjkljivosti
 };
 type StoredCorrectiveAction = { key?: string; text?: string; photoFileId?: string };
 ```
@@ -333,8 +332,8 @@ Ocena: vrednost `{ na: true, reason }` ne ustvari vrstice preverjanja in je nave
 
 ```ts
 type Schedule = …haccp-core
-  | { kind: 'every_n_days'; n: number /* 2..90 */; anchor: string /* YYYY-MM-DD, first occurrence */ }
-  | { kind: 'months'; every: 2 | 3 | 6 | 12; day: number /* 1..31, clamped */; anchorMonth: string /* YYYY-MM */ };
+  | { kind: 'every_n_days'; n: number /* 2..90 */; anchor: string /* YYYY-MM-DD, prva ponovitev */ }
+  | { kind: 'months'; every: 2 | 3 | 6 | 12; day: number /* 1..31, omejeno */; anchorMonth: string /* YYYY-MM */ };
 ```
 
 - `every_n_days`: ponovitve `anchor + k·n`; termin `day`; `due_on` = ponovitev; okno `[ponovitev 00:00, ponovitev + n 00:00)`; ustvari se, ko `ensureDue(day)` teče kateri koli dan v oknu; ponovitev na dan zaprtja se premakne na naslednji odprti dan znotraj okna, če ga ni, ni vrstice.
@@ -371,12 +370,12 @@ Dve predlogi, ki ju dobi vsaka organizacija (namesti ju `installPack` za vsak pa
 export const LANGS = ['de','en','tr','pl','ro','uk','ar'] as const;
 export type Lang = (typeof LANGS)[number];
 export const RTL: ReadonlySet<Lang> = new Set(['ar']);
-export interface TemplateTexts {               // all optional; only translated strings are present
+export interface TemplateTexts {               // vse neobvezno; prisotni so samo prevedeni nizi
   name?: string; intro?: string;
   fields?: Record<string, { label?: string; help?: string; text?: string; options?: Record<string, string> }>;
   correctiveActions?: Record<string, string>;
 }
-/** Translated strings whose German original equals the organisation's current German text, string by string. */
+/** Prevedeni nizi, katerih nemški izvirnik je enak trenutnemu nemškemu besedilu organizacije, po posameznih nizih. */
 export function localizeTexts(current: TemplateDefinition & { name: string }, packGerman: (TemplateDefinition & { name: string }) | null, packTexts: TemplateTexts | null): TemplateTexts;
 export function applyTexts<T extends TemplateDefinition>(def: T, texts: TemplateTexts | null): T;
 ```
@@ -415,15 +414,15 @@ Vse pod `/api/v1`, sheme zod z OpenAPI `schema`, zapisi revidirani v isti transa
 `syncRequest`:
 
 ```ts
-{ deviceId: string;              // ^[A-Za-z0-9-]{8,64}$, random per installation
-  deviceNow: string;             // device clock when sending, ISO 8601
-  items: Array<{                 // 1..50, the device sends oldest performedAt first
-    clientId: string;            // uuid, created at capture, stable across retries
+{ deviceId: string;              // ^[A-Za-z0-9-]{8,64}$, naključno na namestitev
+  deviceNow: string;             // ura naprave ob pošiljanju, ISO 8601
+  items: Array<{                 // 1..50, naprava najprej pošlje najstarejši performedAt
+    clientId: string;            // uuid, ustvarjen ob vnosu, stalen pri ponovitvah
     kind: 'entry' | 'skip';
-    queuedAt: string;            // device clock at capture
-    entry?: EntryCreate & { note?: string; siteId?: string };   // photo fields hold file ids uploaded before
+    queuedAt: string;            // ura naprave ob vnosu
+    entry?: EntryCreate & { note?: string; siteId?: string };   // polja fotografij vsebujejo prej naložene ID-je datotek
     skip?: { dueId: string; reason: string };
-    performer?: { personId: string; pin: string };               // station accounts only
+    performer?: { personId: string; pin: string };               // samo računi postaj
   }> }
 ```
 
@@ -492,7 +491,7 @@ GET /sensors (viri z zadnjo vrednostjo, zadnjo zaznavo, odprtimi alarmi), POST /
 
 ```
 POST /api/v1/ingest/readings
-Authorization: Bearer ohs_<prefix8>_<secret43>      (token of one sensor source; shown once)
+Authorization: Bearer ohs_<prefix8>_<secret43>      (žeton enega senzorskega vira; prikazan enkrat)
 Content-Type: application/json                      (≤ 256 KB)
 { "readings": [ { "at": "2026-12-15T06:55:00+01:00", "value": 4.3 }, … ] }   // 1..500
 ```

@@ -101,7 +101,7 @@ create trigger zz_bump_updated_at before update on haccp_settings for each row e
 
 `ov_seed_builtin_roles(org)` is replaced (`create or replace`) with five roles; existing organisations get renamed rows
 and the two new roles inside `alter table role disable trigger role_builtin_immutable … enable trigger`.
-The new function also inserts the `haccp_settings` row (`on conflict do nothing`).
+Nova funkcija vstavi tudi vrstico `haccp_settings` (`on conflict do nothing`).
 
 | builtin_key | name | persons | documents | settings | audit | exports | api | checks | plan | deviations | staff | allergens | suppliers | haccp |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -140,7 +140,7 @@ create table limit_profile (
   unique (organization_id, key, version)
 );
 create trigger limit_profile_immutable before update or delete on limit_profile for each row execute function ov_reject_change();
--- current profile = highest version per key
+-- trenutni profil = najvišja različica za posamezni ključ
 
 create table equipment (
   id uuid primary key default uuidv7(),
@@ -207,7 +207,7 @@ create table closed_day (
   id uuid primary key default uuidv7(),
   organization_id uuid not null references organization(id),
   kind text not null check (kind in ('weekly','dates')),
-  weekday smallint check (weekday between 1 and 7),          -- ISO: 1 = Monday
+  weekday smallint check (weekday between 1 and 7),          -- ISO: 1 = ponedeljek
   date_from date,
   date_to date,
   reason text check (length(reason) <= 200),
@@ -243,11 +243,11 @@ create table check_due (
   window_start timestamptz not null,
   window_end timestamptz not null check (window_end > window_start),
   status text not null default 'open' check (status in ('open','done','missed','skipped')),
-  entry_id uuid,                                  -- FK added below (check_entry is created after)
+  entry_id uuid,                                  -- FK dodan spodaj (check_entry se ustvari pozneje)
   skip_reason text check (length(skip_reason) between 3 and 300),
   resolved_at timestamptz,
   resolved_by uuid references app_user(id),
-  follow_up_of_deviation_id uuid,                 -- FK added below
+  follow_up_of_deviation_id uuid,                 -- FK dodan spodaj
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   check ((status = 'skipped') = (skip_reason is not null)),
@@ -305,7 +305,7 @@ create table deviation (
   equipment_id uuid references equipment(id),
   detected_at timestamptz not null,
   summary text not null check (length(summary) between 1 and 300),
-  corrective_action jsonb not null,             -- copy of the entry's action for lists
+  corrective_action jsonb not null,             -- kopija ukrepa vnosa za sezname
   follow_up_required boolean not null default false,
   follow_up_due_id uuid references check_due(id),
   follow_up_entry_id uuid references check_entry(id),
@@ -337,10 +337,10 @@ create table staff_record (
   kind text not null check (kind in ('ifsg_certificate','ifsg_instruction','lmhv_training','other_training')),
   done_on date not null,
   next_due_on date check (next_due_on is null or next_due_on > done_on),
-  issuer text check (length(issuer) <= 200),       -- Gesundheitsamt or trainer/provider
+  issuer text check (length(issuer) <= 200),       -- zdravstveni urad ali izvajalec usposabljanja
   topics text check (length(topics) <= 2000),
   duration_minutes smallint check (duration_minutes between 1 and 2400),
-  exempt boolean not null default false,          -- LMHV § 4(2) vocational training
+  exempt boolean not null default false,          -- LMHV § 4(2) poklicno usposabljanje
   file_id uuid references file(id) on delete set null,
   signature_file_id uuid references file(id) on delete set null,
   note text check (length(note) <= 1000),
@@ -362,7 +362,7 @@ create table supplier (
   phone text check (length(phone) <= 60),
   email text check (length(email) <= 200),
   products text check (length(products) <= 1000),
-  approval_number text check (length(approval_number) <= 60),   -- identification mark, optional
+  approval_number text check (length(approval_number) <= 60),   -- identifikacijska oznaka, neobvezno
   note text check (length(note) <= 1000),
   archived_at timestamptz,
   created_at timestamptz not null default now(),
@@ -399,7 +399,7 @@ create table dish_version (
   organization_id uuid not null references organization(id),
   dish_id uuid not null references dish(id),
   version integer not null check (version >= 1),
-  allergens jsonb not null,                       -- all 14 keys, see src/shared/haccp/labels.ts ALLERGENS
+  allergens jsonb not null,                       -- vseh 14 ključev, glej src/shared/haccp/labels.ts ALLERGENS
   recipe_note text check (length(recipe_note) <= 2000),
   valid_from date not null,
   responsible text check (length(responsible) <= 120),
@@ -414,7 +414,7 @@ create table haccp_concept_version (
   organization_id uuid not null references organization(id),
   version integer not null check (version >= 1),
   status text not null default 'draft' check (status in ('draft','released')),
-  scope_note text check (length(scope_note) <= 4000),   -- business description, menu, processes
+  scope_note text check (length(scope_note) <= 4000),   -- opis obrata, jedilnik, procesi
   change_note text check (length(change_note) <= 500),
   valid_from date,
   released_at timestamptz,
@@ -448,7 +448,7 @@ create table haccp_concept_step (
   unique (concept_version_id, position)
 );
 
--- A released concept and its steps are frozen; a draft may change and be deleted.
+-- Potrjeni koncept in njegovi koraki so nespremenljivi; osnutek je mogoče spremeniti in izbrisati.
 create function haccp_concept_guard() returns trigger language plpgsql as $$
 declare s text;
 begin
@@ -474,11 +474,11 @@ status='draft'` (the guard looks at `old.status`, which is still `draft`).
 create table inspector_link (
   id uuid primary key default uuidv7(),
   organization_id uuid not null references organization(id),
-  token_hash text not null unique,                -- sha256 of the token; the token is shown once
+  token_hash text not null unique,                -- sha256 žetona; žeton se prikaže enkrat
   label text not null check (length(label) between 1 and 120),
   date_from date not null,
   date_to date not null check (date_to >= date_from),
-  template_ids uuid[],                            -- null = all templates
+  template_ids uuid[],                            -- null = vse predloge
   include_staff boolean not null default true,
   expires_at timestamptz not null,
   revoked_at timestamptz,
@@ -637,8 +637,8 @@ Poti PDF in CSV zapišejo `export.inspector_pdf` / `export.csv`; javne poti zapi
 
 ```ts
 type Limit = { min?: number; max?: number; profile?: string; fromEquipment?: boolean; basis?: string; sourceUrl?: string };
-// Inline min/max need basis + sourceUrl. Precedence: equipment profile (if fromEquipment and the equipment has one)
-// → named profile → inline min/max. Profiles carry their own basis and source.
+// Neposredna min/max potrebujeta basis + sourceUrl. Prednost: profil naprave (če je fromEquipment in ga naprava ima)
+// → poimenovani profil → neposredni min/max. Profili vsebujejo lastno podlago in vir.
 type Field =
   | { key: string; type: 'temperature'; label: string; required?: boolean; help?: string; limit?: Limit }
   | { key: string; type: 'number'; label: string; unit: string; required?: boolean; help?: string; min?: number; max?: number; decimals?: 0 | 1 | 2; basis?: string; sourceUrl?: string }
@@ -649,12 +649,12 @@ type Field =
 type Rule = { type: 'max_duration'; from: string; to: string; minutes: number; label: string; basis: string; sourceUrl: string };
 type TemplateDefinition = {
   schema: 1;
-  fields: Field[];             // 1..20, keys ^[a-z][a-z0-9_]{0,39}$, unique
-  rules: Rule[];               // 0..3, from/to must be time fields
-  correctiveActions: { key: string; label: string }[];   // suggestions, 0..12
-  legalBasis: string;          // shown in UI and PDF
+  fields: Field[];             // 1..20, ključi ^[a-z][a-z0-9_]{0,39}$, enolični
+  rules: Rule[];               // 0..3, from/to morata biti časovni polji
+  correctiveActions: { key: string; label: string }[];   // predlogi, 0..12
+  legalBasis: string;          // prikazano v vmesniku in PDF
   sourceUrl: string;           // https
-  intro?: string;              // one line shown above the form
+  intro?: string;              // ena vrstica nad obrazcem
 };
 ```
 
@@ -746,8 +746,8 @@ type Schedule =
   | { kind: 'daily' }
   | { kind: 'weekdays'; days: (1|2|3|4|5|6|7)[] }
   | { kind: 'weekly'; weekday: 1|2|3|4|5|6|7 }
-  | { kind: 'monthly'; day: number /* 1..31, clamped to the month's last day */ }
-  | { kind: 'times'; times: string[] /* "HH:MM", 1..8 */; days?: (1|…|7)[]; toleranceMinutes?: number /* 15..720, default 120 */ }
+  | { kind: 'monthly'; day: number /* 1..31, omejeno na zadnji dan meseca */ }
+  | { kind: 'times'; times: string[] /* "HH:MM", 1..8 */; days?: (1|…|7)[]; toleranceMinutes?: number /* 15..720, privzeto 120 */ }
   | { kind: 'on_demand' };
 ```
 
@@ -808,24 +808,24 @@ Preverjanje ločenosti: vsaka navedena pot je ločena datoteka ali mapa; nobena 
 ```ts
 export type BusinessType = 'restaurant' | 'imbiss' | 'food_truck' | 'bakery' | 'butcher' | 'catering' | 'farm_shop';
 export interface PackTemplate {
-  key: string;                       // stable across pack versions; reinstall matches on it
+  key: string;                       // stalen med različicami paketa; ponovna namestitev primerja po njem
   name: string;
   category: TemplateCategory;
   scope: 'organization' | 'equipment';
-  equipmentKinds?: EquipmentKind[];  // the wizard assigns equipment of these kinds
+  equipmentKinds?: EquipmentKind[];  // čarovnik dodeli naprave teh vrst
   schedule: Schedule;
   retentionYears: number;
-  definition: TemplateDefinition;    // §3; every limit and the template itself carry basis + https source
+  definition: TemplateDefinition;    // §3; vsaka omejitev in predloga vsebujeta podlago + vir https
 }
 export interface Pack {
   key: BusinessType;
-  version: string;                   // e.g. "2026.12.1"
+  version: string;                   // npr. "2026.12.1"
   label: string;
   description: string;
   equipmentSuggestions: { kind: EquipmentKind; name: string; limitProfileKey?: string }[];
   templates: PackTemplate[];
   conceptStarter: (Omit<ConceptStep, 'templateId'> & { templateKey?: string })[];
-  furtherReading: { title: string; url: string }[];   // links only, e.g. the EU register of hygiene guides
+  furtherReading: { title: string; url: string }[];   // samo povezave, npr. register EU higienskih smernic
 }
 ```
 
