@@ -1,6 +1,8 @@
 import { appendFile, mkdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { sql } from 'kysely';
+import type { UiLang } from '../../shared/lang.ts';
+import { msg } from '../lang/index.ts';
 import { audit } from '../audit.ts';
 import { config } from '../config.ts';
 import type { Db } from '../db.ts';
@@ -12,12 +14,12 @@ export const ANONYMOUS = 'Anonymisiert';
 const erasureFile = () => join(config.filesDir, 'erasure-log.jsonl');
 
 /** Reasons that keep a person from being anonymised today; empty when it may go ahead. A product adds its own (open cases, retention periods). */
-export async function anonymiseBlockers(tx: Db, organizationId: string, personId: string) {
+export async function anonymiseBlockers(tx: Db, organizationId: string, personId: string, lang: UiLang = 'de') {
   const out: string[] = [];
   const p = await tx.selectFrom('person').select(['legal_hold_reason', 'anonymised_at']).where('id', '=', personId).where('organization_id', '=', organizationId).executeTakeFirst();
-  if (!p) return ['Person nicht gefunden.'];
-  if (p.anonymised_at) return ['Schon anonymisiert.'];
-  if (p.legal_hold_reason) out.push(`Löschsperre: ${p.legal_hold_reason}`);
+  if (!p) return [msg(lang, 'privacy.blocker.notFound')];
+  if (p.anonymised_at) return [msg(lang, 'privacy.blocker.anonymised')];
+  if (p.legal_hold_reason) out.push(msg(lang, 'privacy.blocker.hold', { reason: p.legal_hold_reason }));
   return out;
 }
 

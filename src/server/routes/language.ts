@@ -9,7 +9,7 @@ import { LANG_COOKIE, UI_LANGS } from '../../shared/lang.ts';
  */
 export const languageRoutes: FastifyPluginAsyncZod = async (app) => {
   const body = z.object({ language: z.enum(UI_LANGS) });
-  app.put('/language', { schema: { security: [], tags: ['auth'], summary: 'Sprache der Oberfläche wählen (de oder en); gilt für dieses Gerät und, angemeldet, für das Konto', body, response: { 200: body } } }, async (req, reply) => {
+  app.put('/language', { schema: { security: [], tags: ['auth'], summary: 'Sprache der Oberfläche wählen (de, en oder sl); gilt für dieses Gerät und, angemeldet, für das Konto', body, response: { 200: body } } }, async (req, reply) => {
     const { language } = req.body;
     reply.setCookie(LANG_COOKIE, language, { path: '/', httpOnly: false, sameSite: 'lax', secure: config.cookieSecure, maxAge: 365 * 86_400 });
     const actor = req.actor;

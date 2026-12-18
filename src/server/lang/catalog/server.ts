@@ -6,6 +6,11 @@ import { documents } from './documents.ts';
  * keys. Problem texts are in problems.ts, keyed by their German text.
  */
 const de = {
+  'privacy.blocker.notFound': 'Person nicht gefunden.',
+  'privacy.blocker.anonymised': 'Schon anonymisiert.',
+  'privacy.blocker.hold': 'Löschsperre: {reason}',
+  'mail.delivery.hiddenError': 'Fehler (Details nur mit Recht auf E-Mail-Adressen)',
+
   'mail.dns.spfPresent': 'SPF für {domain} ist eingerichtet ({record}). Prüfe, dass Dein Mailserver darin vorkommt.',
   'mail.dns.spfMissing': 'Für {domain} gibt es keinen SPF-Eintrag. Ohne ihn landen Deine E-Mails oft im Spam.',
   'mail.dns.dmarcPresent': 'DMARC für {domain} ist eingerichtet.',
@@ -97,6 +102,11 @@ const de = {
 } as const;
 
 const en: Record<keyof typeof de, string> = {
+  'privacy.blocker.notFound': 'Person not found.',
+  'privacy.blocker.anonymised': 'Already anonymised.',
+  'privacy.blocker.hold': 'Erasure hold: {reason}',
+  'mail.delivery.hiddenError': 'Error (details require access to email addresses)',
+
   'mail.dns.spfPresent': 'SPF is configured for {domain} ({record}). Check that your mail server is included.',
   'mail.dns.spfMissing': 'There is no SPF record for {domain}. Without one, your emails often end up in spam.',
   'mail.dns.dmarcPresent': 'DMARC is configured for {domain}.',
@@ -185,6 +195,11 @@ const en: Record<keyof typeof de, string> = {
 };
 
 const sl: Record<keyof typeof de, string> = {
+  'privacy.blocker.notFound': 'Oseba ni najdena.',
+  'privacy.blocker.anonymised': 'Oseba je že anonimizirana.',
+  'privacy.blocker.hold': 'Prepoved izbrisa: {reason}',
+  'mail.delivery.hiddenError': 'Napaka (podrobnosti so vidne samo z dostopom do e-poštnih naslovov)',
+
   'mail.dns.spfPresent': 'SPF za domeno {domain} je nastavljen ({record}). Preveri, ali vključuje tvoj poštni strežnik.',
   'mail.dns.spfMissing': 'Za domeno {domain} ni zapisa SPF. Brez njega sporočila pogosto končajo med neželeno pošto.',
   'mail.dns.dmarcPresent': 'DMARC za domeno {domain} je nastavljen.',

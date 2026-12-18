@@ -1,3 +1,4 @@
+import { msg } from '../lang/index.ts';
 import { face, PDF_COLOURS, registerBrandFonts } from '../pdf/brand.ts';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import PDFDocument from 'pdfkit';
@@ -93,7 +94,7 @@ export const privacyRoutes: FastifyPluginAsyncZod = async (app) => {
     requirePermission(actor, 'persons', 'read');
     const p = await personOf(actor.organizationId, req.params.id);
     const consents = await db.selectFrom('consent').selectAll().where('person_id', '=', p.id).orderBy('granted_at', 'desc').execute();
-    return { consents: consents.map(consentDto), legalHoldReason: p.legal_hold_reason, anonymisedAt: p.anonymised_at?.toISOString() ?? null, blockers: await anonymiseBlockers(db, actor.organizationId, p.id) };
+    return { consents: consents.map(consentDto), legalHoldReason: p.legal_hold_reason, anonymisedAt: p.anonymised_at?.toISOString() ?? null, blockers: await anonymiseBlockers(db, actor.organizationId, p.id, req.uiLang) };
   });
 
   app.post('/persons/:id/consents', { schema: { tags, summary: 'Einwilligung erfassen (ersetzt keine laufende für denselben Zweck)', params: idParam, body: consentInput, response: { 201: consent } } }, async (req, reply) => {
@@ -156,14 +157,14 @@ export const privacyRoutes: FastifyPluginAsyncZod = async (app) => {
     await db.transaction().execute(async (tx) => {
       // Lock the person first, then check: parallel writes for this person wait or are seen.
       if (!(await tx.selectFrom('person').select('id').where('id', '=', req.params.id).where('organization_id', '=', actor.organizationId).forUpdate().executeTakeFirst())) throw notFound('Person');
-      const blockers = await anonymiseBlockers(tx, actor.organizationId, req.params.id);
+      const blockers = await anonymiseBlockers(tx, actor.organizationId, req.params.id, req.uiLang);
       if (blockers.length) throw new Problem(409, 'anonymise-blocked', 'Anonymisieren ist gerade nicht möglich.', blockers.join(' '), { blockers });
       await anonymise(tx, actor.organizationId, req.params.id);
       await audit(tx, actor.organizationId, actor, { action: 'person.anonymised', entityType: 'person', entityId: req.params.id });
     });
     // The database log is authoritative; a failed append is repaired at the next start.
     await recordErasureFile(actor.organizationId, req.params.id).catch((err) => req.log.error({ err }, 'erasure file append failed'));
-    return { consents: [], legalHoldReason: null, anonymisedAt: new Date().toISOString(), blockers: ['Schon anonymisiert.'] };
+    return { consents: [], legalHoldReason: null, anonymisedAt: new Date().toISOString(), blockers: [msg(req.uiLang, 'privacy.blocker.anonymised')] };
   });
 
   app.get('/persons/:id/export', { schema: { tags, summary: 'Auskunft nach Art. 15 DSGVO: ZIP mit daten.json und auskunft.pdf; der Abruf wird protokolliert', params: idParam } }, async (req, reply) => {
@@ -236,7 +237,7 @@ export const privacyRoutes: FastifyPluginAsyncZod = async (app) => {
       .orderBy('updated_at').limit(100).execute();
     const items = [];
     for (const r of rows) {
-      items.push({ personId: r.id, name: r.kind === 'organisation' ? (r.company_name ?? '') : [r.last_name, r.first_name].filter(Boolean).join(', '), since: r.since, blockers: await anonymiseBlockers(db, actor.organizationId, r.id) });
+      items.push({ personId: r.id, name: r.kind === 'organisation' ? (r.company_name ?? '') : [r.last_name, r.first_name].filter(Boolean).join(', '), since: r.since, blockers: await anonymiseBlockers(db, actor.organizationId, r.id, req.uiLang) });
     }
     return { eraseAfterMonths: org.erase_after_months, items };
   });

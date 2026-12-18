@@ -26,6 +26,22 @@ const person = async (lastName = 'Zahler') =>
   (await admin.post('/persons', { lastName, firstName: 'Paula', email: `${lastName.toLowerCase()}@example.org`, street: 'Weg 1', postalCode: '12345', city: 'Musterstadt' })).body;
 
 describe('privacy', () => {
+  it('localises anonymisation blockers while preserving the entered hold reason', async () => {
+    const m = await person('Jezik');
+    await admin.put(`/persons/${m.id}/legal-hold`, { reason: 'Pravni postopek' });
+    await ctx.app.inject({ method: 'PUT', url: '/api/v1/language', headers: { cookie }, payload: { language: 'sl' } });
+    expect((await admin.get(`/persons/${m.id}/privacy`)).body.blockers).toEqual(['Prepoved izbrisa: Pravni postopek']);
+    const blocked = await admin.post(`/persons/${m.id}/anonymise`, {});
+    expect(blocked.status).toBe(409);
+    expect(blocked.body.blockers).toEqual(['Prepoved izbrisa: Pravni postopek']);
+    expect(blocked.body.detail).toBe('Prepoved izbrisa: Pravni postopek');
+    await admin.put(`/persons/${m.id}/legal-hold`, { reason: null });
+    const done = await admin.post(`/persons/${m.id}/anonymise`, {});
+    expect(done.status).toBe(200);
+    expect(done.body.blockers).toEqual(['Oseba je že anonimizirana.']);
+    expect((await admin.get(`/persons/${m.id}/privacy`)).body.blockers).toEqual(['Oseba je že anonimizirana.']);
+  });
+
   it('records consent and its withdrawal, which unsubscribes from the newsletter', async () => {
     const m = await person();
     const c = await admin.post(`/persons/${m.id}/consents`, { purpose: 'newsletter', source: 'paper', textVersion: 'Formular 2024' });

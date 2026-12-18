@@ -277,7 +277,7 @@ export const messageRoutes: FastifyPluginAsyncZod = async (app) => {
       .where('delivery.message_id', '=', req.params.id)
       .orderBy('person.last_name')
       .execute();
-    return { ...m, deliveries: deliveries.map((d) => ({ id: d.id, personId: d.person_id, name: displayName({ kind: d.kind, firstName: d.first_name, lastName: d.last_name, companyName: d.company_name }), email: hide ? '•••' : d.email, status: d.status, error: hide ? (d.error ? 'Fehler (Details nur mit Recht auf E-Mail-Adressen)' : null) : d.error, sentAt: d.sent_at?.toISOString() ?? null })) };
+    return { ...m, deliveries: deliveries.map((d) => ({ id: d.id, personId: d.person_id, name: displayName({ kind: d.kind, firstName: d.first_name, lastName: d.last_name, companyName: d.company_name }), email: hide ? '•••' : d.email, status: d.status, error: hide ? (d.error ? msg(req.uiLang, 'mail.delivery.hiddenError') : null) : d.error, sentAt: d.sent_at?.toISOString() ?? null })) };
   });
 
   app.get('/persons/:id/deliveries', { schema: { tags, summary: 'E-Mails an eine Person', params: idParam, response: { 200: z.array(z.object({ messageId: z.uuid(), subject: z.string(), status: z.string(), at: z.string() })) } } }, async (req) => {
