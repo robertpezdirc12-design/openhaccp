@@ -1,7 +1,7 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { canonicalJson, entryPayload, entryPayloadV1 } from '../../src/server/haccp/canonical.ts';
 import { chainHash, lockChainHead, verifyChain } from '../../src/server/haccp/chain.ts';
-import { ensureDue, postponeDue, slotsFor, type ClosedDays } from '../../src/server/haccp/due.ts';
+import { ensureDue, localDay, postponeDue, slotsFor, type ClosedDays } from '../../src/server/haccp/due.ts';
 import { recordEntry, type EntryInput, type FromSync } from '../../src/server/haccp/entries.ts';
 import { recordSensorEntry } from '../../src/server/haccp/sensorEntries.ts';
 import { packTemplate } from '../../src/server/packs/index.ts';
@@ -16,8 +16,11 @@ beforeEach(() => reset(ctx.db));
 
 const TZ = 'Europe/Berlin';
 const open: ClosedDays = { weekdays: new Set(), ranges: [] };
-const DAY = '2026-12-16';
-const NOON = new Date('2026-12-16T11:00:00Z');
+// Today in the organisation's zone, fixed when the suite starts: a due row exists only while its window is open, and the
+// fixture creates templates and equipment at the real clock — a hard-coded date eventually lies in the past.
+const DAY = localDay(new Date(), TZ);
+// Noon of that day (12:00 or 13:00 in Berlin): inside DAY's window, whatever hour the suite runs at.
+const NOON = new Date(`${DAY}T11:00:00Z`);
 
 /** Runs `fn` with the clock at `at` (tests only; the API never backdates). */
 async function at<T>(when: Date, fn: () => Promise<T>) {
