@@ -383,22 +383,21 @@ export function applyTexts<T extends TemplateDefinition>(def: T, texts: Template
 
 Katalogi paketov: `src/server/packs/i18n/<lang>.ts` izvozi `Record<'<packKey>/<templateKey>', TemplateTexts>` (`common/incident`, `restaurant/chill`, …); `src/server/packs/i18n/index.ts` izvozi `packTexts(lang, packKey, templateKey)`.
 
-## 3. API additions
+## 3. Dodatki API
 
-All under `/api/v1`, zod schemas with OpenAPI `schema`, writes audited in the same transaction. Schema names live in
-the shared file named in the lane table.
+Vse pod `/api/v1`, sheme zod z OpenAPI `schema`, zapisi revidirani v isti transakciji. Imena shem so v skupni datoteki, navedeni v tabeli področij.
 
-### Capture (`checks.ts`, module `checks`, W1)
+### Vnos (`checks.ts`, modul `checks`, W1)
 
-| Method | Path | Level | Request | Response |
+| Metoda | Pot | Raven | Zahteva | Odgovor |
 |---|---|---|---|---|
-| GET | /checks/today | read | `todayQuery` + `siteId?` | `todayView` + areas (id, name, colour, completable count), `siteId`, sites the user may switch to |
-| GET | /checks/templates/:id | read | `captureQuery` + `lang?` | `captureForm` + `texts` |
-| POST | /checks/entries | write | `entryCreate` + `note?`, `siteId?`, `correctiveAction.photoFileId?` | `entry`; 422 `photo-required` |
-| POST | /checks/due/:id/postpone | plan or deviations write | `duePostpone` (reason) | `due`; 409 `not-postponable`, `already-postponed` |
-| POST | /checks/due | plan or deviations write | `dueCreate` (templateId, equipmentId?, siteId?, dueOn ≤ today+365, time?, note?) | `due` (201) |
-| POST | /checks/areas/:id/complete | write | `areaComplete` (performer?) | `areaCompleteResult` (recorded, skipped with reason) |
-| PATCH | /checks/me/language | write (own linked person) | `languageSet` (language) | 204 |
+| GET | /checks/today | branje | `todayQuery` + `siteId?` | `todayView` + območja (id, ime, barva, število zaključljivih), `siteId`, lokacije, na katere lahko uporabnik preklopi |
+| GET | /checks/templates/:id | branje | `captureQuery` + `lang?` | `captureForm` + `texts` |
+| POST | /checks/entries | pisanje | `entryCreate` + `note?`, `siteId?`, `correctiveAction.photoFileId?` | `entry`; 422 `photo-required` |
+| POST | /checks/due/:id/postpone | pisanje plan ali deviations | `duePostpone` (reason) | `due`; 409 `not-postponable`, `already-postponed` |
+| POST | /checks/due | pisanje plan ali deviations | `dueCreate` (templateId, equipmentId?, siteId?, dueOn ≤ today+365, time?, note?) | `due` (201) |
+| POST | /checks/areas/:id/complete | pisanje | `areaComplete` (performer?) | `areaCompleteResult` (zabeleženo, preskočeno z razlogom) |
+| PATCH | /checks/me/language | pisanje (lastna povezana oseba) | `languageSet` (language) | 204 |
 
 `POST /checks/files` se pridruži `IDEMPOTENT_ROUTES` (nalaganje fotografije iz čakalne vrste se ponavlja z istim ključem). Zaključek območja poteka v eni transakciji: vsaka primerna odprta današnja zapadlost območja dobi vnos s pričakovanimi odgovori; neprimerne zapadlosti so navedene kot preskočene; poleg dogodkov `check.recorded` se zabeleži `due.area_completed` (območje, število).
 
@@ -451,35 +450,35 @@ GET/POST /sites, PATCH /sites/:id (If-Match), POST /sites/:id/archive (409 `last
 `equipmentCreate|Patch` dobita `siteId`, `areaId`; `templateCreate|Patch` dobita `siteId`, `areaId`; `closedDayCreate` dobi `siteId`; vrste urnikov kot v §2; definicije predlog z novimi vrstami polj in oznakami.
 POST /plan/templates/:id/copy (`templateCopy`: name, siteId?) → nova predloga, različica 1 = trenutna definicija, brez dodeljenih naprav, `pack_key` null, revizija `template.copied`. POST /plan/equipment/:id/copy (`equipmentCopy`: name?, siteId?, areaId?) → nova naprava z enako vrsto, profilom in dodelitvami predlog ("Kühlschrank 1 (Kopie)"), revizija `equipment.copied`. GET/PATCH /plan/settings dobita `defaultSiteId`.
 
-### Record, deviations, findings (`record.ts`, `deviations.ts`, `findings.ts`, W5)
+### Evidenca, odstopanja, pomanjkljivosti (`record.ts`, `deviations.ts`, `findings.ts`, W5)
 
-| Method | Path | Module, level | Request | Response |
+| Metoda | Pot | Modul, raven | Zahteva | Odgovor |
 |---|---|---|---|---|
-| GET | /record/entries | checks read | + `siteId`, `areaId`, `capture` (online/offline/sensor), `clockSkew` | `entryList` with marks and note |
-| GET | /record/entries/:id/pdf | checks read | – | PDF of one entry (A4 portrait) |
-| GET | /record/series | checks read | `seriesQuery` (equipmentId, from, to ≤ 92 days) | `series` (entry points, sensor readings, limit band, gaps) |
-| GET | /deviations | deviations read | + `kind` (check/incident/all), `siteId` | `deviationList` |
-| GET | /findings | deviations read | `findingListQuery` (status, siteId, overdue, cursor) | `findingList` |
-| GET | /findings/:id | deviations read | – | `findingDetail` (with entry) |
-| PATCH | /findings/:id | deviations write (If-Match) | `findingPatch` (responsible, dueOn, note) | `findingDetail` |
-| POST | /findings/:id/close | deviations write | `findingClose` (note) | `findingDetail` |
+| GET | /record/entries | checks branje | + `siteId`, `areaId`, `capture` (online/offline/sensor), `clockSkew` | `entryList` z oznakami in opombo |
+| GET | /record/entries/:id/pdf | checks branje | – | PDF enega vnosa (A4 pokončno) |
+| GET | /record/series | checks branje | `seriesQuery` (equipmentId, from, to ≤ 92 dni) | `series` (točke vnosov, meritve senzorjev, pas omejitve, vrzeli) |
+| GET | /deviations | deviations branje | + `kind` (check/incident/all), `siteId` | `deviationList` |
+| GET | /findings | deviations branje | `findingListQuery` (status, siteId, overdue, cursor) | `findingList` |
+| GET | /findings/:id | deviations branje | – | `findingDetail` (z vnosom) |
+| PATCH | /findings/:id | deviations pisanje (If-Match) | `findingPatch` (responsible, dueOn, note) | `findingDetail` |
+| POST | /findings/:id/close | deviations pisanje | `findingClose` (note) | `findingDetail` |
 
 ### Izvoz (`exports.ts`, `inspect.ts`, W6)
 
 `inspectionExportRequest`, `csvExportQuery`, `inspectorLinkCreate` dobijo `siteId?` (null = vse lokacije, en razdelek na lokacijo). Novo: GET /exports/checks.xlsx (ista poizvedba kot CSV, en list, tipizirane številske in datumske celice, zapisuje `src/server/haccp-export/xlsx.ts` z `node:zlib`, v testih prebere `src/shared/xlsx.ts`); GET /exports/blank-form.pdf (`blankFormQuery`: templateId, equipmentIds?, from, days 1..31) → prazen obrazec za tisk.
 Prenos XLSX se zabeleži kot `export.csv` z `format: 'xlsx'`; prazen obrazec nima podatkov in se ne revidira. PDF za pregled doda oznake »offline erfasst«, »Fühler«, »Gerätezeit weicht ab (±n min)«, prestavljene zapadlosti z razlogom, enkratne in senzorske zapadlosti, razdelke dogodkov, pomanjkljivosti (odprte, zaključene, odprte ob koncu obdobja), alarme senzorjev in stolpec opombe. CSV in XLSX dodata stolpce `Standort`, `Bereich`, `Bemerkung`, `Erfassung`, `Gerätezeit-Abweichung (min)`.
 
-### Notifications (`notify.ts`, W3)
+### Obvestila (`notify.ts`, W3)
 
-| Method | Path | Level | Request | Response |
+| Metoda | Pot | Raven | Zahteva | Odgovor |
 |---|---|---|---|---|
-| GET | /notify/prefs | signed in, not station | – | `notifyPrefs` (email, kinds with enabled and default) |
-| PUT | /notify/prefs | signed in, not station | `notifyPrefsSet` | `notifyPrefs`; audit `notification_pref.updated` |
-| POST | /notify/test | signed in, not station, 3 per hour | – | 202 |
-| GET | /notify/settings | plan read | – | `notifySettings` (dailyReportTime, reminderMinutes, escalationHours, mailPaused) |
-| PATCH | /notify/settings | plan write (If-Match) | `notifySettingsPatch` | `notifySettings`; audit `haccp_settings.updated` |
-| GET | /notify/outbox | plan write | `outboxQuery` | last 100 notifications without bodies |
-| POST | /notify/unsubscribe | public, rate limited | `{ token }` | 204 |
+| GET | /notify/prefs | prijavljen, ni postaja | – | `notifyPrefs` (email, vrste z enabled in default) |
+| PUT | /notify/prefs | prijavljen, ni postaja | `notifyPrefsSet` | `notifyPrefs`; revizija `notification_pref.updated` |
+| POST | /notify/test | prijavljen, ni postaja, 3 na uro | – | 202 |
+| GET | /notify/settings | plan branje | – | `notifySettings` (dailyReportTime, reminderMinutes, escalationHours, mailPaused) |
+| PATCH | /notify/settings | plan pisanje (If-Match) | `notifySettingsPatch` | `notifySettings`; revizija `haccp_settings.updated` |
+| GET | /notify/outbox | plan pisanje | `outboxQuery` | zadnjih 100 obvestil brez vsebine |
+| POST | /notify/unsubscribe | javno, omejena pogostost | `{ token }` | 204 |
 
 ### Senzorji (`sensors.ts`, modul `plan`; `ingest.ts`, žeton; W3)
 
@@ -608,52 +607,35 @@ Urnik opravil (`src/server/index.ts`, W0 poveže, W3 dopolni `src/server/notify/
 - Vsaka e-pošta ima telo z navadnim besedilom in `textToHtml`, povezavo v aplikacijo in povezavo za odjavo `/benachrichtigungen/abmelden?t=<notificationId>.<mac>` (mac = `blindIndex('notify:' + id)`), ki za ta račun izklopi to vrsto (`POST /notify/unsubscribe`, revizija `notification_pref.updated` z akterjem »Abmeldelink«).
 - Časi uporabljajo časovni pas organizacije; sprememba poletnega časa prek `zonedInstant` mehanizma.
 
-## 8. Build lanes
+## 8. Izvedbena področja
 
-W0 runs alone. W1-W6 run in parallel after W0, each in its own git worktree, and edit only the files they own. W7
-runs alone last. "Owns" means exclusive write access during the parallel phase; every lane reads everything. A lane
-needing a change elsewhere writes it into `HANDOFF-<lane>.md` for W7.
+W0 poteka samostojno. W1–W6 po W0 potekajo vzporedno, vsako v svojem delovnem drevesu git, in urejajo samo svoje datoteke. W7 poteka samostojno na koncu. »Pripada« pomeni izključni dostop za pisanje med vzporedno fazo; vsako področje lahko bere vse. Potrebno spremembo drugje področje zapiše v `HANDOFF-<lane>.md` za W7.
 
-| Lane | Owns (files and folders) | Web routes it fills | API it fills |
+| Področje | Pripadajoče datoteke in mape | Spletne poti, ki jih izpolni | API, ki ga izpolni |
 |---|---|---|---|
-| W0 Foundation (alone, may touch any existing file it must adapt) | `migrations/0008_haccp_sites.sql` … `0012_haccp_sensors.sql`; `src/server/db.ts`, `policy.ts`, `app.ts`, `index.ts`; `src/server/haccp/**` (`canonical.ts`, `chain.ts`, `entries.ts`, `due.ts`, `query.ts`, `evaluate.ts`, new `forms.ts`, `today.ts`, `sensorEntries.ts`, `findings.ts`); `src/server/packs/common.ts`, `src/server/packs/install.ts`, `src/server/packs/index.ts`; `src/server/routes/access.ts`, `privacy.ts`, `src/server/gdpr/service.ts`, `src/server/http/idempotency.ts`; `src/shared/access.ts`, `auth.ts`, `webhooks.ts`, `src/shared/haccp/{fields,labels,format,schedule,evaluate,i18n}.ts`; `src/web/App.tsx`, `src/web/main.tsx`, `src/web/index.html`, `src/web/lib/nav.ts`, `src/web/lib/waiting.ts`, `src/web/i18n/index.ts`, `src/web/pages/settings/SettingsLayout.tsx`; first versions of every lane file below that registration needs; `tests/haccp/fixtures.ts`, `tests/haccp/wave2-engine.test.ts`, `tests/haccp/wave2-foundation.test.ts`; `e2e/20-a11y.spec.ts` | placeholders in `notify/`, `sensors/`, `stations/` | stubs in `sync.ts`, `sites.ts`, `findings.ts`, `notify.ts`, `sensors.ts`, `ingest.ts`, `manifest.ts`; schema names added to the existing lane shared files |
-| W1 Capture | `src/server/routes/haccp/checks.ts`, `src/shared/haccp/checks.ts`, `src/web/pages/haccp/capture/**`, `src/web/i18n/de.ts`, `tests/haccp/capture-wave2.test.ts`, `tests/haccp/due-actions.test.ts`, `e2e/51-capture-wave2.spec.ts` | `/` (Heute with site switch, areas, area completion, postpone, one-off due, incident button, round), capture sheet (note, n/a, heading, info, photo on deviation, language, RTL) | /checks/** additions |
-| W2 Field: offline + languages | `src/web/offline/**`, `src/web/public/sw.js`, `src/server/routes/haccp/sync.ts`, `src/server/routes/manifest.ts`, `src/shared/haccp/sync.ts`, `src/web/i18n/{en,tr,pl,ro,uk,ar}.ts`, `src/server/packs/i18n/**`, `tests/haccp/sync.test.ts`, `tests/haccp/offline-queue.test.ts`, `tests/haccp/i18n.test.ts` | – (used by W1 pages through `src/web/offline/index.ts`) | /sync/**, /manifest.webmanifest |
-| W3 Alerts: notifications, sensors, document validity | `src/server/notify/**`, `src/server/sensors/**`, `src/server/routes/haccp/notify.ts`, `src/server/routes/haccp/sensors.ts`, `src/server/routes/haccp/ingest.ts`, `src/shared/haccp/notify.ts`, `src/shared/haccp/sensors.ts`, `src/web/pages/haccp/notify/**`, `src/web/pages/haccp/sensors/**`, `src/server/routes/documents.ts`, `src/shared/documents.ts`, `src/web/pages/Documents.tsx`, `tests/haccp/notify.test.ts`, `tests/haccp/sensors.test.ts`, `tests/haccp/ingest.test.ts`, `tests/haccp/document-validity.test.ts`, `e2e/53-notify.spec.ts`, `e2e/54-sensors.spec.ts` | `/einstellungen/benachrichtigungen`, `/benachrichtigungen/abmelden`, `/sensoren/:id?`, Dokumente (gültig bis) | /notify/**, /sensors/**, /ingest/** |
-| W4 Plan and sites | `src/server/routes/haccp/plan.ts`, `src/server/routes/haccp/sites.ts`, `src/shared/haccp/plan.ts`, `src/shared/haccp/sites.ts`, `src/web/pages/haccp/plan/**`, `src/web/pages/haccp/stations/**`, `tests/haccp/plan-wave2.test.ts`, `tests/haccp/sites.test.ts`, `e2e/55-plan-wave2.spec.ts` | `/plan/*` (Standorte, Bereiche, units and templates with site and area, copy, schedule editor, field editor), `/einstellungen/stationen` | /plan/** additions, /sites/**, /areas/**, /stations/** |
-| W5 Record and deviations | `src/server/routes/haccp/record.ts`, `src/server/routes/haccp/deviations.ts`, `src/server/routes/haccp/findings.ts`, `src/server/pdf/entry.ts`, `src/shared/haccp/record.ts`, `src/shared/haccp/deviations.ts`, `src/shared/haccp/findings.ts`, `src/web/pages/haccp/record/**`, `src/web/pages/haccp/deviations/**`, `tests/haccp/record-wave2.test.ts`, `tests/haccp/findings.test.ts`, `tests/haccp/entry-pdf.test.ts`, `e2e/56-findings.spec.ts` | `/protokoll/:id?` (site, marks, note, chart, entry PDF), `/abweichungen/:id?` (kind filter, Vorfälle, Mängel tab) | /record/** additions, /deviations/** additions, /findings/** |
-| W6 Export | `src/server/routes/haccp/exports.ts`, `src/server/routes/haccp/inspect.ts`, `src/server/pdf/inspection.ts`, `src/server/pdf/blank-form.ts`, `src/server/haccp-export/**`, `src/shared/haccp/exports.ts`, `src/web/pages/haccp/export/**`, `src/web/pages/haccp/inspect/**`, `tests/haccp/export-wave2.test.ts`, `tests/haccp/blank-form.test.ts`, `e2e/57-export-wave2.spec.ts` | `/export` (site, XLSX, Papierformular), `/pruefung/:token` (site scope, marks) | /exports/** additions, /inspect/** |
-| W7 Integration (alone) | everything; adds `e2e/58-offline.spec.ts`, `e2e/59-wave2-happy-path.spec.ts` | – | – |
+| W0 Temelji (samostojno, lahko spreminja obstoječe datoteke, ki jih mora prilagoditi) | `migrations/0008_haccp_sites.sql` … `0012_haccp_sensors.sql`; `src/server/db.ts`, `policy.ts`, `app.ts`, `index.ts`; `src/server/haccp/**` (`canonical.ts`, `chain.ts`, `entries.ts`, `due.ts`, `query.ts`, `evaluate.ts`, novi `forms.ts`, `today.ts`, `sensorEntries.ts`, `findings.ts`); `src/server/packs/common.ts`, `src/server/packs/install.ts`, `src/server/packs/index.ts`; `src/server/routes/access.ts`, `privacy.ts`, `src/server/gdpr/service.ts`, `src/server/http/idempotency.ts`; `src/shared/access.ts`, `auth.ts`, `webhooks.ts`, `src/shared/haccp/{fields,labels,format,schedule,evaluate,i18n}.ts`; `src/web/App.tsx`, `src/web/main.tsx`, `src/web/index.html`, `src/web/lib/nav.ts`, `src/web/lib/waiting.ts`, `src/web/i18n/index.ts`, `src/web/pages/settings/SettingsLayout.tsx`; prve različice vseh spodnjih datotek področij, potrebnih za registracijo; `tests/haccp/fixtures.ts`, `tests/haccp/wave2-engine.test.ts`, `tests/haccp/wave2-foundation.test.ts`; `e2e/20-a11y.spec.ts` | nadomestne strani v `notify/`, `sensors/`, `stations/` | ogrodja v `sync.ts`, `sites.ts`, `findings.ts`, `notify.ts`, `sensors.ts`, `ingest.ts`, `manifest.ts`; imena shem, dodana v obstoječe skupne datoteke področij |
+| W1 Vnos | `src/server/routes/haccp/checks.ts`, `src/shared/haccp/checks.ts`, `src/web/pages/haccp/capture/**`, `src/web/i18n/de.ts`, `tests/haccp/capture-wave2.test.ts`, `tests/haccp/due-actions.test.ts`, `e2e/51-capture-wave2.spec.ts` | `/` (Danes s preklopom lokacije, območji, zaključkom območja, prestavitvijo, enkratno zapadlostjo, gumbom dogodka, obhodom), plošča vnosa (opomba, ne velja, naslov, informacija, fotografija ob odstopanju, jezik, RTL) | /checks/** dodatki |
+| W2 Teren: brez povezave + jeziki | `src/web/offline/**`, `src/web/public/sw.js`, `src/server/routes/haccp/sync.ts`, `src/server/routes/manifest.ts`, `src/shared/haccp/sync.ts`, `src/web/i18n/{en,tr,pl,ro,uk,ar}.ts`, `src/server/packs/i18n/**`, `tests/haccp/sync.test.ts`, `tests/haccp/offline-queue.test.ts`, `tests/haccp/i18n.test.ts` | – (strani W1 uporabljajo prek `src/web/offline/index.ts`) | /sync/**, /manifest.webmanifest |
+| W3 Opozorila: obvestila, senzorji, veljavnost dokumentov | `src/server/notify/**`, `src/server/sensors/**`, `src/server/routes/haccp/notify.ts`, `src/server/routes/haccp/sensors.ts`, `src/server/routes/haccp/ingest.ts`, `src/shared/haccp/notify.ts`, `src/shared/haccp/sensors.ts`, `src/web/pages/haccp/notify/**`, `src/web/pages/haccp/sensors/**`, `src/server/routes/documents.ts`, `src/shared/documents.ts`, `src/web/pages/Documents.tsx`, `tests/haccp/notify.test.ts`, `tests/haccp/sensors.test.ts`, `tests/haccp/ingest.test.ts`, `tests/haccp/document-validity.test.ts`, `e2e/53-notify.spec.ts`, `e2e/54-sensors.spec.ts` | `/einstellungen/benachrichtigungen`, `/benachrichtigungen/abmelden`, `/sensoren/:id?`, Dokumente (gültig bis) | /notify/**, /sensors/**, /ingest/** |
+| W4 Načrt in lokacije | `src/server/routes/haccp/plan.ts`, `src/server/routes/haccp/sites.ts`, `src/shared/haccp/plan.ts`, `src/shared/haccp/sites.ts`, `src/web/pages/haccp/plan/**`, `src/web/pages/haccp/stations/**`, `tests/haccp/plan-wave2.test.ts`, `tests/haccp/sites.test.ts`, `e2e/55-plan-wave2.spec.ts` | `/plan/*` (lokacije, območja, naprave in predloge z lokacijo in območjem, kopiranje, urejevalnik urnika in polj), `/einstellungen/stationen` | /plan/** dodatki, /sites/**, /areas/**, /stations/** |
+| W5 Evidenca in odstopanja | `src/server/routes/haccp/record.ts`, `src/server/routes/haccp/deviations.ts`, `src/server/routes/haccp/findings.ts`, `src/server/pdf/entry.ts`, `src/shared/haccp/record.ts`, `src/shared/haccp/deviations.ts`, `src/shared/haccp/findings.ts`, `src/web/pages/haccp/record/**`, `src/web/pages/haccp/deviations/**`, `tests/haccp/record-wave2.test.ts`, `tests/haccp/findings.test.ts`, `tests/haccp/entry-pdf.test.ts`, `e2e/56-findings.spec.ts` | `/protokoll/:id?` (lokacija, oznake, opomba, graf, PDF vnosa), `/abweichungen/:id?` (filter vrste, dogodki, zavihek pomanjkljivosti) | /record/** dodatki, /deviations/** dodatki, /findings/** |
+| W6 Export | `src/server/routes/haccp/exports.ts`, `src/server/routes/haccp/inspect.ts`, `src/server/pdf/inspection.ts`, `src/server/pdf/blank-form.ts`, `src/server/haccp-export/**`, `src/shared/haccp/exports.ts`, `src/web/pages/haccp/export/**`, `src/web/pages/haccp/inspect/**`, `tests/haccp/export-wave2.test.ts`, `tests/haccp/blank-form.test.ts`, `e2e/57-export-wave2.spec.ts` | `/export` (lokacija, XLSX, papirni obrazec), `/pruefung/:token` (obseg lokacije, oznake) | /exports/** dodatki, /inspect/** |
+| W7 Integracija (samostojno) | vse; doda `e2e/58-offline.spec.ts`, `e2e/59-wave2-happy-path.spec.ts` | – | – |
 
-Read-only for W1-W6: the engine (`src/server/haccp/**`), `src/shared/haccp/{fields,labels,format,schedule,evaluate,i18n}.ts`,
-`src/web/i18n/index.ts`, `src/server/packs/{common,install,index}.ts`, migrations, `db.ts`, `policy.ts`, `app.ts`,
-`index.ts`, `App.tsx`, `main.tsx`, `nav.ts`, `Shell.tsx`, `SettingsLayout.tsx`, `tests/helpers.ts`,
-`tests/haccp/fixtures.ts`, the chassis (`src/web/components/**`, `src/web/styles/**`, `src/web/lib/**`,
-`src/server/http/**`, `src/server/mail/**`, `src/server/pdf/{brand,letter,table}.ts`), and every haccp-core lane file
-not listed above (team, suppliers, allergens, concept, packs routes and pages, pack files of the seven trades).
+Samo za branje za W1–W6: mehanizem (`src/server/haccp/**`), `src/shared/haccp/{fields,labels,format,schedule,evaluate,i18n}.ts`, `src/web/i18n/index.ts`, `src/server/packs/{common,install,index}.ts`, migracije, `db.ts`, `policy.ts`, `app.ts`, `index.ts`, `App.tsx`, `main.tsx`, `nav.ts`, `Shell.tsx`, `SettingsLayout.tsx`, `tests/helpers.ts`, `tests/haccp/fixtures.ts`, ogrodje (`src/web/components/**`, `src/web/styles/**`, `src/web/lib/**`, `src/server/http/**`, `src/server/mail/**`, `src/server/pdf/{brand,letter,table}.ts`) in vse datoteke področij haccp-core, ki niso navedene zgoraj (poti in strani ekipe, dobaviteljev, alergenov, koncepta in paketov ter datoteke paketov sedmih vrst obratov).
 
-Cross-lane contracts fixed by W0 so lanes need not wait for each other:
+Pogodbe med področji, ki jih določi W0, da področjem ni treba čakati drug na drugega:
 
-- W1 calls only the functions of `src/web/offline/index.ts` (W0 writes them as online-only versions over `api()`;
-  W2 replaces the bodies, never the signatures).
-- W1 calls `captureFormFor`/`todayFor` (engine) and `packTexts` (`src/server/packs/i18n/index.ts`, W0 stub returning
-  null, W2 fills the catalogs).
-- W3 sends mail with the chassis transport and reads deviations, findings, dues and files directly with Kysely; it
-  does not import W5 route files.
-- W6 reads findings, incidents and sensor alarms through `entriesInRange` and plain queries, not through W5 routes.
-- W4 creates sites and areas; W1, W5, W6 only read them through the engine and their own queries.
-- W2's sync route calls `recordEntry` with `fromSync`; W1's online path calls it without.
+- W1 kliče samo funkcije `src/web/offline/index.ts` (W0 jih napiše kot različice samo za splet prek `api()`; W2 zamenja telesa, nikoli podpisov).
+- W1 kliče `captureFormFor`/`todayFor` (mehanizem) in `packTexts` (`src/server/packs/i18n/index.ts`, ogrodje W0 vrne null, W2 dopolni kataloge).
+- W3 pošilja pošto s transportom ogrodja in bere odstopanja, pomanjkljivosti, zapadlosti ter datoteke neposredno s Kysely; ne uvaža datotek poti W5.
+- W6 bere pomanjkljivosti, dogodke in alarme senzorjev prek `entriesInRange` in navadnih poizvedb, ne prek poti W5.
+- W4 ustvarja lokacije in območja; W1, W5 in W6 jih samo berejo prek mehanizma in svojih poizvedb.
+- Sinhronizacijska pot W2 kliče `recordEntry` z `fromSync`; spletna pot W1 brez njega.
 
-Disjointness: every owned path is a distinct file or a folder that contains no file of another lane
-(`routes/haccp/` and `src/shared/haccp/` split by file name, `src/web/pages/haccp/` by sub-folder, `src/web/i18n/`
-by file, `tests/haccp/` by file, `e2e/` by number 51-57). W0 creates every file in this table, so no lane edits
-`app.ts`, `App.tsx`, `nav.ts` or `SettingsLayout.tsx`. W0 checks the table with a script (no owned path of one lane
-equal to or inside a path of another among W1-W6), as haccp-core task 1.13 did.
+Ločenost: vsaka pripadajoča pot je ločena datoteka ali mapa, ki ne vsebuje datoteke drugega področja (`routes/haccp/` in `src/shared/haccp/` razdeljena po imenih datotek, `src/web/pages/haccp/` po podmapah, `src/web/i18n/` in `tests/haccp/` po datotekah, `e2e/` po številkah 51–57). W0 ustvari vsako datoteko iz tabele, zato nobeno področje ne ureja `app.ts`, `App.tsx`, `nav.ts` ali `SettingsLayout.tsx`. W0 preveri tabelo s skripto (nobena pot področja W1–W6 ni enaka poti drugega ali znotraj nje), kot pri nalogi 1.13 haccp-core.
 
-Navigation added by W0: rail entry "Sensoren" (`/sensoren`, module `plan`, group `main`, after Plan); settings
-sub-navigation "Benachrichtigungen" (every non-station account) and "Stationen" (`settings` read); Standorte and
-Bereiche are tabs inside Plan; Vorfälle and Mängel are views inside Abweichungen (`?ansicht=vorfaelle|maengel`).
-`navCount('/abweichungen')` = open deviations + overdue findings; `navCount('/sensoren')` = open sensor alarms.
+Navigacija, ki jo doda W0: vnos vrstice »Sensoren« (`/sensoren`, modul `plan`, skupina `main`, za Načrtom); podnavigacija nastavitev »Benachrichtigungen« (vsak račun, ki ni postaja) in »Stationen« (`settings` branje); Standorte in Bereiche sta zavihka v Načrtu; Vorfälle in Mängel sta pogleda v Odstopanjih (`?ansicht=vorfaelle|maengel`). `navCount('/abweichungen')` = odprta odstopanja + zamujene pomanjkljivosti; `navCount('/sensoren')` = odprti alarmi senzorjev.
 
 ## 9. Tveganja in odprta vprašanja
 
