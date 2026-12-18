@@ -99,8 +99,7 @@ create table haccp_settings (
 create trigger zz_bump_updated_at before update on haccp_settings for each row execute function ov_bump_updated_at();
 ```
 
-`ov_seed_builtin_roles(org)` is replaced (`create or replace`) with five roles; existing organisations get renamed rows
-and the two new roles inside `alter table role disable trigger role_builtin_immutable … enable trigger`.
+`ov_seed_builtin_roles(org)` se nadomesti (`create or replace`) s petimi vlogami; v obstoječih organizacijah se vrstice preimenujejo in dodata novi vlogi med `alter table role disable trigger role_builtin_immutable … enable trigger`.
 Nova funkcija vstavi tudi vrstico `haccp_settings` (`on conflict do nothing`).
 
 | builtin_key | name | persons | documents | settings | audit | exports | api | checks | plan | deviations | staff | allergens | suppliers | haccp |
@@ -111,8 +110,7 @@ Nova funkcija vstavi tudi vrstico `haccp_settings` (`on conflict do nothing`).
 | station | Station | none | none | none | none | none | none | write | none | none | none | read | none | none |
 | reader | Prüfer:in | none | read | none | none | read | none | read | read | read | read | read | read | read |
 
-`communication` stays a module (code kept) with `write` for admin only. `reader` keeps `restricted_fields
-{note,birth_date,email,phone}`.
+`communication` ostane modul (koda se ohrani) s pravico `write` samo za skrbnika. `reader` ohrani `restricted_fields {note,birth_date,email,phone}`.
 
 ### 0003_haccp_plan.sql
 
@@ -324,8 +322,7 @@ create trigger zz_bump_updated_at before update on deviation for each row execut
 alter table check_due add constraint check_due_follow_up_fk foreign key (follow_up_of_deviation_id) references deviation(id);
 ```
 
-Tenant purge and the test reset already run with `session_replication_role = replica`, so the append-only triggers do
-not block them. `job_kind_check` is not changed: every export of this change is synchronous.
+Brisanje najemnika in ponastavitev za teste že potekata z `session_replication_role = replica`, zato ju sprožilniki, ki dovoljujejo le dodajanje, ne blokirajo. `job_kind_check` se ne spremeni: vsak izvoz v tej spremembi je sinhron.
 
 ### 0005_haccp_staff_suppliers.sql
 
@@ -372,10 +369,8 @@ create unique index supplier_name_key on supplier (organization_id, lower(name))
 create trigger zz_bump_updated_at before update on supplier for each row execute function ov_bump_updated_at();
 ```
 
-Staff record files are stored with `file.person_id = staff_record.person_id`, so the existing anonymisation deletes them.
-`next_due_on` is stored only when set by hand (other training, or an explicit date); for `ifsg_instruction` and
-`lmhv_training` the due date is computed at read time from the newest record and `haccp_settings`, so changing the
-cycle from 24 to 12 months takes effect at once without rewriting rows.
+Datoteke evidenc osebja se shranijo z `file.person_id = staff_record.person_id`, zato jih obstoječa anonimizacija izbriše.
+`next_due_on` se shrani samo pri ročnem vnosu (drugo usposabljanje ali izrecno določen datum); za `ifsg_instruction` in `lmhv_training` se datum zapadlosti ob branju izračuna iz najnovejšega zapisa in `haccp_settings`, zato sprememba cikla s 24 na 12 mesecev učinkuje takoj, brez prepisovanja vrstic.
 
 ### 0006_haccp_allergens_concept.sql
 
@@ -465,8 +460,8 @@ create trigger haccp_concept_version_guard before update or delete on haccp_conc
 create trigger haccp_concept_step_guard before insert or update or delete on haccp_concept_step for each row execute function haccp_concept_guard();
 ```
 
-Release: one statement `update haccp_concept_version set status='released', released_at=now(), valid_from=… where
-status='draft'` (the guard looks at `old.status`, which is still `draft`).
+Objava: en stavek `update haccp_concept_version set status='released', released_at=now(), valid_from=… where
+status='draft'` (zaščita preveri `old.status`, ki je še vedno `draft`).
 
 ### 0007_haccp_export.sql
 

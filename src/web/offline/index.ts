@@ -520,7 +520,7 @@ export async function applyUpdate() {
 
 /**
  * Call before signing out: tries to send the queue; whatever happens, the bundle (staff names) is deleted. Returns the
- * number of items still waiting (they stay encrypted on the device for the next sign-in of the same account).
+ * number of items still waiting (they stay on the device for the next sign-in of the same account; queued PINs are encrypted).
  */
 export async function prepareSignOut(): Promise<number> {
   if (typeof indexedDB === 'undefined') return 0;

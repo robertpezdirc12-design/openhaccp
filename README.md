@@ -5,7 +5,7 @@ Brezplačna odprtokodna spletna aplikacija za evidence lastne kontrole HACCP v m
 ## Funkcije
 
 - **Danes:** zapadle kontrole v karticah; omejitve s pravno podlago in obvezni takojšnji ukrepi pri odstopanjih. Stenska postaja uporablja ime in PIN. Podprti so zaključevanje območij, obhodi naprav, prijave dogodkov s fotografijo, kontrolni seznami z možnostjo »ne velja«, enkratne in prestavljene kontrole.
-- **Brez povezave:** aplikacijo lahko dodaš na začetni zaslon. Ob prekinitvi omrežja se vnosi šifrirano shranijo v napravi in pošljejo ob naslednji povezavi z oznako vnosa brez povezave. Zavrnjene vnose lahko znova pošlješ ali zavržeš z razlogom.
+- **Brez povezave:** aplikacijo lahko dodaš na začetni zaslon. Ob prekinitvi omrežja se vnosi shranijo v napravi in pošljejo ob naslednji povezavi z oznako vnosa brez povezave. PIN postaje se shrani šifriran; drugi podatki vnosa niso dodatno šifrirani v aplikaciji. Zavrnjene vnose lahko znova pošlješ ali zavržeš z razlogom.
 - **Jeziki vnosa:** nemščina, angleščina, slovenščina, turščina, poljščina, romunščina, ukrajinščina in arabščina (od desne proti levi), po osebi ali postaji. Prevodov še niso pregledali materni govorci.
 - **Lokacije in območja:** več poslovalnic z napravami, dnevi zaprtja in postajami; evidence in izvoz lahko omejiš na lokacijo.
 - **Senzorji:** meritve prek `POST /api/v1/ingest/readings` lahko zaključijo odprto kontrolo; trajno previsoka temperatura sproži alarm in ročno meritev.
