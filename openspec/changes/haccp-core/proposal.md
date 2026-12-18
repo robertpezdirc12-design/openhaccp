@@ -1,51 +1,51 @@
 ## Why
 
-Kleine Lebensmittelbetriebe müssen ihre HACCP-Eigenkontrollen dokumentieren (VO (EG) 852/2004 Art. 5, LMHV § 4, IfSG § 43, Tier-LMHV § 7 und § 20a, LMIDV § 4), tun das heute aber auf Papier oder in geschlossenen Abo-Apps. OpenHACCP macht aus dem Chassis eine quelloffene App, mit der das Personal Kontrollen am Telefon oder am Wandtablet in Sekunden erfasst und die Inhaber:in der Lebensmittelkontrolle ein lückenloses, manipulationssicheres PDF übergibt.
+Majhni živilski obrati morajo dokumentirati lastne kontrole HACCP (Uredba (ES) št. 852/2004, člen 5, LMHV § 4, IfSG § 43, Tier-LMHV § 7 in § 20a, LMIDV § 4), vendar to danes počnejo na papirju ali v zaprtih naročniških aplikacijah. OpenHACCP ogrodje spremeni v odprtokodno aplikacijo, s katero osebje v nekaj sekundah vnese kontrole na telefonu ali stenski tablici, lastnik pa nadzornemu organu preda popoln PDF, zaščiten pred nedovoljenimi spremembami.
 
 ## What Changes
 
-- Eine generische Prüf-Engine: Geräte und Messstellen, Prüfvorlagen mit unveränderlichen Versionen, Grenzwertprofile mit Rechtsgrundlage und Quelle, Zeitpläne, materialisierte Fälligkeiten, Ruhetage.
-- Erfassung „Heute“ mit Kacheln je Fälligkeit, Erfassung aller Feldtypen, Erfassung bei Bedarf (Wareneingang, Garcharge), Stationsmodus mit Namen und 4-stelliger PIN.
-- Nur fortschreibbares Protokoll: Einträge mit Gerätezeit und Serverzeit, Kennzeichen „nachgetragen“, Korrekturen als neue Einträge, Hash-Kette je Organisation mit Prüfendpunkt.
-- Abweichungen entstehen automatisch, verlangen eine Sofortmaßnahme, können eine Nachkontrolle anfordern und werden von Küchenleitung oder Inhaber:in abgeschlossen.
-- Team: Personen werden zu Mitarbeitenden erweitert (Küchenrolle, PIN, aktiv, Sprache); Nachweise IfSG-Bescheinigung, IfSG-Belehrung, LMHV-Schulung mit Fälligkeiten.
-- Lieferantenliste, Allergenkennzeichnung nach LMIV Anhang II je Gericht (versioniert, PDF-Mappe), strukturiertes und versioniertes HACCP-Konzept mit Startvorlage und PDF.
-- Export für die Kontrolle: PDF über einen Zeitraum, CSV, befristeter Nur-Lese-Link für Prüfer:innen.
-- Vorlagenpakete für sieben Betriebsarten als TypeScript-Daten, frisch aus Gesetz und BfR-Merkblatt formuliert, und ein Einrichtungsassistent; Demo-Daten für die öffentliche Demo.
-- Rollen Inhaber:in, Küchenleitung, Mitarbeiter:in, Station, Prüfer:in; neue Module `checks`, `plan`, `deviations`, `staff`, `allergens`, `suppliers`, `haccp`.
-- **BREAKING** Die eingebauten Rollen heißen um (Admin → Inhaber:in, Mitarbeit → Mitarbeiter:in, Lesezugriff → Prüfer:in); die Schlüssel `admin`, `staff`, `reader` bleiben.
-- **BREAKING** Navigation: Heute ersetzt die Übersicht unter `/`; Kommunikation, Aufgaben und Personen verlassen die Navigation (der Code bleibt, Team ersetzt Personen).
+- Splošni mehanizem kontrol: naprave in merilna mesta, kontrolne predloge z nespremenljivimi različicami, profili omejitev s pravno podlago in virom, urniki, materializirane zapadlosti in dnevi zaprtja.
+- Vnos na strani »Danes« s ploščicami za zapadlosti, vsemi vrstami polj, vnosom po potrebi (prejem blaga, serija toplotne obdelave) in načinom postaje z imenom in štirimestnim PIN.
+- Evidenca samo z dodajanjem: vnosi s časoma naprave in strežnika, oznaka »pozno vneseno«, popravki kot novi vnosi, veriga zgoščenih vrednosti na organizacijo s končno točko za preverjanje.
+- Odstopanja nastanejo samodejno, zahtevajo takojšnji ukrep, lahko zahtevajo naknadno kontrolo in jih zaključi vodja kuhinje ali lastnik.
+- Ekipa: osebe se razširijo v zaposlene (vloga v kuhinji, PIN, aktivnost, jezik); dokazila o potrdilu in poučitvi IfSG ter usposabljanju LMHV z zapadlostmi.
+- Seznam dobaviteljev, označevanje alergenov po Prilogi II LMIV za posamezne jedi (različice, PDF), strukturiran koncept HACCP z različicami, začetno predlogo in PDF.
+- Izvoz za pregled: PDF za obdobje, CSV, časovno omejena povezava samo za branje za pregledovalce.
+- Paketi predlog za sedem vrst obratov kot podatki TypeScript, na novo oblikovani na podlagi zakonov in informativnega lista BfR, ter čarovnik za nastavitev; podatki za javno predstavitev.
+- Vloge lastnik, vodja kuhinje, zaposleni, postaja in pregledovalec; novi moduli `checks`, `plan`, `deviations`, `staff`, `allergens`, `suppliers`, `haccp`.
+- **NEZDRUŽLJIVA SPREMEMBA** Vgrajene vloge se preimenujejo (skrbnik → lastnik, sodelavec → zaposleni, dostop za branje → pregledovalec); ključi `admin`, `staff`, `reader` ostanejo.
+- **NEZDRUŽLJIVA SPREMEMBA** Navigacija: Danes nadomesti pregled pod `/`; komunikacija, naloge in osebe zapustijo navigacijo (koda ostane, ekipa nadomesti osebe).
 
-Nicht in dieser Änderung, sondern als nächste Änderung `haccp-field` vorgesehen: Offline-Erfassung als PWA mit Sync-Warteschlange, Erfassungsmasken in weiteren Sprachen, E-Mail-Erinnerungen und Tagesbericht, Sensoranbindung, mehrere Standorte je Organisation, zugelassene Betriebe nach VO (EG) 853/2004. Zusatzstoffkennzeichnung ist ganz ausgeschlossen.
+V tej spremembi ni vključeno, ampak je predvideno za naslednjo spremembo `haccp-field`: vnos brez povezave kot PWA s čakalno vrsto za sinhronizacijo, vnosni zasloni v dodatnih jezikih, e-poštni opomniki in dnevno poročilo, povezava senzorjev, več lokacij na organizacijo in odobreni obrati po Uredbi (ES) št. 853/2004. Označevanje aditivov je v celoti izključeno.
 
 ## Capabilities
 
 ### New Capabilities
 
-- `check-templates`: Prüfvorlagen, unveränderliche Versionen, Feldtypen, Regel „höchste Dauer“, Rechtsgrundlage je Vorlage.
-- `equipment`: Geräte und Messstellen, Grenzwertprofile mit Quelle, Überschreibung je Gerät.
-- `check-schedule`: Zeitpläne, Fälligkeiten, Ruhetage, versäumte und übersprungene Fälligkeiten.
-- `check-capture`: Heute-Ansicht, Erfassung aller Feldtypen, Erfassung bei Bedarf, Fotos und Unterschrift.
-- `station-mode`: geteilte Geräte, Auswahl der Person, PIN mit Sperre.
-- `check-record`: Protokoll, nur fortschreibbar, Korrekturen, Hash-Kette, „nachgetragen“, Lückenansicht.
-- `deviations`: Abweichung, Sofortmaßnahme, Nachkontrolle, Abschluss.
-- `staff-records`: Mitarbeitende, IfSG- und LMHV-Nachweise, Fälligkeiten, Löschung mit Initialen.
-- `suppliers`: Lieferantenliste für den Wareneingang.
-- `allergens`: Allergenblatt je Gericht nach LMIV Anhang II, Versionen, PDF-Mappe.
-- `haccp-concept`: HACCP-Konzept mit Schritten, Gefahren, PRP/CCP, Versionen, PDF.
-- `inspector-export`: Kontroll-PDF, CSV, befristeter Prüf-Link.
-- `onboarding-packs`: Vorlagenpakete je Betriebsart, Einrichtungsassistent, Demo-Daten.
-- `haccp-navigation-roles`: Rollen, Modulrechte, Navigation für Telefon und breite Bildschirme.
+- `check-templates`: kontrolne predloge, nespremenljive različice, vrste polj, pravilo največjega trajanja, pravna podlaga vsake predloge.
+- `equipment`: naprave in merilna mesta, profili omejitev z virom, preglasitev po napravi.
+- `check-schedule`: urniki, zapadlosti, dnevi zaprtja, zamujene in preskočene zapadlosti.
+- `check-capture`: pogled Danes, vnos vseh vrst polj, vnos po potrebi, fotografije in podpis.
+- `station-mode`: skupne naprave, izbira osebe, PIN z zaklepom.
+- `check-record`: evidenca samo z dodajanjem, popravki, veriga zgoščenih vrednosti, pozni vnosi in pregled vrzeli.
+- `deviations`: odstopanje, takojšnji ukrep, naknadna kontrola, zaključek.
+- `staff-records`: zaposleni, dokazila IfSG in LMHV, zapadlosti, izbris z ohranitvijo začetnic.
+- `suppliers`: seznam dobaviteljev za prejem blaga.
+- `allergens`: seznam alergenov po jedi v skladu s Prilogo II LMIV, različice in PDF.
+- `haccp-concept`: koncept HACCP s koraki, nevarnostmi, PRP/CCP, različicami in PDF.
+- `inspector-export`: PDF za pregled, CSV, časovno omejena povezava za pregled.
+- `onboarding-packs`: paketi predlog po vrsti obrata, čarovnik za nastavitev, predstavitveni podatki.
+- `haccp-navigation-roles`: vloge, pravice modulov, navigacija za telefon in široke zaslone.
 
 ### Modified Capabilities
 
-- `roles-and-audit`: Die eingebauten Rollen und die Modulliste ändern sich.
-- `platform`: Navigation, untere Leiste und Startseite folgen dem HACCP-Alltag statt der Verwaltung.
+- `roles-and-audit`: spremenijo se vgrajene vloge in seznam modulov.
+- `platform`: navigacija, spodnja vrstica in domača stran sledijo vsakdanjemu delu HACCP namesto administraciji.
 
 ## Impact
 
-- **Modulrechte**: neue Module `checks`, `plan`, `deviations`, `staff`, `allergens`, `suppliers`, `haccp`; `exports` erhält die Kontroll-Exporte. Eingebaute Rollen `admin` (Inhaber:in), `kitchen_lead` (Küchenleitung), `staff` (Mitarbeiter:in), `station` (Station), `reader` (Prüfer:in).
-- **Audit-Ereignisse** (in derselben Transaktion wie der Schreibvorgang): `equipment.created|updated|archived`, `limit_profile.changed`, `template.created|updated|archived|version_created`, `closed_day.created|deleted`, `check.recorded`, `check.corrected`, `due.skipped`, `deviation.created|updated|follow_up|closed`, `staff.updated|pin_set|pin_locked|pin_reset`, `staff_record.created|updated`, `supplier.created|updated|archived`, `dish.created|updated|version_created`, `haccp_concept.draft_saved|released`, `export.inspector_pdf`, `export.csv`, `inspector_link.created|revoked|used`, `pack.installed`, `haccp_settings.updated`. Webhook-Themen `check` und `deviation` kommen hinzu.
-- **DSGVO**: Neue personenbezogene Daten sind Name, Initialen, Küchenrolle, PIN-Hash und bevorzugte Sprache am Personendatensatz, die Nachweise (`staff_record` mit Bescheinigungen als Dateien), die ausführende Person je Eintrag (`check_entry`), Unterschriften und Fotos in Einträgen sowie die Verknüpfung Zugang ↔ Person. Der Art.-15-Export (`ART15_TABLES`, `src/server/routes/privacy.ts`) enthält `staff_record`, `check_entry` (als ausführende Person) und den verknüpften Zugang (`app_user.person_id`: Name, E-Mail, Rollen). Die Anonymisierung (`src/server/gdpr/service.ts`) löscht Nachweise und deren Dateien, löscht PIN-Hash und Sprache, ersetzt den Namen durch „Anonymisiert“ und behält die Initialen; Einträge bleiben wegen der Aufzeichnungspflicht (VO (EG) 852/2004 Art. 5 Abs. 4) unverändert und zeigen danach nur die Initialen. Lieferanten sind Firmen; ein dort eingetragener Ansprechpartner ist kein `person`-Datensatz und wird beim Archivieren des Lieferanten nicht gelöscht (offene Frage in design.md).
-- **Code**: sechs neue Migrationen `0002`–`0007`, `src/server/haccp/` (Engine), `src/server/packs/`, `src/server/routes/haccp/`, `src/shared/haccp/`, `src/web/pages/haccp/`, `src/server/pdf/table.ts`; Änderungen an `policy.ts`, `access.ts`, `db.ts`, `app.ts`, `index.ts`, `nav.ts`, `App.tsx`, `Shell.tsx`, `privacy.ts`, `gdpr/service.ts`, `demo/seed.ts`.
-- **Abhängigkeiten**: keine neuen; PDF über pdfkit, Hashes über `node:crypto`, PIN-Hash über die vorhandene Argon2-Funktion.
+- **Pravice modulov**: novi moduli `checks`, `plan`, `deviations`, `staff`, `allergens`, `suppliers`, `haccp`; `exports` dobi izvoze za pregled. Vgrajene vloge `admin` (lastnik), `kitchen_lead` (vodja kuhinje), `staff` (zaposleni), `station` (postaja), `reader` (pregledovalec).
+- **Revizijski dogodki** (v isti transakciji kot zapis): `equipment.created|updated|archived`, `limit_profile.changed`, `template.created|updated|archived|version_created`, `closed_day.created|deleted`, `check.recorded`, `check.corrected`, `due.skipped`, `deviation.created|updated|follow_up|closed`, `staff.updated|pin_set|pin_locked|pin_reset`, `staff_record.created|updated`, `supplier.created|updated|archived`, `dish.created|updated|version_created`, `haccp_concept.draft_saved|released`, `export.inspector_pdf`, `export.csv`, `inspector_link.created|revoked|used`, `pack.installed`, `haccp_settings.updated`. Dodata se temi webhookov `check` in `deviation`.
+- **GDPR**: novi osebni podatki so ime, začetnice, vloga v kuhinji, zgoščena vrednost PIN in želeni jezik pri osebi, dokazila (`staff_record` s potrdili kot datotekami), izvajalec posameznega vnosa (`check_entry`), podpisi in fotografije v vnosih ter povezava račun ↔ oseba. Izvoz po členu 15 (`ART15_TABLES`, `src/server/routes/privacy.ts`) vsebuje `staff_record`, `check_entry` (kot izvajalec) in povezani račun (`app_user.person_id`: ime, e-pošta, vloge). Anonimizacija (`src/server/gdpr/service.ts`) izbriše dokazila in datoteke, zgoščeno vrednost PIN in jezik, ime nadomesti z »Anonimizirano« in ohrani začetnice; vnosi zaradi obveznosti evidentiranja (Uredba (ES) št. 852/2004, člen 5, odst. 4) ostanejo nespremenjeni in nato kažejo samo začetnice. Dobavitelji so podjetja; vnesena kontaktna oseba ni zapis `person` in se ob arhiviranju dobavitelja ne izbriše (odprto vprašanje v design.md).
+- **Koda**: šest novih migracij `0002`–`0007`, `src/server/haccp/` (mehanizem), `src/server/packs/`, `src/server/routes/haccp/`, `src/shared/haccp/`, `src/web/pages/haccp/`, `src/server/pdf/table.ts`; spremembe `policy.ts`, `access.ts`, `db.ts`, `app.ts`, `index.ts`, `nav.ts`, `App.tsx`, `Shell.tsx`, `privacy.ts`, `gdpr/service.ts`, `demo/seed.ts`.
+- **Odvisnosti**: brez novih; PDF s pdfkit, zgoščene vrednosti z `node:crypto`, PIN z obstoječo funkcijo Argon2.
