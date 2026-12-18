@@ -1,37 +1,37 @@
 ## ADDED Requirements
 
-### Requirement: Installation mit gewählter Instanz
-Das Plugin `openhaccp` MUSS (SHALL) über `.claude-plugin/marketplace.json` dieses Repositorys installierbar sein und seinen MCP-Server ausschließlich unter `<instance_url>/mcp` ansprechen. `instance_url` MUSS eine Pflichtoption ohne Vorgabewert sein. Das Plugin DARF KEINE Tokens, Geheimnisse, persönlichen Namen, E-Mail-Adressen oder lokalen Pfade enthalten und keinen Code auf dem Rechner ausführen.
+### Requirement: Namestitev z izbrano namestitvijo
+Vtičnik `openhaccp` MORA (SHALL) biti namestljiv prek `.claude-plugin/marketplace.json` tega repozitorija in svoj strežnik MCP uporabljati izključno na `<instance_url>/mcp`. `instance_url` MORA biti obvezna možnost brez privzete vrednosti. Vtičnik NE SME vsebovati žetonov, skrivnosti, osebnih imen, e-poštnih naslovov ali lokalnih poti in ne sme izvajati kode na računalniku.
 
-#### Scenario: Installieren und anmelden
-- **WHEN** jemand den Marketplace hinzufügt, das Plugin installiert und die Adresse seiner Installation eingibt
-- **THEN** meldet er sich unter `/mcp` per OAuth an, und der Agent arbeitet mit seinen Rechten
+#### Scenario: Namestitev in prijava
+- **WHEN** nekdo doda tržnico, namesti vtičnik in vnese naslov svoje namestitve
+- **THEN** se pod `/mcp` prijavi prek OAuth in pomočnik deluje z njegovimi pravicami
 
-#### Scenario: Zugriff entziehen
-- **WHEN** die Person unter Einstellungen → Agenten die Verbindung trennt
-- **THEN** bekommt der nächste Aufruf des Agenten 401
+#### Scenario: Odvzem dostopa
+- **WHEN** oseba prekine povezavo pod Nastavitve → Pomočniki
+- **THEN** naslednji klic pomočnika dobi 401
 
-### Requirement: Aufgaben-Skills
-Das Plugin MUSS (SHALL) Skills für den Tagesstand, das Erfassen einer Kontrolle per Diktat, die Vorbereitung auf die Lebensmittelkontrolle, den Wochenrückblick und die Einrichtung eines Betriebs aus einem Vorlagenpaket enthalten. Jeder Skill MUSS die Werkzeuge nennen, die er braucht, und jedes genannte Werkzeug MUSS in der Werkzeugliste des Servers für eine Inhaberin vorkommen.
+### Requirement: Veščine za naloge
+Vtičnik MORA (SHALL) vsebovati veščine za dnevno stanje, vnos kontrole po nareku, pripravo na živilski nadzor, tedenski pregled in nastavitev obrata iz paketa predlog. Vsaka veščina MORA navesti potrebna orodja, vsako navedeno orodje pa MORA biti na seznamu strežnika za lastnika.
 
-#### Scenario: Unbekanntes Werkzeug
-- **WHEN** ein Skill ein Werkzeug nennt, das der Server nicht anbietet
-- **THEN** schlägt `tests/agents/plugin.test.ts` fehl
+#### Scenario: Neznano orodje
+- **WHEN** veščina navede orodje, ki ga strežnik ne ponuja
+- **THEN** `tests/agents/plugin.test.ts` ne uspe
 
-### Requirement: Nur gemessene Werte
-Ein Skill DARF NICHT (SHALL NOT) einen Wert erfassen, den nicht die verbundene Person gerade selbst gemessen oder gesehen oder ein Fühler geliefert hat, keine Kontrolle als erledigt eintragen, die niemand genannt hat, keine vergangenen Tage nachtragen und keine Sofortmaßnahme erfinden. Bei einem gerissenen Grenzwert MUSS der Skill die Person nach ihrer Sofortmaßnahme fragen.
+### Requirement: Samo izmerjene vrednosti
+Veščina NE SME (SHALL NOT) vnesti vrednosti, ki je povezana oseba ni pravkar sama izmerila ali opazila oziroma je ni posredoval senzor, označiti za opravljeno kontrole, ki je nihče ni navedel, vnašati za pretekle dni ali si izmisliti takojšnjega ukrepa. Ob prekoračitvi omejitve MORA osebo vprašati za njen takojšnji ukrep.
 
-#### Scenario: Grenzwert gerissen
-- **WHEN** eine Köchin diktiert „Kühlschrank 1 hat 9 Grad“ und der Grenzwert 7 °C ist
-- **THEN** nennt der Agent Wert, Grenzwert und Quelle, fragt, was sie sofort getan hat, und erfasst den Eintrag erst mit ihrer Antwort als Sofortmaßnahme
+#### Scenario: Prekoračena omejitev
+- **WHEN** kuharica narekuje »Hladilnik 1 ima 9 stopinj« in je omejitev 7 °C
+- **THEN** pomočnik navede vrednost, omejitev in vir, vpraša po takojšnjem ukrepu ter vnese podatek šele z njenim odgovorom kot ukrepom
 
-#### Scenario: Wert eines anderen
-- **WHEN** die Person sagt, eine Kollegin habe vorhin gemessen
-- **THEN** erfasst der Agent nichts und sagt, dass die Kollegin selbst erfasst
+#### Scenario: Vrednost druge osebe
+- **WHEN** oseba pove, da je prej merila sodelavka
+- **THEN** pomočnik ničesar ne vnese in pove, naj sodelavka vnese sama
 
-### Requirement: Keine Aussagen über Ungemessenes
-Ein Skill DARF NICHT (SHALL NOT) behaupten, ein Betrieb werde eine Kontrolle bestehen, sei vollständig dokumentiert oder rechtskonform. Das Ergebnis der Kettenprüfung MUSS als „rechnerisch stimmig“ beschrieben werden.
+### Requirement: Brez trditev o neizmerjenem
+Veščina NE SME (SHALL NOT) trditi, da bo obrat opravil nadzor, da je popolnoma dokumentiran ali skladen s pravom. Rezultat preverjanja verige MORA opisati kot »računsko ujemanje«.
 
-#### Scenario: Vorbereitung auf die Kontrolle
-- **WHEN** die Inhaberin fragt, ob sie für die Lebensmittelkontrolle bereit ist
-- **THEN** nennt der Agent Lücken, offene Abweichungen, Mängel und fällige Nachweise aus dem System und keine Prognose
+#### Scenario: Priprava na nadzor
+- **WHEN** lastnica vpraša, ali je pripravljena na živilski nadzor
+- **THEN** pomočnik navede vrzeli, odprta odstopanja, pomanjkljivosti in zapadla dokazila iz sistema, brez napovedi izida
