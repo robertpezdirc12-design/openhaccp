@@ -4,6 +4,9 @@ import { z } from 'zod';
 import { findingClose, findingDetail, findingList, findingListQuery, findingPatch } from '../../../shared/haccp/findings.ts';
 import { audit, diffOf } from '../../audit.ts';
 import { requireActor } from '../../auth/session.ts';
+import { templateDefinition } from '../../../shared/haccp/fields.ts';
+import type { UiLang } from '../../../shared/lang.ts';
+import { findingTitleFor, nameFor, textsFor } from '../../haccp/forms.ts';
 import type { Db } from '../../db.ts';
 import { orgDay } from '../../haccp/due.ts';
 import { loadEntry } from '../../haccp/query.ts';
@@ -20,24 +23,28 @@ const base = (db: Db, org: string) =>
     .selectFrom('finding as f')
     .innerJoin('check_entry as e', 'e.id', 'f.entry_id')
     .innerJoin('check_template as t', 't.id', 'e.template_id')
+    .innerJoin('check_template_version as v', 'v.id', 'e.template_version_id')
     .innerJoin('site as s', 's.id', 'f.site_id')
     .leftJoin('area as a', 'a.id', 'f.area_id')
     .leftJoin('app_user as u', 'u.id', 'f.done_by')
     .selectAll('f')
-    .select(['s.name as site_name', 'a.name as area_name', 't.name as audit_name', 'e.performed_at as audit_at', 'u.name as done_by_name'])
+    .select(['s.name as site_name', 'a.name as area_name', 't.name as audit_name', 't.key as template_key', 't.pack_key as template_pack_key', 'v.definition', 'e.performed_at as audit_at', 'u.name as done_by_name'])
     .where('f.organization_id', '=', org);
 type Row = Awaited<ReturnType<ReturnType<typeof base>['execute']>>[number];
 
-const dto = (r: Row, today: string) => ({
+const dto = (r: Row, today: string, lang: UiLang) => {
+  const t = { key: r.template_key, name: r.audit_name, pack_key: r.template_pack_key };
+  const def = lang === 'sl' ? templateDefinition.parse(r.definition) : null;
+  return ({
   id: r.id,
   entryId: r.entry_id,
   fieldKey: r.field_key,
-  title: r.title,
+  title: def ? findingTitleFor(r.title, r.field_key, def, textsFor(t, def, 'sl')) : r.title,
   siteId: r.site_id,
   siteName: r.site_name,
   areaId: r.area_id,
   areaName: r.area_name,
-  auditName: r.audit_name,
+  auditName: lang === 'sl' ? nameFor(t, 'sl') : r.audit_name,
   auditAt: r.audit_at.toISOString(),
   responsible: r.responsible,
   dueOn: r.due_on,
@@ -49,17 +56,18 @@ const dto = (r: Row, today: string) => ({
   doneNote: r.done_note,
   createdAt: r.created_at.toISOString(),
   version: versionOf(r.updated_at),
-});
+  });
+};
 
 /** Findings (Mängel) of audit entries, module deviations, lane W5 (design.md of haccp-wave-2, §3). Created by the engine. */
 export const findingRoutes: FastifyPluginAsyncZod = async (app) => {
   const { db } = app;
 
-  async function detail(actor: Actor, id: string) {
+  async function detail(actor: Actor, id: string, lang: UiLang) {
     const r = await base(db, actor.organizationId).where('f.id', '=', id).executeTakeFirst();
     if (!r) throw notFound('Mangel');
     const today = await orgDay(db, actor.organizationId);
-    return { finding: dto(r, today), entry: (await loadEntry(db, actor.organizationId, r.entry_id))! };
+    return { finding: dto(r, today, lang), entry: (await loadEntry(db, actor.organizationId, r.entry_id))! };
   }
 
   async function lockOpen(tx: Db, actor: Actor, id: string) {
@@ -99,13 +107,13 @@ export const findingRoutes: FastifyPluginAsyncZod = async (app) => {
       .where('due_on', '<', today)
       .$if(!!f.siteId, (w) => w.where('site_id', '=', f.siteId!))
       .executeTakeFirstOrThrow();
-    return { items: rows.slice(0, PAGE).map((r) => dto(r, today)), nextCursor: rows.length > PAGE ? String(offset + PAGE) : null, overdueCount: overdue.n };
+    return { items: rows.slice(0, PAGE).map((r) => dto(r, today, req.uiLang)), nextCursor: rows.length > PAGE ? String(offset + PAGE) : null, overdueCount: overdue.n };
   });
 
   app.get('/findings/:id', { schema: { tags, summary: 'Ein Mangel mit dem Eintrag der Begehung', params: idParam, response: { 200: findingDetail } } }, async (req, reply) => {
     const actor = requireActor(req);
     requirePermission(actor, 'deviations', 'read');
-    const d = await detail(actor, req.params.id);
+    const d = await detail(actor, req.params.id, req.uiLang);
     setETag(reply, d.finding.version);
     return d;
   });
@@ -128,7 +136,7 @@ export const findingRoutes: FastifyPluginAsyncZod = async (app) => {
       await tx.updateTable('finding').set(next).where('id', '=', f.id).execute();
       await audit(tx, actor.organizationId, actor, { action: 'finding.updated', entityType: 'finding', entityId: f.id, diff });
     });
-    const out = await detail(actor, req.params.id);
+    const out = await detail(actor, req.params.id, req.uiLang);
     setETag(reply, out.finding.version);
     return out;
   });
@@ -142,7 +150,7 @@ export const findingRoutes: FastifyPluginAsyncZod = async (app) => {
       await tx.updateTable('finding').set({ status: 'done', done_at: new Date(), done_by: actor.userId, done_note: note }).where('id', '=', f.id).execute();
       await audit(tx, actor.organizationId, actor, { action: 'finding.closed', entityType: 'finding', entityId: f.id, diff: { status: ['open', 'done'], doneNote: [null, note] } });
     });
-    const out = await detail(actor, req.params.id);
+    const out = await detail(actor, req.params.id, req.uiLang);
     setETag(reply, out.finding.version);
     return out;
   });

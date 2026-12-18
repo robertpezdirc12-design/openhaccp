@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { dueView, entry } from './checks.ts';
 import { templateDefinition } from './fields.ts';
+import { templateTexts } from './i18n.ts';
 
 /** Record: entry list, detail with correction chain, coverage, chain check (lane L3). First version by L0. */
 
@@ -33,7 +34,7 @@ export const entryDetail = z.object({
   chain: z.array(entry),
   deviation: z.object({ id: z.uuid(), status: z.enum(['open', 'closed']), summary: z.string() }).nullable(),
   due: dueView.nullable(),
-  templateVersion: z.object({ id: z.uuid(), version: z.number(), definition: templateDefinition }),
+  templateVersion: z.object({ id: z.uuid(), version: z.number(), definition: templateDefinition, texts: templateTexts.optional() }),
 });
 
 export const coverageQuery = z.object({ from: day.describe('Day YYYY-MM-DD'), to: day.describe('Day YYYY-MM-DD') });

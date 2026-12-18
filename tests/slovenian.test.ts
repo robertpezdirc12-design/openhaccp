@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { actionTextFor, findingTitleFor, textsFor } from '../src/server/haccp/forms.ts';
+import { packTemplate } from '../src/server/packs/index.ts';
 import { DEFAULT_PROFILES, profileLabel } from '../src/server/haccp/limits.ts';
 import { pdfName } from '../src/server/haccp-export/run.ts';
 import { PROBLEM_TEXTS } from '../src/server/lang/catalog/problems.ts';
@@ -22,6 +24,21 @@ describe('Slovenian translations', () => {
     expect(pdfName('123', 'sl')).toBe('Samokontrole-123.pdf');
     expect(pdfName('123', 'de')).toBe('Eigenkontrollen-123.pdf');
     expect(pdfName('123', 'en')).toBe('Self-checks-123.pdf');
+  });
+
+  it('localizes only exact predefined actions, never edited or free text', () => {
+    const shipped = packTemplate('restaurant', 'chill')!;
+    const t = { key: shipped.key, name: shipped.name, pack_key: 'restaurant' };
+    const texts = textsFor(t, shipped.definition, 'sl');
+    const action = shipped.definition.correctiveActions[0]!;
+    expect(actionTextFor({ key: action.key, text: action.label }, shipped.definition, texts, 'sl')).toBe(texts.correctiveActions![action.key]);
+    expect(actionTextFor({ key: action.key, text: 'Lasten ukrep' }, shipped.definition, texts, 'sl')).toBe('Lasten ukrep');
+    expect(actionTextFor({ text: action.label }, shipped.definition, texts, 'sl')).toBe(action.label);
+    expect(actionTextFor({ key: 'findings', text: 'In die Mängelliste übernommen' }, shipped.definition, texts, 'sl')).toBe('Preneseno na seznam pomanjkljivosti');
+    expect(actionTextFor({ key: 'findings', text: 'Lasten ukrep' }, shipped.definition, texts, 'sl')).toBe('Lasten ukrep');
+    const field = shipped.definition.fields.find((f) => texts.fields?.[f.key]?.label)!;
+    expect(findingTitleFor(field.label, field.key, shipped.definition, texts)).toBe(texts.fields![field.key]!.label);
+    expect(findingTitleFor('Lastna pomanjkljivost', field.key, shipped.definition, texts)).toBe('Lastna pomanjkljivost');
   });
 
   it('covers capture texts and retains their placeholders', () => {

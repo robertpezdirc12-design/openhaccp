@@ -9,7 +9,7 @@ import { formatDate, initialsOf, personLabel } from '../../shared/haccp/format.t
 import { ALLERGEN, ALLERGENS, BUSINESS_TYPE, CAPTURE_MODE, WEEKDAY } from '../../shared/haccp/labels.ts';
 import type { UiLang } from '../../shared/lang.ts';
 import { applyTexts } from '../../shared/haccp/i18n.ts';
-import { nameFor, textsFor } from '../haccp/forms.ts';
+import { actionTextFor, findingTitleFor, nameFor, textsFor } from '../haccp/forms.ts';
 import { captureMarksIn, formatTempIn, formatValueIn, labelIn, limitTextIn, textsIn } from './lang.ts';
 
 /** What one export covers: a range of organisation-local days, chosen templates (none = all) and optional parts. */
@@ -131,7 +131,7 @@ function toRow(e: RangeEntry, byId: Map<string, RangeEntry>, tz: string, c: RowC
     superseded: !!e.corrected_by_entry_id,
     performer: e.performer_label,
     initials: initials(e, lang),
-    correctiveAction: actionText(e.corrective_action),
+    correctiveAction: lang === 'sl' ? actionTextFor(e.corrective_action as { key?: string; text: string } | null, e.definition as TemplateDefinition, textsFor({ key: e.template_key, name: e.template_name, pack_key: e.template_pack_key }, e.definition as TemplateDefinition, 'sl'), 'sl') : actionText(e.corrective_action),
     hash: e.hash,
     checks,
     basis: [...new Set(checks.map((x) => x.basis).filter((b): b is string => !!b))],
@@ -236,7 +236,7 @@ export async function loadExport(db: Db, organizationId: string, scope: ExportSc
     seq: Number(d.seq),
     what: [lang === 'sl' ? nameFor({ key: d.template_key, name: d.template_name, pack_key: d.template_pack_key }, 'sl') : d.template_name, d.equipment_name].filter(Boolean).join(' · '),
     summary: d.summary,
-    correctiveAction: actionText(d.corrective_action),
+    correctiveAction: lang === 'sl' ? actionTextFor(d.corrective_action as { key?: string; text: string } | null, d.definition as TemplateDefinition, textsFor({ key: d.template_key, name: d.template_name, pack_key: d.template_pack_key }, d.definition as TemplateDefinition, 'sl'), 'sl') : actionText(d.corrective_action),
     followUp: d.follow_up_seq
       ? t('exp.followUp.entry', { seq: d.follow_up_seq, at: dateTime(d.follow_up_at!, tz, lang), outcome: t(d.follow_up_outcome === 'ok' ? 'exp.followUp.ok' : 'exp.followUp.again') })
       : d.follow_up_status === 'missed' ? t('exp.followUp.missed') : d.follow_up_due ? t('exp.followUp.open', { at: dateTime(d.follow_up_due, tz, lang) }) : t(d.follow_up_required ? 'exp.followUp.needed' : 'exp.followUp.none'),
@@ -251,15 +251,17 @@ export async function loadExport(db: Db, organizationId: string, scope: ExportSc
   let fq = db
     .selectFrom('finding as f')
     .innerJoin('check_entry as e', 'e.id', 'f.entry_id')
+    .innerJoin('check_template as ft', 'ft.id', 'e.template_id')
+    .innerJoin('check_template_version as fv', 'fv.id', 'e.template_version_id')
     .leftJoin('area as a', 'a.id', 'f.area_id')
-    .select(['f.id', 'f.title', 'f.site_id', 'f.responsible', 'f.due_on', 'f.status', 'f.done_at', 'f.done_note', 'f.created_at', 'e.seq', 'a.name as area_name'])
+    .select(['f.id', 'f.title', 'f.field_key', 'ft.key as template_key', 'ft.name as template_name', 'ft.pack_key as template_pack_key', 'fv.definition', 'f.site_id', 'f.responsible', 'f.due_on', 'f.status', 'f.done_at', 'f.done_note', 'f.created_at', 'e.seq', 'a.name as area_name'])
     .where('f.organization_id', '=', organizationId)
     .where('f.created_at', '<', end)
     .where((w) => w.or([w('f.status', '=', 'open'), w('f.done_at', '>=', start)]));
   if (scope.siteId) fq = fq.where('f.site_id', '=', scope.siteId);
   const findings = (await fq.orderBy('f.created_at').execute()).map((f) => ({
     id: f.id,
-    title: f.title,
+    title: lang === 'sl' ? findingTitleFor(f.title, f.field_key, f.definition as TemplateDefinition, textsFor({ key: f.template_key, name: f.template_name, pack_key: f.template_pack_key }, f.definition as TemplateDefinition, 'sl')) : f.title,
     site: [siteName.get(f.site_id), f.area_name].filter(Boolean).join(' · '),
     foundAt: t('exp.foundAt', { at: dateTime(f.created_at, tz, lang), seq: f.seq }),
     responsible: f.responsible,
