@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { httpsUrl, legalBasis, templateDefinition, temperatureValue } from './fields.ts';
 import { BUSINESS_TYPES, EQUIPMENT_KINDS, TEMPLATE_CATEGORIES } from './labels.ts';
 import { isoWeekday, schedule } from './schedule.ts';
+import { templateTexts } from './i18n.ts';
 
 /** Plan: equipment, limit profiles, templates, closed days, settings (lane L1). First version by L0. */
 
@@ -90,7 +91,7 @@ export const template = z.object({
 });
 export type Template = z.infer<typeof template>;
 export const templateList = z.array(template);
-export const templateVersion = z.object({ id: z.uuid(), version: z.number(), definition: templateDefinition, changeNote: z.string().nullable(), createdAt: z.string() });
+export const templateVersion = z.object({ id: z.uuid(), version: z.number(), definition: templateDefinition, changeNote: z.string().nullable(), createdAt: z.string(), texts: templateTexts.optional() });
 export const templateDetail = z.object({ template, versions: z.array(templateVersion) });
 export type TemplateDetail = z.infer<typeof templateDetail>;
 export type TemplateVersion = z.infer<typeof templateVersion>;

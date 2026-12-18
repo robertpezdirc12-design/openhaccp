@@ -44,6 +44,21 @@ describe('localized plan display', () => {
     const listed = (await k.as('owner').get('/plan/templates')).body.find((t: { id: string }) => t.id === before.id);
     expect(listed.name).toBe(before.name);
     expect(listed.displayName).not.toBe(before.name);
+    const detail = (await k.as('owner').get(`/plan/templates/${before.id}`)).body;
+    expect(detail.template.name).toBe(before.name);
+    expect(detail.template.displayName).toBe('Temperatura hladilnika');
+    expect(detail.versions[0].definition.fields.find((f: { key: string }) => f.key === 'door_seal_ok').label).toBe('Tür schließt dicht');
+    expect(detail.versions[0].texts.fields.door_seal_ok.label).toBe('Vrata dobro tesnijo');
+    const rawDefinition = detail.versions[0].definition;
+    rawDefinition.fields.find((f: { key: string }) => f.key === 'door_seal_ok').label = 'Lastno besedilo';
+    const update = await k.as('owner').post(`/plan/templates/${before.id}/versions`, { definition: rawDefinition, changeNote: 'Lastna sprememba' });
+    expect(update.status).toBe(201);
+    expect(update.body.versions[0].definition.fields.find((f: { key: string }) => f.key === 'door_seal_ok').label).toBe('Lastno besedilo');
+    expect(update.body.versions[0].texts.fields?.door_seal_ok?.label).toBeUndefined();
+    expect(update.body.versions[1].texts.fields.door_seal_ok.label).toBe('Vrata dobro tesnijo');
+    const german = (await k.as('reader').get(`/plan/templates/${before.id}`)).body;
+    expect(german.versions[0].texts).toBeUndefined();
+
     const profiles = (await k.as('owner').get('/plan/limit-profiles')).body;
     expect(profiles.find((p: { key: string }) => p.key === 'meat').label).toBe('Meso');
     expect((await k.as('owner').get('/plan/limit-profiles/meat/versions')).body[0].label).toBe('Meso');

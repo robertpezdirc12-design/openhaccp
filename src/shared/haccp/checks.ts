@@ -136,6 +136,8 @@ export const entry = z.object({
   via: z.enum(['personal', 'station', 'api', 'sensor']),
   values: z.record(z.string(), z.unknown()),
   evaluation,
+  /** Optional display labels, aligned with checks; the recorded evaluation remains untouched. */
+  displayCheckLabels: z.array(z.string()).optional(),
   outcome: z.enum(['ok', 'deviation']),
   correctiveAction: z.object({ key: z.string().optional(), text: z.string(), photoFileId: z.string().optional() }).nullable(),
   late: z.boolean(),

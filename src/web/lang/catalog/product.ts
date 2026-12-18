@@ -1217,6 +1217,7 @@ const de = {
   'haccp.al.short.lupin': "Lupi­nen",
   'haccp.al.short.molluscs': "Weich­tiere",
   'haccp.today.now': "Jetzt dran",
+  'haccp.tpl.editOriginal': "Du bearbeitest die gespeicherten Originaltexte. Paketübersetzungen gelten nur für unveränderte Texte.",
   // @de-end
 } as const;
 
@@ -2433,6 +2434,7 @@ const en: Record<keyof typeof de, string> = {
   'haccp.al.short.lupin': "Lupin",
   'haccp.al.short.molluscs': "Mol­luscs",
   'haccp.today.now': "Needs attention",
+  'haccp.tpl.editOriginal': "You are editing the stored original text. Pack translations apply only to unchanged text.",
   // @en-end
 };
 
@@ -3649,6 +3651,7 @@ const sl: Record<keyof typeof de, string> = {
   'haccp.al.short.lupin': "Lupina",
   'haccp.al.short.molluscs': "Mehkoživci",
   'haccp.today.now': "Zdaj na vrsti",
+  'haccp.tpl.editOriginal': "Urejaš shranjena izvirna besedila. Prevodi paketa veljajo le za nespremenjena besedila.",
 };
 
 export const product = { de, en, sl };

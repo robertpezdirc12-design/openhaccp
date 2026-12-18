@@ -81,6 +81,9 @@ describe('inspector PDF', () => {
     expect(section.entries[0]!.correction?.reason).toBe('Komma vergessen');
     expect(section.entries[0]!.day).toBe('10. 11. 2026');
     expect(data.chain.ok).toBe(true);
+    const rendered = inspectionDoc(data, { number: '1', createdAt: new Date(), createdBy: 'Preverjevalec', lang: 'sl' });
+    expect(JSON.stringify(rendered)).toContain('01. 11. 2026');
+    expect(JSON.stringify(rendered)).toContain('30. 11. 2026');
     const csv = await k.as('owner').get(`/exports/checks.csv?from=${NOV.from}&to=${NOV.to}&language=sl`);
     expect(csv.status).toBe(200);
     expect(csv.body).toContain('Temperatura hladilnika');

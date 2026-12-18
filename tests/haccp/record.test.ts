@@ -70,6 +70,9 @@ describe('Protokoll list', () => {
     await ctx.app.inject({ method: 'PUT', url: '/api/v1/language', headers: { cookie: k.cookies.owner }, payload: { language: 'sl' } });
     const list = await k.as('owner').get('/record/entries');
     expect(list.body.items[0].templateName).toBe('Temperatura hladilnika');
+    const i = list.body.items[0].evaluation.checks.findIndex((c: { field: string }) => c.field === 'door_seal_ok');
+    expect(list.body.items[0].displayCheckLabels[i]).toBe('Vrata dobro tesnijo');
+    expect(list.body.items[0].evaluation.checks[i].label).toBe('Tür schließt dicht');
     const detail = await k.as('owner').get(`/record/entries/${recorded.entry.id}`);
     expect(detail.body.entry.templateName).toBe('Temperatura hladilnika');
     expect(detail.body.entry.hash).toBe(recorded.entry.hash);

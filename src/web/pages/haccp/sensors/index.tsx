@@ -6,6 +6,7 @@ import type { z } from 'zod';
 import type { Me } from '../../../../shared/auth.ts';
 import { BRAND } from '../../../../shared/brand.ts';
 import type { readingList, sensorAlarmList, sensorCreated, sensorSource } from '../../../../shared/haccp/sensors.ts';
+import { applyTexts } from '../../../../shared/haccp/i18n.ts';
 import type { templateDetail } from '../../../../shared/haccp/plan.ts';
 import { PageHead } from '../../../components/PageHead.tsx';
 import { Sheet } from '../../../components/Sheet.tsx';
@@ -173,7 +174,8 @@ function CreateSheet({ open, onClose, onCreated }: { open: boolean; onClose: () 
   const fitting = (templates.data ?? []).filter((t) => t.active && t.scope === 'equipment' && SENSOR_CATEGORIES.has(t.category) && t.equipmentIds.includes(unit));
   const tplId = fitting.some((t) => t.id === templateId) ? templateId : (fitting[0]?.id ?? '');
   const detail = useQuery({ queryKey: ['plan', 'template', tplId], queryFn: () => api<z.infer<typeof templateDetail>>(`/plan/templates/${tplId}`), enabled: !!tplId });
-  const def = detail.data?.versions.find((v) => v.version === detail.data!.template.currentVersion)?.definition;
+  const version = detail.data?.versions.find((v) => v.version === detail.data!.template.currentVersion);
+  const def = version ? applyTexts(version.definition, version.texts ?? null) : undefined;
   const tempFields = def?.fields.filter((f) => f.type === 'temperature') ?? [];
 
   async function submit(ev: FormEvent<HTMLFormElement>) {

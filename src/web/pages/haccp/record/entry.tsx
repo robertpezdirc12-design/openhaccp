@@ -27,7 +27,7 @@ export function checkValue(c: EvaluationCheck, lang: UiLang = 'de') {
 
 /** One line of what was measured, for lists: judged values first, otherwise the plain values. */
 export function valuesLine(e: Entry, lang: UiLang = 'de') {
-  if (e.evaluation.checks.length) return e.evaluation.checks.map((c) => `${c.label} ${checkValue(c, lang)}`).join(' · ');
+  if (e.evaluation.checks.length) return e.evaluation.checks.map((c, i) => `${e.displayCheckLabels?.[i] ?? c.label} ${checkValue(c, lang)}`).join(' · ');
   return Object.values(e.values)
     .map((v) => (typeof v === 'boolean' ? text(lang, v ? 'haccp.rec.yes' : 'haccp.rec.no') : typeof v === 'number' ? formatNumber(v, null, 1, lang) : v && typeof v === 'object' && 'name' in v ? String(v.name) : typeof v === 'string' && UUID.test(v) ? text(lang, 'haccp.rec.file') : String(v)))
     .filter(Boolean)

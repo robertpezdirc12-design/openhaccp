@@ -45,16 +45,25 @@ export const recordRoutes: FastifyPluginAsyncZod = async (app) => {
     db
       .selectFrom('check_entry as e')
       .innerJoin('check_template as t', 't.id', 'e.template_id')
+      .innerJoin('check_template_version as v', 'v.id', 'e.template_version_id')
       .leftJoin('person as p', 'p.id', 'e.performed_by_person_id')
       .leftJoin('equipment as q', 'q.id', 'e.equipment_id')
       .leftJoin('check_due as dd', 'dd.id', 'e.due_id')
       .leftJoin('check_entry as c', 'c.corrects_entry_id', 'e.id')
       .leftJoin('deviation as d', 'd.entry_id', 'e.id')
       .selectAll('e')
-      .select([effectiveSite.as('effective_site_id'), 't.name as template_name', 't.key as template_key', 't.pack_key as template_pack_key', 'q.name as equipment_name', 'p.first_name', 'p.last_name', 'p.initials', 'p.anonymised_at', 'c.id as corrected_by_entry_id', 'd.id as deviation_id'])
+      .select([effectiveSite.as('effective_site_id'), 't.name as template_name', 't.key as template_key', 't.pack_key as template_pack_key', 'v.definition as entry_definition', 'q.name as equipment_name', 'p.first_name', 'p.last_name', 'p.initials', 'p.anonymised_at', 'c.id as corrected_by_entry_id', 'd.id as deviation_id'])
       .where('e.organization_id', '=', org);
   type Row = Awaited<ReturnType<ReturnType<typeof entriesBase>['execute']>>[number];
-  const dto = (r: Row, lang: UiLang) => entryDto(r, { templateName: lang === 'sl' ? nameFor({ key: r.template_key, name: r.template_name, pack_key: r.template_pack_key }, 'sl') : r.template_name, equipmentName: r.equipment_name, performerLabel: performerLabelOf(r), deviationId: r.deviation_id, correctedByEntryId: r.corrected_by_entry_id });
+  const dto = (r: Row, lang: UiLang) => {
+    const template = { key: r.template_key, name: r.template_name, pack_key: r.template_pack_key };
+    const entry = entryDto(r, { templateName: lang === 'sl' ? nameFor(template, 'sl') : r.template_name, equipmentName: r.equipment_name, performerLabel: performerLabelOf(r), deviationId: r.deviation_id, correctedByEntryId: r.corrected_by_entry_id });
+    if (lang !== 'sl') return entry;
+    const definition = templateDefinition.parse(r.entry_definition);
+    const texts = textsFor(template, definition, 'sl');
+    const checks = (r.evaluation as Evaluation).checks;
+    return { ...entry, displayCheckLabels: checks.map((c) => !c.rule && definition.fields.find((f) => f.key === c.field)?.label === c.label ? (texts.fields?.[c.field]?.label ?? c.label) : c.label) };
+  };
 
   app.get('/record/entries', { schema: { tags, summary: 'Protokoll: Einträge mit Filtern, neueste zuerst, seitenweise', querystring: entryListQuery, response: { 200: entryList } } }, async (req) => {
     const actor = requireActor(req);
