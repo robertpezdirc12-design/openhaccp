@@ -400,24 +400,18 @@ the shared file named in the lane table.
 | POST | /checks/areas/:id/complete | write | `areaComplete` (performer?) | `areaCompleteResult` (recorded, skipped with reason) |
 | PATCH | /checks/me/language | write (own linked person) | `languageSet` (language) | 204 |
 
-`POST /checks/files` joins `IDEMPOTENT_ROUTES` (photo upload from the queue retries with the same key).
-Area completion runs in one transaction: every eligible open due of today at the area gets an entry whose values are
-the expected answers; ineligible dues are listed as skipped; audit `due.area_completed` (area, count) next to the
-`check.recorded` events.
+`POST /checks/files` se pridruži `IDEMPOTENT_ROUTES` (nalaganje fotografije iz čakalne vrste se ponavlja z istim ključem). Zaključek območja poteka v eni transakciji: vsaka primerna odprta današnja zapadlost območja dobi vnos s pričakovanimi odgovori; neprimerne zapadlosti so navedene kot preskočene; poleg dogodkov `check.recorded` se zabeleži `due.area_completed` (območje, število).
 
-### Offline sync (`sync.ts`, module `checks`, W2)
+### Sinhronizacija brez povezave (`sync.ts`, modul `checks`, W2)
 
-| Method | Path | Level | Request | Response |
+| Metoda | Pot | Raven | Zahteva | Odgovor |
 |---|---|---|---|---|
-| GET | /sync/bundle | read | `bundleQuery` (siteId?, langs?) | `offlineBundle` |
-| POST | /sync/entries | write | `syncRequest` | `syncResponse` |
-| POST | /sync/discarded | write + approver | `syncDiscard` | 204 |
-| GET | /manifest.webmanifest (outside `/api`, `manifest.ts`) | public | – | web app manifest from `src/shared/brand.ts` |
+| GET | /sync/bundle | branje | `bundleQuery` (siteId?, langs?) | `offlineBundle` |
+| POST | /sync/entries | pisanje | `syncRequest` | `syncResponse` |
+| POST | /sync/discarded | pisanje + odobritelj | `syncDiscard` | 204 |
+| GET | /manifest.webmanifest (zunaj `/api`, `manifest.ts`) | javno | – | manifest spletne aplikacije iz `src/shared/brand.ts` |
 
-`offlineBundle = { generatedAt, serverNow, siteId, lateGraceMinutes, sites, areas, equipment, closedDays (next 7 days),
-today: todayView for today and tomorrow, forms: captureForm[] (every active template × assigned unit of the site, incl.
-on-demand and incident), texts: { [lang]: { [formKey]: TemplateTexts } }, performers: [{ id, displayName, initials,
-hasPin, locked, preferredLanguage }] }`. No staff records, no phone numbers, no e-mail addresses.
+`offlineBundle = { generatedAt, serverNow, siteId, lateGraceMinutes, sites, areas, equipment, closedDays (naslednjih 7 dni), today: todayView za danes in jutri, forms: captureForm[] (vsaka aktivna predloga × dodeljena naprava lokacije, vključno s predlogami po potrebi in dogodki), texts: { [lang]: { [formKey]: TemplateTexts } }, performers: [{ id, displayName, initials, hasPin, locked, preferredLanguage }] }`. Brez dokazil osebja, telefonskih številk in e-poštnih naslovov.
 
 `syncRequest`:
 
@@ -434,47 +428,28 @@ hasPin, locked, preferredLanguage }] }`. No staff records, no phone numbers, no 
   }> }
 ```
 
-`syncResponse = { serverNow, clockSkewMs, results: [{ clientId, status: 'recorded' | 'duplicate' | 'obsolete' |
-'conflict', entryId?, code?, detail? }] }`.
+`syncResponse = { serverNow, clockSkewMs, results: [{ clientId, status: 'recorded' | 'duplicate' | 'obsolete' | 'conflict', entryId?, code?, detail? }] }`.
 
-Server rules, per item in its own transaction, in request order:
+Pravila strežnika za vsak element v lastni transakciji, po vrstnem redu zahteve:
 
-1. `sync_receipt` exists for `clientId` → `duplicate` with the stored entry id (retries are safe).
-2. `clockSkewMs = deviceNow − server receive time`. Stored on every offline entry; `|skew| > 120 000` marks the entry
-   "Gerätezeit weicht ab". `performedAt` is stored as sent (device time). The future rule (5 min) is applied to
-   `performedAt − clockSkewMs`; the 30-day rule to `performedAt` as sent.
-3. Performer: personal account → its linked person (no PIN). Station → `performer` required; the PIN is verified once
-   per `(personId, pin)` pair per request with `verifyPin` (one failed pair counts once toward the lockout); a wrong or
-   locked PIN gives `conflict` `pin-invalid` / `pin-locked` for every item of that pair; an archived or inactive
-   person gives `conflict` `performer-inactive`.
-4. `recordEntry(…, { fromSync })` with `capture = { mode: 'offline', deviceId, queuedAt, clockSkewMs, matchedDue?,
-   dueConflict? }`. A due already `done` or `skipped` does not block: the measurement is recorded without due.
-   Template versions: the version current at `performedAt` is used (the newest version created before it).
-5. `kind: 'skip'`: due `open`/`missed` → skipped as in haccp-core; due `done`/`skipped` → `obsolete`.
-6. Validation problems that a person must fix (`corrective-action-required`, `photo-required`,
-   `performed-in-future`, `performed-too-old`, `due-not-found`) → `conflict` with the problem code.
-7. `recorded` and `obsolete` write `sync_receipt`; conflicts do not, so the item can be resent after a fix.
+1. `sync_receipt` za `clientId` obstaja → `duplicate` s shranjenim ID-jem vnosa (ponovitve so varne).
+2. `clockSkewMs = deviceNow − čas prejema strežnika`. Shrani se pri vsakem vnosu brez povezave; `|skew| > 120 000` vnos označi »Gerätezeit weicht ab«. `performedAt` se shrani tako, kot je poslan (čas naprave). Pravilo prihodnjega časa (5 min) se uporablja za `performedAt − clockSkewMs`; 30-dnevno pravilo za poslani `performedAt`.
+3. Izvajalec: osebni račun → povezana oseba (brez PIN). Postaja → obvezen `performer`; PIN se z `verifyPin` preveri enkrat za vsak par `(personId, pin)` na zahtevo (en neuspešen par šteje enkrat pri zaklepu); napačen ali zaklenjen PIN da `conflict` `pin-invalid` / `pin-locked` za vse elemente para; arhivirana ali neaktivna oseba da `conflict` `performer-inactive`.
+4. `recordEntry(…, { fromSync })` s `capture = { mode: 'offline', deviceId, queuedAt, clockSkewMs, matchedDue?, dueConflict? }`. Zapadlost, ki je že `done` ali `skipped`, ne blokira: meritev se zabeleži brez zapadlosti. Različice predlog: uporabi se različica, veljavna ob `performedAt` (najnovejša, ustvarjena pred tem).
+5. `kind: 'skip'`: zapadlost `open`/`missed` → preskočena kot v haccp-core; zapadlost `done`/`skipped` → `obsolete`.
+6. Težave validacije, ki jih mora oseba popraviti (`corrective-action-required`, `photo-required`, `performed-in-future`, `performed-too-old`, `due-not-found`) → `conflict` s kodo težave.
+7. `recorded` in `obsolete` zapišeta `sync_receipt`; spori ga ne, zato je mogoče element po popravku znova poslati.
 
-`syncDiscard = { deviceId, clientId, reason (3..300), summary: { kind, templateId, equipmentId?, performedAt, values,
-performerPersonId? }, approver?: { personId, pin } }`: allowed when the actor has `deviations:write`, or a station
-sends an `approver` whose person has kitchen role `owner` or `kitchen_lead` and a valid PIN. Writes `sync_receipt`
-status `discarded` and audit `sync.discarded` with `summary` as diff, so the content is kept in the audit log.
+`syncDiscard = { deviceId, clientId, reason (3..300), summary: { kind, templateId, equipmentId?, performedAt, values, performerPersonId? }, approver?: { personId, pin } }`: dovoljeno, kadar ima akter `deviations:write` ali postaja pošlje `approver`, katerega oseba ima vlogo v kuhinji `owner` ali `kitchen_lead` in veljavni PIN. Zapiše `sync_receipt` s stanjem `discarded` in revizijo `sync.discarded` z `summary` kot razliko, tako da vsebina ostane v revizijskem dnevniku.
 
-### Sites, areas, stations (`sites.ts`, module `plan`, stations `settings`, W4)
+### Lokacije, območja, postaje (`sites.ts`, modul `plan`, postaje `settings`, W4)
 
-GET/POST /sites, PATCH /sites/:id (If-Match), POST /sites/:id/archive (409 `last-site`, 409 `site-in-use` while active
-units are assigned); GET /areas?siteId, POST /areas, PATCH /areas/:id (If-Match), POST /areas/:id/archive (units and
-templates of the area lose the area); GET /stations (settings read: station accounts with profile), PUT
-/stations/:userId (settings write, `stationProfile`: siteId, defaultLanguage, languages).
+GET/POST /sites, PATCH /sites/:id (If-Match), POST /sites/:id/archive (409 `last-site`, 409 `site-in-use`, dokler so dodeljene aktivne naprave); GET /areas?siteId, POST /areas, PATCH /areas/:id (If-Match), POST /areas/:id/archive (napravam in predlogam območja se dodelitev območja odstrani); GET /stations (branje settings: računi postaj s profilom), PUT /stations/:userId (pisanje settings, `stationProfile`: siteId, defaultLanguage, languages).
 
-### Plan additions (`plan.ts`, module `plan`, W4)
+### Dodatki načrta (`plan.ts`, modul `plan`, W4)
 
-`equipmentCreate|Patch` gain `siteId`, `areaId`; `templateCreate|Patch` gain `siteId`, `areaId`; `closedDayCreate`
-gains `siteId`; schedule kinds as §2; template definitions with the new field types and flags.
-POST /plan/templates/:id/copy (`templateCopy`: name, siteId?) → new template, version 1 = current definition, no
-units assigned, `pack_key` null, audit `template.copied`. POST /plan/equipment/:id/copy (`equipmentCopy`: name?,
-siteId?, areaId?) → new unit with the same kind, profile and template assignments ("Kühlschrank 1 (Kopie)"), audit
-`equipment.copied`. GET/PATCH /plan/settings gain `defaultSiteId`.
+`equipmentCreate|Patch` dobita `siteId`, `areaId`; `templateCreate|Patch` dobita `siteId`, `areaId`; `closedDayCreate` dobi `siteId`; vrste urnikov kot v §2; definicije predlog z novimi vrstami polj in oznakami.
+POST /plan/templates/:id/copy (`templateCopy`: name, siteId?) → nova predloga, različica 1 = trenutna definicija, brez dodeljenih naprav, `pack_key` null, revizija `template.copied`. POST /plan/equipment/:id/copy (`equipmentCopy`: name?, siteId?, areaId?) → nova naprava z enako vrsto, profilom in dodelitvami predlog ("Kühlschrank 1 (Kopie)"), revizija `equipment.copied`. GET/PATCH /plan/settings dobita `defaultSiteId`.
 
 ### Record, deviations, findings (`record.ts`, `deviations.ts`, `findings.ts`, W5)
 
@@ -489,16 +464,10 @@ siteId?, areaId?) → new unit with the same kind, profile and template assignme
 | PATCH | /findings/:id | deviations write (If-Match) | `findingPatch` (responsible, dueOn, note) | `findingDetail` |
 | POST | /findings/:id/close | deviations write | `findingClose` (note) | `findingDetail` |
 
-### Export (`exports.ts`, `inspect.ts`, W6)
+### Izvoz (`exports.ts`, `inspect.ts`, W6)
 
-`inspectionExportRequest`, `csvExportQuery`, `inspectorLinkCreate` gain `siteId?` (null = all sites, one section per
-site). New: GET /exports/checks.xlsx (same query as CSV, one sheet, typed number and date cells, written by
-`src/server/haccp-export/xlsx.ts` with `node:zlib`, read back in tests with `src/shared/xlsx.ts`); GET
-/exports/blank-form.pdf (`blankFormQuery`: templateId, equipmentIds?, from, days 1..31) → printable empty form.
-The XLSX download is audited as `export.csv` with `format: 'xlsx'`; the blank form holds no data and is not audited. The inspection PDF adds: marks "offline erfasst", "Fühler", "Gerätezeit weicht ab (±n min)", postponed dues with
-reason, one-off and sensor dues, an incidents section, a findings section (opened, closed, open at the end of the
-range), sensor alarms, the note column. CSV and XLSX add columns `Standort`, `Bereich`, `Bemerkung`, `Erfassung`,
-`Gerätezeit-Abweichung (min)`.
+`inspectionExportRequest`, `csvExportQuery`, `inspectorLinkCreate` dobijo `siteId?` (null = vse lokacije, en razdelek na lokacijo). Novo: GET /exports/checks.xlsx (ista poizvedba kot CSV, en list, tipizirane številske in datumske celice, zapisuje `src/server/haccp-export/xlsx.ts` z `node:zlib`, v testih prebere `src/shared/xlsx.ts`); GET /exports/blank-form.pdf (`blankFormQuery`: templateId, equipmentIds?, from, days 1..31) → prazen obrazec za tisk.
+Prenos XLSX se zabeleži kot `export.csv` z `format: 'xlsx'`; prazen obrazec nima podatkov in se ne revidira. PDF za pregled doda oznake »offline erfasst«, »Fühler«, »Gerätezeit weicht ab (±n min)«, prestavljene zapadlosti z razlogom, enkratne in senzorske zapadlosti, razdelke dogodkov, pomanjkljivosti (odprte, zaključene, odprte ob koncu obdobja), alarme senzorjev in stolpec opombe. CSV in XLSX dodata stolpce `Standort`, `Bereich`, `Bemerkung`, `Erfassung`, `Gerätezeit-Abweichung (min)`.
 
 ### Notifications (`notify.ts`, W3)
 
@@ -512,15 +481,9 @@ range), sensor alarms, the note column. CSV and XLSX add columns `Standort`, `Be
 | GET | /notify/outbox | plan write | `outboxQuery` | last 100 notifications without bodies |
 | POST | /notify/unsubscribe | public, rate limited | `{ token }` | 204 |
 
-### Sensors (`sensors.ts`, module `plan`; `ingest.ts`, token; W3)
+### Senzorji (`sensors.ts`, modul `plan`; `ingest.ts`, žeton; W3)
 
-GET /sensors (sources with last value, last seen, open alarms), POST /sensors (`sensorCreate`: name, equipmentId,
-templateId, fieldKey, alarmAfterMinutes, silenceMinutes → `sensorCreated` with the token once), PATCH /sensors/:id
-(If-Match), POST /sensors/:id/rotate-token (token once), POST /sensors/:id/archive (closes open alarms with
-`source_archived`), GET /sensors/:id/readings (from, to ≤ 31 days), GET /sensors/alarms (status), POST
-/sensors/alarms/:id/close (`alarmClose`: note) → `acknowledged`. Creating a source refuses a template that has
-required value fields other than `fieldKey`, or a `fieldKey` that is not a temperature field (422
-`template-not-sensor-ready`).
+GET /sensors (viri z zadnjo vrednostjo, zadnjo zaznavo, odprtimi alarmi), POST /sensors (`sensorCreate`: name, equipmentId, templateId, fieldKey, alarmAfterMinutes, silenceMinutes → `sensorCreated` z enkrat prikazanim žetonom), PATCH /sensors/:id (If-Match), POST /sensors/:id/rotate-token (žeton enkrat), POST /sensors/:id/archive (odprte alarme zaključi z `source_archived`), GET /sensors/:id/readings (from, to ≤ 31 dni), GET /sensors/alarms (status), POST /sensors/alarms/:id/close (`alarmClose`: note) → `acknowledged`. Ustvarjanje vira zavrne predlogo z obveznimi polji vrednosti poleg `fieldKey` ali `fieldKey`, ki ni temperaturno polje (422 `template-not-sensor-ready`).
 
 ### Spremenjene poti ogrodja (W0)
 

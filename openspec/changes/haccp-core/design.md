@@ -502,140 +502,134 @@ create index inspector_link_org_idx on inspector_link (organization_id, created_
 
 Vse pod `/api/v1`, vse s `schema: { tags, summary, …, response }` (OpenAPI), vsi zapisi so revidirani v isti transakciji. Oblike so sheme zod v `src/shared/haccp/<file>.ts` z navedenim imenom. »Raven« pomeni zahtevano raven modula. Datoteke poti so v `src/server/routes/haccp/`.
 
-### Plan (`plan.ts`, module `plan`, tag `plan`)
+### Plan (`plan.ts`, modul `plan`, oznaka `plan`)
 
-| Method | Path | Level | Request | Response |
+| Metoda | Pot | Raven | Zahteva | Odgovor |
 |---|---|---|---|---|
-| GET | /plan/equipment | read | `equipmentListQuery` | `equipmentList` |
-| POST | /plan/equipment | write | `equipmentCreate` | `equipment` |
-| PATCH | /plan/equipment/:id | write (If-Match) | `equipmentPatch` | `equipment` |
-| POST | /plan/equipment/:id/archive | write | – | `equipment` |
-| GET | /plan/limit-profiles | read | – | `limitProfileList` (current + history count) |
-| GET | /plan/limit-profiles/:key/versions | read | – | `limitProfileVersions` |
-| POST | /plan/limit-profiles/:key/versions | write | `limitProfileChange` (min, max, reason) | `limitProfile` |
-| GET | /plan/templates | read | `templateListQuery` | `templateList` |
-| GET | /plan/templates/:id | read | – | `templateDetail` (template, versions, equipment ids) |
-| POST | /plan/templates | write | `templateCreate` | `templateDetail` |
-| PATCH | /plan/templates/:id | write (If-Match) | `templatePatch` (name, schedule, active, position, equipmentIds, retentionYears) | `templateDetail` |
-| POST | /plan/templates/:id/versions | write | `templateVersionCreate` (definition, changeNote) | `templateDetail` |
-| POST | /plan/templates/:id/archive | write | – | `templateDetail` |
-| GET | /plan/closed-days | read | – | `closedDayList` |
-| POST | /plan/closed-days | write | `closedDayCreate` | `closedDay` |
-| DELETE | /plan/closed-days/:id | write | – | 204 |
-| GET | /plan/settings | read | – | `haccpSettings` |
-| PATCH | /plan/settings | write (If-Match) | `haccpSettingsPatch` (lateGraceMinutes, oralAllergenNotice) | `haccpSettings` |
+| GET | /plan/equipment | branje | `equipmentListQuery` | `equipmentList` |
+| POST | /plan/equipment | pisanje | `equipmentCreate` | `equipment` |
+| PATCH | /plan/equipment/:id | pisanje (If-Match) | `equipmentPatch` | `equipment` |
+| POST | /plan/equipment/:id/archive | pisanje | – | `equipment` |
+| GET | /plan/limit-profiles | branje | – | `limitProfileList` (trenutni + število v zgodovini) |
+| GET | /plan/limit-profiles/:key/versions | branje | – | `limitProfileVersions` |
+| POST | /plan/limit-profiles/:key/versions | pisanje | `limitProfileChange` (min, max, reason) | `limitProfile` |
+| GET | /plan/templates | branje | `templateListQuery` | `templateList` |
+| GET | /plan/templates/:id | branje | – | `templateDetail` (predloga, različice, ID-ji naprav) |
+| POST | /plan/templates | pisanje | `templateCreate` | `templateDetail` |
+| PATCH | /plan/templates/:id | pisanje (If-Match) | `templatePatch` (name, schedule, active, position, equipmentIds, retentionYears) | `templateDetail` |
+| POST | /plan/templates/:id/versions | pisanje | `templateVersionCreate` (definition, changeNote) | `templateDetail` |
+| POST | /plan/templates/:id/archive | pisanje | – | `templateDetail` |
+| GET | /plan/closed-days | branje | – | `closedDayList` |
+| POST | /plan/closed-days | pisanje | `closedDayCreate` | `closedDay` |
+| DELETE | /plan/closed-days/:id | pisanje | – | 204 |
+| GET | /plan/settings | branje | – | `haccpSettings` |
+| PATCH | /plan/settings | pisanje (If-Match) | `haccpSettingsPatch` (lateGraceMinutes, oralAllergenNotice) | `haccpSettings` |
 
-### Capture (`checks.ts`, module `checks`, tag `checks`)
+### Vnos (`checks.ts`, modul `checks`, oznaka `checks`)
 
-| Method | Path | Level | Request | Response |
+| Metoda | Pot | Raven | Zahteva | Odgovor |
 |---|---|---|---|---|
-| GET | /checks/today | read | `todayQuery` (date?) | `todayView` (dues with template definition, equipment, status; missed of last 7 days; on-demand templates) |
-| GET | /checks/templates/:id | read | `captureQuery` (equipmentId?) | `captureForm` (current version definition with resolved limits) |
-| GET | /checks/performers | read | – | `performerList` (active staff: id, display name, initials, hasPin, locked) |
-| POST | /checks/evaluate | read | `entryDraft` | `evaluation` (no write; for live feedback) |
-| POST | /checks/entries | write | `entryCreate` | `entry` (201); 422 `corrective-action-required` with `evaluation` |
-| POST | /checks/entries/:id/corrections | write | `entryCorrection` (values, reason, correctiveAction?, performer?) | `entry` (201) |
-| POST | /checks/due/:id/skip | write | `dueSkip` (reason, performer?) | `due` |
-| POST | /checks/files | write | raw body (`image/jpeg`, `image/png`, `image/webp`), `fileUploadQuery` (purpose photo/signature) | `uploadedFile` (id) |
+| GET | /checks/today | branje | `todayQuery` (date?) | `todayView` (zapadlosti z definicijo predloge, napravo, stanjem; zamujene zadnjih 7 dni; predloge po potrebi) |
+| GET | /checks/templates/:id | branje | `captureQuery` (equipmentId?) | `captureForm` (definicija trenutne različice z razrešenimi omejitvami) |
+| GET | /checks/performers | branje | – | `performerList` (aktivni zaposleni: id, prikazno ime, začetnice, hasPin, locked) |
+| POST | /checks/evaluate | branje | `entryDraft` | `evaluation` (brez zapisa; za sprotno povratno informacijo) |
+| POST | /checks/entries | pisanje | `entryCreate` | `entry` (201); 422 `corrective-action-required` z `evaluation` |
+| POST | /checks/entries/:id/corrections | pisanje | `entryCorrection` (values, reason, correctiveAction?, performer?) | `entry` (201) |
+| POST | /checks/due/:id/skip | pisanje | `dueSkip` (reason, performer?) | `due` |
+| POST | /checks/files | pisanje | surovo telo (`image/jpeg`, `image/png`, `image/webp`), `fileUploadQuery` (namen fotografija/podpis) | `uploadedFile` (id) |
 
-`POST /checks/entries` and `/corrections` are in `IDEMPOTENT_ROUTES` (a double tap must not record twice).
+`POST /checks/entries` in `/corrections` sta v `IDEMPOTENT_ROUTES` (dvojni dotik ne sme ustvariti dveh vnosov).
 `entryCreate = { templateId, equipmentId?, dueId?, performedAt, values, correctiveAction?: { key?, text }, performer?: { personId, pin } }`.
 
-### Record (`record.ts`, module `checks`, tag `record`)
+### Evidenca (`record.ts`, modul `checks`, oznaka `record`)
 
-| Method | Path | Level | Request | Response |
+| Metoda | Pot | Raven | Zahteva | Odgovor |
 |---|---|---|---|---|
-| GET | /record/entries | read | `entryListQuery` (from, to, templateId, equipmentId, personId, outcome, late, corrected, cursor, limit) | `entryList` |
-| GET | /record/entries/:id | read | – | `entryDetail` (entry, correction chain, deviation, due, template version) |
-| GET | /record/coverage | read | `coverageQuery` (from, to) | `coverage` (per day and template: due, done, late, missed, skipped) |
-| GET | /record/chain/verify | read | – | `chainVerification` ({ ok, count, headSeq, headHash, brokenAtSeq?, reason?, verifiedAt }) |
-| GET | /record/files/:id | read | – | bytes of a photo or signature referenced by an entry of the organisation |
+| GET | /record/entries | branje | `entryListQuery` (from, to, templateId, equipmentId, personId, outcome, late, corrected, cursor, limit) | `entryList` |
+| GET | /record/entries/:id | branje | – | `entryDetail` (vnos, veriga popravkov, odstopanje, zapadlost, različica predloge) |
+| GET | /record/coverage | branje | `coverageQuery` (from, to) | `coverage` (po dnevu in predlogi: zapadlo, opravljeno, pozno, zamujeno, preskočeno) |
+| GET | /record/chain/verify | branje | – | `chainVerification` ({ ok, count, headSeq, headHash, brokenAtSeq?, reason?, verifiedAt }) |
+| GET | /record/files/:id | branje | – | bajti fotografije ali podpisa, na katere se sklicuje vnos organizacije |
 
-### Deviations (`deviations.ts`, module `deviations`, tag `deviations`)
+### Odstopanja (`deviations.ts`, modul `deviations`, oznaka `deviations`)
 
-| Method | Path | Level | Request | Response |
+| Metoda | Pot | Raven | Zahteva | Odgovor |
 |---|---|---|---|---|
-| GET | /deviations | read | `deviationListQuery` (status, from, to, templateId, cursor) | `deviationList` |
-| GET | /deviations/:id | read | – | `deviationDetail` |
-| PATCH | /deviations/:id | write (If-Match) | `deviationPatch` (note) | `deviationDetail` |
-| POST | /deviations/:id/follow-up | write | `followUpCreate` (dueAt, equipmentId?) | `deviationDetail` |
-| POST | /deviations/:id/close | write | `deviationClose` (note) | `deviationDetail`; 409 `follow-up-open` |
+| GET | /deviations | branje | `deviationListQuery` (status, from, to, templateId, cursor) | `deviationList` |
+| GET | /deviations/:id | branje | – | `deviationDetail` |
+| PATCH | /deviations/:id | pisanje (If-Match) | `deviationPatch` (note) | `deviationDetail` |
+| POST | /deviations/:id/follow-up | pisanje | `followUpCreate` (dueAt, equipmentId?) | `deviationDetail` |
+| POST | /deviations/:id/close | pisanje | `deviationClose` (note) | `deviationDetail`; 409 `follow-up-open` |
 
-### Team (`staff.ts`, module `staff`, tag `staff`)
+### Ekipa (`staff.ts`, modul `staff`, oznaka `staff`)
 
-| Method | Path | Level | Request | Response |
+| Metoda | Pot | Raven | Zahteva | Odgovor |
 |---|---|---|---|---|
-| GET | /staff | read | `staffListQuery` (active, q) | `staffList` (with due state per record kind) |
-| POST | /staff | write | `staffCreate` (firstName, lastName, initials?, kitchenRole, employedFrom?) | `staffMember` |
-| GET | /staff/:personId | read | – | `staffMember` |
-| PATCH | /staff/:personId | write (If-Match) | `staffPatch` (kitchenRole, staffActive, initials, preferredLanguage, employedFrom, employedUntil, userId) | `staffMember` |
-| PUT | /staff/:personId/pin | write, or the linked user for their own person | `pinSet` (pin) | 204 |
-| POST | /staff/:personId/pin/unlock | write | – | 204 |
-| GET | /staff/:personId/records | read | – | `staffRecordList` |
-| POST | /staff/:personId/records | write | `staffRecordCreate` | `staffRecord` |
-| PATCH | /staff/records/:id | write (If-Match) | `staffRecordPatch` | `staffRecord` |
-| PUT | /staff/records/:id/file?slot=certificate\|signature | write | raw body (PDF, JPEG, PNG) | `staffRecord` |
-| GET | /staff/records/:id/file?slot= | read | – | bytes |
-| GET | /staff/due | read | `staffDueQuery` (withinDays = 30) | `staffDueList` |
-| GET | /staff/settings | read | – | `staffSettings` |
-| PATCH | /staff/settings | write (If-Match) | `staffSettingsPatch` (ifsgInstructionMonths 12/24, lmhvRefreshMonths) | `staffSettings` |
+| GET | /staff | branje | `staffListQuery` (active, q) | `staffList` (s stanjem zapadlosti po vrsti dokazila) |
+| POST | /staff | pisanje | `staffCreate` (firstName, lastName, initials?, kitchenRole, employedFrom?) | `staffMember` |
+| GET | /staff/:personId | branje | – | `staffMember` |
+| PATCH | /staff/:personId | pisanje (If-Match) | `staffPatch` (kitchenRole, staffActive, initials, preferredLanguage, employedFrom, employedUntil, userId) | `staffMember` |
+| PUT | /staff/:personId/pin | pisanje ali povezani uporabnik za lastno osebo | `pinSet` (pin) | 204 |
+| POST | /staff/:personId/pin/unlock | pisanje | – | 204 |
+| GET | /staff/:personId/records | branje | – | `staffRecordList` |
+| POST | /staff/:personId/records | pisanje | `staffRecordCreate` | `staffRecord` |
+| PATCH | /staff/records/:id | pisanje (If-Match) | `staffRecordPatch` | `staffRecord` |
+| PUT | /staff/records/:id/file?slot=certificate\|signature | pisanje | surovo telo (PDF, JPEG, PNG) | `staffRecord` |
+| GET | /staff/records/:id/file?slot= | branje | – | bajti |
+| GET | /staff/due | branje | `staffDueQuery` (withinDays = 30) | `staffDueList` |
+| GET | /staff/settings | branje | – | `staffSettings` |
+| PATCH | /staff/settings | pisanje (If-Match) | `staffSettingsPatch` (ifsgInstructionMonths 12/24, lmhvRefreshMonths) | `staffSettings` |
 
-### Suppliers (`suppliers.ts`, module `suppliers`, tag `suppliers`)
+### Dobavitelji (`suppliers.ts`, modul `suppliers`, oznaka `suppliers`)
 
-GET /suppliers (read, `supplierListQuery` → `supplierList`), POST /suppliers (write, `supplierCreate` → `supplier`),
-GET /suppliers/:id (read, `supplierDetail` with the last 50 goods-in entries whose values hold `{ "id": supplierId }`,
-found with `jsonb_path_exists`), PATCH /suppliers/:id (write, If-Match, `supplierPatch`), POST /suppliers/:id/archive
-(write). `GET /checks/templates/:id` resolves `choice` fields with `source: "suppliers"` itself (module `checks`), so
-staff need no `suppliers` right to pick one.
+GET /suppliers (branje, `supplierListQuery` → `supplierList`), POST /suppliers (pisanje, `supplierCreate` → `supplier`), GET /suppliers/:id (branje, `supplierDetail` z zadnjimi 50 vnosi prejema blaga, katerih vrednosti vsebujejo `{ "id": supplierId }`, najdenimi z `jsonb_path_exists`), PATCH /suppliers/:id (pisanje, If-Match, `supplierPatch`), POST /suppliers/:id/archive (pisanje). `GET /checks/templates/:id` sam razreši polja `choice` z `source: "suppliers"` (modul `checks`), zato osebje za izbiro ne potrebuje pravice `suppliers`.
 
-### Allergens and HACCP concept (`allergens.ts`, `concept.ts`)
+### Alergeni in koncept HACCP (`allergens.ts`, `concept.ts`)
 
-| Method | Path | Module, level | Request | Response |
+| Metoda | Pot | Modul, raven | Zahteva | Odgovor |
 |---|---|---|---|---|
-| GET | /allergens/dishes | allergens read | `dishListQuery` | `dishList` (current version inline) |
-| POST | /allergens/dishes | allergens write | `dishCreate` (name, category, allergens, recipeNote, validFrom) | `dishDetail` |
-| GET | /allergens/dishes/:id | allergens read | – | `dishDetail` (versions) |
-| PATCH | /allergens/dishes/:id | allergens write (If-Match) | `dishPatch` (name, category, position) | `dishDetail` |
-| POST | /allergens/dishes/:id/versions | allergens write | `dishVersionCreate` | `dishDetail` |
-| POST | /allergens/dishes/:id/archive | allergens write | – | `dishDetail` |
-| GET | /allergens/sheet.pdf | allergens read | `allergenSheetQuery` (dishIds?) | PDF |
-| GET | /haccp/concept | haccp read | – | `conceptOverview` (released current, draft, versions) |
-| GET | /haccp/concept/versions/:id | haccp read | – | `conceptVersion` (steps) |
-| POST | /haccp/concept/draft | haccp write | `conceptDraftCreate` (from: current \| starter) | `conceptVersion` |
-| PUT | /haccp/concept/draft | haccp write (If-Match) | `conceptDraftSave` (scopeNote, changeNote, steps[]) | `conceptVersion` |
-| DELETE | /haccp/concept/draft | haccp write | – | 204 |
-| POST | /haccp/concept/draft/release | haccp write | `conceptRelease` (validFrom) | `conceptVersion` |
-| GET | /haccp/concept/versions/:id/pdf | haccp read | – | PDF |
+| GET | /allergens/dishes | allergens branje | `dishListQuery` | `dishList` (trenutna različica v vrstici) |
+| POST | /allergens/dishes | allergens pisanje | `dishCreate` (name, category, allergens, recipeNote, validFrom) | `dishDetail` |
+| GET | /allergens/dishes/:id | allergens branje | – | `dishDetail` (različice) |
+| PATCH | /allergens/dishes/:id | allergens pisanje (If-Match) | `dishPatch` (name, category, position) | `dishDetail` |
+| POST | /allergens/dishes/:id/versions | allergens pisanje | `dishVersionCreate` | `dishDetail` |
+| POST | /allergens/dishes/:id/archive | allergens pisanje | – | `dishDetail` |
+| GET | /allergens/sheet.pdf | allergens branje | `allergenSheetQuery` (dishIds?) | PDF |
+| GET | /haccp/concept | haccp branje | – | `conceptOverview` (trenutna potrjena, osnutek, različice) |
+| GET | /haccp/concept/versions/:id | haccp branje | – | `conceptVersion` (koraki) |
+| POST | /haccp/concept/draft | haccp pisanje | `conceptDraftCreate` (from: current \| starter) | `conceptVersion` |
+| PUT | /haccp/concept/draft | haccp pisanje (If-Match) | `conceptDraftSave` (scopeNote, changeNote, steps[]) | `conceptVersion` |
+| DELETE | /haccp/concept/draft | haccp pisanje | – | 204 |
+| POST | /haccp/concept/draft/release | haccp pisanje | `conceptRelease` (validFrom) | `conceptVersion` |
+| GET | /haccp/concept/versions/:id/pdf | haccp branje | – | PDF |
 
-### Export (`exports.ts`, `inspect.ts`, module `exports`, tag `exports`)
+### Export (`exports.ts`, `inspect.ts`, modul `exports`, oznaka `exports`)
 
-| Method | Path | Level | Request | Response |
+| Metoda | Pot | Raven | Zahteva | Odgovor |
 |---|---|---|---|---|
-| POST | /exports/inspection.pdf | read | `inspectionExportRequest` (from, to ≤ 366 days, templateIds?, includeStaff, includeAllergens, includeConcept) | PDF (sync) |
-| GET | /exports/checks.csv | read | `csvExportQuery` (from, to, templateIds?) | CSV (UTF-8 BOM, `;`) |
-| GET | /exports/inspector-links | write | – | `inspectorLinkList` |
-| POST | /exports/inspector-links | write | `inspectorLinkCreate` (label, from, to, templateIds?, includeStaff, validDays ≤ 30) | `inspectorLinkCreated` (token shown once, url) |
-| POST | /exports/inspector-links/:id/revoke | write | – | `inspectorLink` |
-| GET | /inspect/:token | public, rate limited | – | `inspectionView` (organisation, range, templates, entries summary, deviations, staff overview, chain result) |
-| GET | /inspect/:token/inspection.pdf | public, rate limited | – | PDF of exactly the link's scope |
+| POST | /exports/inspection.pdf | branje | `inspectionExportRequest` (from, to ≤ 366 dni, templateIds?, includeStaff, includeAllergens, includeConcept) | PDF (sinhrono) |
+| GET | /exports/checks.csv | branje | `csvExportQuery` (from, to, templateIds?) | CSV (UTF-8 BOM, `;`) |
+| GET | /exports/inspector-links | pisanje | – | `inspectorLinkList` |
+| POST | /exports/inspector-links | pisanje | `inspectorLinkCreate` (label, from, to, templateIds?, includeStaff, validDays ≤ 30) | `inspectorLinkCreated` (žeton prikazan enkrat, url) |
+| POST | /exports/inspector-links/:id/revoke | pisanje | – | `inspectorLink` |
+| GET | /inspect/:token | javno, omejena pogostost | – | `inspectionView` (organizacija, obdobje, predloge, povzetek vnosov, odstopanja, pregled osebja, rezultat verige) |
+| GET | /inspect/:token/inspection.pdf | javno, omejena pogostost | – | PDF z natanko obsegom povezave |
 
-The PDF and CSV routes write `export.inspector_pdf` / `export.csv`; the public routes write `inspector_link.used`
-(actor "Prüf-Link <label>") and refuse expired or revoked tokens with 410.
+Poti PDF in CSV zapišejo `export.inspector_pdf` / `export.csv`; javne poti zapišejo `inspector_link.used` (akter "Prüf-Link <label>") in žetone s poteklo veljavnostjo ali preklicane žetone zavrnejo s 410.
 
-### Packs and onboarding (`packs.ts`, module `plan`, tag `packs`)
+### Paketi in začetna nastavitev (`packs.ts`, modul `plan`, oznaka `packs`)
 
-| Method | Path | Level | Request | Response |
+| Metoda | Pot | Raven | Zahteva | Odgovor |
 |---|---|---|---|---|
-| GET | /packs | read | – | `packList` (key, label, description, template names, equipment suggestions) |
-| GET | /packs/:key | read | – | `packDetail` |
-| POST | /packs/:key/install | write | `packInstall` (equipment: [{ name, kind, limitProfileKey? }], businessType?) | `packInstallResult` |
-| GET | /onboarding | read | – | `onboardingStatus` (businessType, steps done) |
-| POST | /onboarding/complete | write | – | `onboardingStatus` |
+| GET | /packs | branje | – | `packList` (ključ, oznaka, opis, imena predlog, predlogi naprav) |
+| GET | /packs/:key | branje | – | `packDetail` |
+| POST | /packs/:key/install | pisanje | `packInstall` (equipment: [{ name, kind, limitProfileKey? }], businessType?) | `packInstallResult` |
+| GET | /onboarding | branje | – | `onboardingStatus` (businessType, opravljeni koraki) |
+| POST | /onboarding/complete | pisanje | – | `onboardingStatus` |
 
-### Changed chassis routes (L0)
+### Spremenjene poti ogrodja (L0)
 
-`GET /overview/counts` (in `src/server/routes/access.ts`) adds `openDues`, `openDeviations`, `staffDue` (null without
-the module right). `GET /auth/me` already returns permissions; it adds `staffPersonId` and `station: boolean`.
+`GET /overview/counts` (v `src/server/routes/access.ts`) doda `openDues`, `openDeviations`, `staffDue` (null brez pravice modula). `GET /auth/me` že vrne pravice; doda `staffPersonId` in `station: boolean`.
 
 ## 3. Definicija predloge in vrednosti vnosa
 
