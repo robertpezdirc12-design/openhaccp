@@ -1,3 +1,4 @@
+import { validationMessageSl } from './validation-sl.ts';
 import { BRAND } from '../../shared/brand.ts';
 import type { FastifyError, FastifyReply, FastifyRequest } from 'fastify';
 import { hasZodFastifySchemaValidationErrors } from 'fastify-type-provider-zod';
@@ -94,7 +95,7 @@ export function sendProblem(reply: FastifyReply, p: Problem, instance?: string) 
 export function errorHandler(err: FastifyError, req: FastifyRequest, reply: FastifyReply) {
   if (err instanceof Problem) return sendProblem(reply, err, req.url);
   if (hasZodFastifySchemaValidationErrors(err)) {
-    const errors = err.validation.map((v) => ({ field: v.instancePath.replace(/^\//, '').replaceAll('/', '.'), message: v.message }));
+    const errors = err.validation.map((v) => ({ field: v.instancePath.replace(/^\//, '').replaceAll('/', '.'), message: req.uiLang === 'sl' ? validationMessageSl(v.keyword, v.message ?? '', v.params ?? {}) : v.message }));
     return sendProblem(reply, new Problem(400, 'validation', 'Die Eingaben sind nicht gültig.', undefined, { errors }), req.url);
   }
   // Postgres unique / exclusion / check violations are user-facing conflicts, not crashes.

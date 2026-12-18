@@ -138,6 +138,7 @@ export const PROBLEM_TEXTS: readonly (readonly [string, string, string])[] = [
   ['Unbekanntes oder archiviertes Feld.', 'Unknown or archived field.', 'Neznano ali arhivirano polje.'],
   ['{field} ist ein Pflichtfeld.', '{field} is required.', '{field} je obvezno polje.'],
   ['Pflichtfeld.', 'Required.', 'Obvezno polje.'],
+  ['Die Startsprache muss unter den Sprachen sein.', 'The default language must be among the selected languages.', 'Začetni jezik mora biti med izbranimi jeziki.'],
   ['Die PLZ hat in Deutschland 5 Ziffern.', 'A German postcode has 5 digits.', 'Nemška poštna številka ima 5 številk.'],
   ['Die PLZ hat in Österreich und der Schweiz 4 Ziffern.', 'A postcode in Austria and Switzerland has 4 digits.', 'Poštna številka v Avstriji in Švici ima 4 številke.'],
   ['Eine Auswahl braucht mindestens zwei Möglichkeiten.', 'A choice needs at least two options.', 'Izbira potrebuje najmanj dve možnosti.'],
