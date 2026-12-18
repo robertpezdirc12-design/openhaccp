@@ -1,34 +1,34 @@
 ---
 name: tagesstand
-description: Give the morning status of an OpenHACCP kitchen: checks due today, overdue and missed checks, open deviations, sensor alarms, open findings and staff records due. Use when the user asks "Was steht heute an?", "Was ist offen?", for the Tagesstand, or starts the day in the kitchen.
+description: Prikaži jutranje stanje kuhinje OpenHACCP: današnje, zapadle in zamujene kontrole, odprta odstopanja, alarme senzorjev, pomanjkljivosti in zapadla dokazila. Uporabi pri vprašanju, kaj je danes na vrsti ali odprto, tudi za Tagesstand in nemški vprašanji Was steht heute an? ali Was ist offen?.
 ---
 
-# Tagesstand
+# Današnje stanje
 
-Nur lesen. Diese Aufgabe ändert nichts.
+Samo branje. Ta naloga ničesar ne spremeni.
 
-## Ablauf
+## Postopek
 
-1. `getAuthMe`: wer, welche Rolle, welcher Standort.
-2. `getOverviewCounts`: die Zahlen auf einen Blick. Ein Wert `null` heißt, die Person darf diesen Bereich nicht lesen: lass ihn weg und ruf das passende Werkzeug unten nicht auf.
-3. `getChecksToday`: Fälligkeiten von heute mit `status` (offen, erledigt, übersprungen), Zeitfenster (`windowStart`, `windowEnd`) und Grenzwerten, dazu versäumte der letzten 7 Tage. Bei mehreren Standorten frag, welcher gemeint ist, oder gib `siteId` mit.
-4. `getDeviations` mit `status: "open"`: offene Abweichungen, älteste zuerst nennen.
-5. `getSensorsAlarms` mit `status: "open"`: offene Fühler-Alarme.
-6. `getFindings` mit `status: "open"`: offene Mängel aus der Begehung, überfällige zuerst.
-7. Nur wenn `staffDue` nicht `null` ist: `getStaffDue` mit `withinDays: 14` für fällige IfSG-Belehrungen und Hygieneschulungen.
+1. `getAuthMe`: oseba, vloga in lokacija.
+2. `getOverviewCounts`: pregled številk. Vrednost `null` pomeni, da oseba ne sme brati področja: izpusti ga in ne kliči ustreznega orodja.
+3. `getChecksToday`: današnje kontrole s `status` (odprto, opravljeno, preskočeno), okni (`windowStart`, `windowEnd`) in omejitvami ter zamujene zadnjih 7 dni. Pri več lokacijah vprašaj za pravo ali podaj `siteId`.
+4. `getDeviations` s `status: "open"`: odprta odstopanja, najstarejša najprej.
+5. `getSensorsAlarms` s `status: "open"`: odprti alarmi senzorjev.
+6. `getFindings` s `status: "open"`: odprte pomanjkljivosti ogledov, zamujene najprej.
+7. Samo če `staffDue` ni `null`: `getStaffDue` z `withinDays: 14` za zapadle poučitve IfSG in higična usposabljanja.
 
-## Antwort
+## Odgovor
 
-Ein Bildschirm, Dringendes oben:
+En zaslon, nujno na vrhu:
 
-- **Jetzt**: Kontrollen, deren Fenster gerade läuft oder bald endet, mit Gerät und Uhrzeit (Europe/Berlin).
-- **Überfällig / versäumt**: was nicht mehr im Fenster erfasst werden kann. Nicht nachtragen lassen; sag, dass es im Protokoll als versäumt steht.
-- **Offene Abweichungen und Alarme**: je eine Zeile, was abweicht und seit wann, ob eine Nachkontrolle aussteht.
-- **Team**: Nachweise, die in 14 Tagen fällig werden oder fehlen.
+- **Zdaj:** kontrole, katerih okno poteka ali se izteka, z napravo in uro (Europe/Berlin).
+- **Zamujeno:** česar ni več mogoče vnesti znotraj okna. Ne predlagaj vnosa za nazaj; povej, da je v evidenci označeno kot zamujeno.
+- **Odprta odstopanja in alarmi:** po ena vrstica, kaj odstopa in od kdaj ter ali manjka naknadna kontrola.
+- **Ekipa:** dokazila, ki zapadejo v 14 dneh ali manjkajo.
 
-Zum Schluss ein Satz, womit die Person anfangen kann, und der Hinweis, dass sie Werte einfach diktieren kann (Aufgabe `kontrolle-erfassen`).
+Na koncu predlagaj, kje začeti, in povej, da je mogoče vrednosti narekovati (veščina `kontrolle-erfassen`).
 
-## Regeln
+## Pravila
 
-- Nenne nur, was die Werkzeuge liefern. Nichts zählen oder einordnen, was nicht in den Antworten steht.
-- Erledigt heißt: es gibt einen Eintrag. Sag nie „alles in Ordnung“, wenn nur nichts gemeldet ist; sag „keine offenen Abweichungen im System“.
+- Navajaj samo podatke iz orodij. Ne preštevaj ali razvrščaj brez podatkov v odgovorih.
+- Opravljeno pomeni, da obstaja vnos. Če ni prijavljenih težav, ne reci »vse je v redu«, temveč »v sistemu ni odprtih odstopanj«.

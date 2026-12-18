@@ -1,50 +1,51 @@
 # persons Specification
 
 ## Purpose
-Die Personen einer Organisation als generische betroffene Personen: natürliche Personen und Organisationen mit Kontaktdaten, Anschrift, Notizen und eigenen Feldern, aktiv oder archiviert, mit Liste, Suche, gespeicherten Ansichten und Massenaktionen. Ein Produkt erweitert diesen Datensatz oder verknüpft seine Fachdaten damit.
+Osebe organizacije kot generične osebe, na katere se nanašajo podatki: fizične osebe in organizacije s stiki, naslovom, opombami in lastnimi polji, aktivne ali arhivirane, s seznamom, iskanjem, shranjenimi pogledi in množičnimi dejanji. Izdelek lahko zapis razširi ali z njim poveže področne podatke.
+
 ## Requirements
-### Requirement: Personendatensätze
-Das System MUSS (SHALL) Personen der Art natürliche Person (Vor- und Nachname) oder Organisation (Firmenname) mit E-Mail, Telefon, Anschrift, Geburtsdatum und Notizen führen; Anlegen und Ändern MÜSSEN im Audit-Protokoll stehen und Änderungen in der Personenansicht direkt bearbeitbar sein.
+### Requirement: Zapisi oseb
+Sistem MORA (SHALL) voditi fizične osebe (ime in priimek) ali organizacije (ime podjetja) z e-pošto, telefonom, naslovom, datumom rojstva in opombami; ustvarjanje in spremembe MORAJO biti v revizijskem dnevniku, spremembe pa neposredno izvedljive v pogledu osebe.
 
-#### Scenario: Person anlegen
-- **WHEN** eine Benutzer:in mit Schreibrecht auf Personen „Neue Person“ mit Vor- und Nachname anlegt
-- **THEN** ist die Person in der Liste, ihr Datensatz öffnet sich, und das Audit-Protokoll enthält `person.created`
+#### Scenario: Ustvarjanje osebe
+- **WHEN** uporabnik s pravico pisanja ustvari »Novo osebo« z imenom in priimkom
+- **THEN** je oseba na seznamu, njen zapis se odpre in revizijski dnevnik vsebuje `person.created`
 
-### Requirement: Archivieren statt Löschen
-Das System MUSS (SHALL) Personen archivieren und aus dem Archiv zurückholen lassen; archivierte Personen MÜSSEN in der Standardliste fehlen, keine E-Mails erhalten und nicht bearbeitbar sein, bis sie zurückgeholt werden.
+### Requirement: Arhiviranje namesto brisanja
+Sistem MORA (SHALL) omogočiti arhiviranje in obnovitev oseb; arhivirane osebe MORAJO manjkati na privzetem seznamu, ne smejo prejemati e-pošte in jih ni mogoče urejati do obnovitve.
 
-#### Scenario: Archivierte Person
-- **WHEN** eine Person archiviert wird
-- **THEN** fehlt sie in der Liste „Aktiv“ und erscheint unter „Archiv“
+#### Scenario: Arhivirana oseba
+- **WHEN** se oseba arhivira
+- **THEN** je ni na seznamu »Aktivno« in se pojavi pod »Arhiv«
 
-### Requirement: Liste mit Suche
-Das System MUSS (SHALL) Personen nach Status (Aktiv, Archiv, Alle) filtern und nach Name, Ort und E-Mail-Adresse durchsuchen lassen; eine für die betrachtende Person eingeschränkte E-Mail-Adresse DARF NICHT durchsuchbar sein.
+### Requirement: Seznam z iskanjem
+Sistem MORA (SHALL) omogočiti filtriranje oseb po stanju (aktivno, arhiv, vse) in iskanje po imenu, kraju in e-poštnem naslovu; e-poštni naslov, omejen za uporabnika, NE SME biti dosegljiv z iskanjem.
 
-#### Scenario: Suche ohne Recht auf E-Mail
-- **WHEN** eine Benutzer:in, für die E-Mail eingeschränkt ist, nach einem Teil einer E-Mail-Adresse sucht
-- **THEN** findet die Suche die Person darüber nicht
+#### Scenario: Iskanje brez pravice do e-pošte
+- **WHEN** uporabnik z omejenim dostopom do e-pošte išče del e-poštnega naslova
+- **THEN** iskanje na tej podlagi ne najde osebe
 
-### Requirement: Benutzerdefinierte Felder
-Das System MUSS (SHALL) Admins eigene Felder an Personen definieren lassen, vom Typ Text, mehrzeiliger Text, Zahl, Datum, Ja/Nein, Auswahl oder Mehrfachauswahl, mit Bezeichnung, Pflichtkennzeichen, Optionen und dem Kennzeichen „sensibel“; sie MÜSSEN als E-Mail-Platzhalter nutzbar sein; der Typ ist fest, sobald Werte existieren; Archivieren blendet ein Feld aus und behält die Werte.
+### Requirement: Uporabniško določena polja
+Sistem MORA (SHALL) skrbnikom omogočiti določanje polj oseb vrste besedilo, večvrstično besedilo, število, datum, da/ne, izbira ali večkratna izbira, z oznako, obveznostjo, možnostmi in oznako »občutljivo«; uporabna MORAJO biti kot nadomestne spremenljivke e-pošte. Ko obstajajo vrednosti, vrste ni mogoče spremeniti; arhiviranje polje skrije in ohrani vrednosti.
 
-#### Scenario: Typ gesperrt
-- **WHEN** ein Admin den Typ eines Felds ändert, das Werte hat
-- **THEN** verweigert das System dies und schlägt vor, das Feld zu archivieren und ein neues anzulegen
+#### Scenario: Zaklenjena vrsta
+- **WHEN** skrbnik spremeni vrsto polja z vrednostmi
+- **THEN** sistem to zavrne in predlaga arhiviranje ter ustvarjanje novega polja
 
-#### Scenario: Platzhalter
-- **WHEN** eine E-Mail `{{custom.groesse}}` verwendet
-- **THEN** wird der Wert der jeweiligen Empfänger:in eingesetzt, sofern das Feld nicht sensibel ist
+#### Scenario: Nadomestna spremenljivka
+- **WHEN** e-pošta uporablja `{{custom.groesse}}`
+- **THEN** se vstavi vrednost posameznega prejemnika, če polje ni občutljivo
 
-### Requirement: Ansichten speichern nur Listenparameter
-Das System MUSS (SHALL) eine gespeicherte Ansicht als Parameter der Liste speichern und jede Listenanfrage unter den eigenen Berechtigungen der betrachtenden Person auswerten, sodass eine geteilte Ansicht jeder Person nur zeigt, was sie sehen darf.
+### Requirement: Pogledi shranijo samo parametre seznama
+Sistem MORA (SHALL) shranjeni pogled zapisati kot parametre seznama in vsako zahtevo ovrednotiti po dovoljenjih uporabnika, tako da skupni pogled vsakemu pokaže samo dovoljene podatke.
 
-#### Scenario: Geteilte Ansicht
-- **WHEN** eine Benutzer:in mit Lesezugriff eine geteilte Ansicht öffnet
-- **THEN** enthält die Liste nur Felder, die sie sehen darf
+#### Scenario: Skupni pogled
+- **WHEN** uporabnik s pravico branja odpre skupni pogled
+- **THEN** seznam vsebuje samo polja, ki jih sme videti
 
-### Requirement: Massenaktionen
-Das System MUSS (SHALL) für ausgewählte Personen eine E-Mail und einen Brief als PDF anbieten.
+### Requirement: Množična dejanja
+Sistem MORA (SHALL) za izbrane osebe ponuditi e-pošto in pismo kot PDF.
 
-#### Scenario: Brief an zwei Personen
-- **WHEN** eine Benutzer:in zwei Personen auswählt und „Brief an 2“ wählt
-- **THEN** erhält sie ein PDF mit beiden Briefen, nach Postleitzahl sortiert
+#### Scenario: Pismo dvema osebama
+- **WHEN** uporabnik izbere dve osebi in možnost »Pismo za 2«
+- **THEN** prejme PDF z obema pismoma, razvrščenima po poštni številki

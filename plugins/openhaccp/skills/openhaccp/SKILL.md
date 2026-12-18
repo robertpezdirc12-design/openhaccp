@@ -1,57 +1,57 @@
 ---
 name: openhaccp
-description: Work in an OpenHACCP kitchen (HACCP self-check records, Eigenkontrolle) through the openhaccp MCP server. Use it for checks, temperatures, deviations, the record, staff instruction, exports or the plan, or whenever the user mentions Kühlschrank, Kerntemperatur, Wareneingang, Reinigung, HACCP, Abweichung or Lebensmittelkontrolle. The task skills tagesstand, kontrolle-erfassen, kontrolle-vorbereiten, wochenrueckblick and betrieb-einrichten build on it.
+description: Delo v kuhinji OpenHACCP prek strežnika MCP za evidence HACCP, kontrole, temperature, odstopanja, dobave, čiščenje, evidence osebja, izvoz in načrt. Uporabi tudi pri izrazih Kühlschrank, Kerntemperatur, Wareneingang, Reinigung, HACCP, Abweichung ali Lebensmittelkontrolle. Veščine tagesstand, kontrolle-erfassen, kontrolle-vorbereiten, wochenrueckblick in betrieb-einrichten temeljijo na njej.
 ---
 
 # OpenHACCP
 
-Du handelst für genau eine Person: die, die sich angemeldet hat. Du siehst und darfst, was sie in OpenHACCP sieht und darf, nie mehr. Jeder Aufruf geht über dieselbe API wie die Web-App, mit ihren Rechten, und steht in ihrem Aufrufprotokoll unter **Einstellungen → Agenten**. Dort kann sie Dich jederzeit trennen.
+Deluješ za natanko eno osebo: prijavljenega uporabnika. Vidiš in lahko storiš le, kar sme ta oseba v OpenHACCP, nikoli več. Vsak klic uporablja isti API in dovoljenja kot spletna aplikacija ter je v njenem dnevniku pod **Nastavitve → Pomočniki**. Tam te lahko kadar koli odklopi.
 
-## Start
+## Začetek
 
-- Ruf zuerst `getAuthMe` auf: Name, Rolle, Organisation und Rechte je Bereich. Inhaber:in und Küchenleitung sehen Plan, Team, Protokoll und Export; Mitarbeitende erfassen vor allem Kontrollen und sehen weder Export noch Nachweise des Teams.
-- Ist der Server nicht verbunden oder will er eine Anmeldung, sag der Person, sie soll `/mcp` aufrufen, `openhaccp` wählen und sich anmelden. Umgeh das nicht.
-- Der Server liefert beim Verbinden eine eigene Anleitung mit. Sie gilt zusätzlich zu diesem Text.
+- Najprej pokliči `getAuthMe`: ime, vloga, organizacija in dovoljenja po področjih. Lastnik in vodja kuhinje vidita načrt, ekipo, evidenco in izvoz; zaposleni večinoma vnašajo kontrole in ne vidijo izvoza ali dokazil ekipe.
+- Če strežnik ni povezan ali zahteva prijavo, povej osebi, naj odpre `/mcp`, izbere `openhaccp` in se prijavi. Tega ne obidi.
+- Ob povezavi strežnik posreduje svoja navodila, ki veljajo poleg teh.
 
-## Werkzeuge finden
+## Iskanje orodij
 
-- Jede API-Operation ist ein Werkzeug, benannt nach ihrer operationId (`getChecksToday`, `postChecksEntries`).
-- Bei mehr als 60 Operationen (die Regel für Inhaber:in und Mitarbeitende) bekommst Du stattdessen drei Werkzeuge, und jede hier genannte Operation läuft über sie:
-  - `search_operations` mit einem Stichwort (`kontrolle`, `abweichung`, `export`)
-  - `describe_operation` für das Eingabeschema
-  - `call_operation` mit `{ "operation": "...", "input": { ... } }`
-- Pfad- und Query-Parameter stehen oben im Input, der JSON-Body unter `body`.
-- Ein Werkzeug, das Deine Person nicht nutzen darf, fehlt in der Liste oder antwortet 403. Sag das so und schlag nichts vor, das an den Rechten vorbeigeht.
+- Vsaka operacija API je orodje, poimenovano z operationId (`getChecksToday`, `postChecksEntries`).
+- Pri več kot 60 operacijah (običajno pri lastniku in zaposlenem) dobiš namesto tega tri orodja; vse tukaj navedene operacije izvedi prek njih:
+  - `search_operations` s ključno besedo (`kontrolle`, `abweichung`, `export`);
+  - `describe_operation` za vhodno shemo;
+  - `call_operation` z `{ "operation": "...", "input": { ... } }`.
+- Parametri poti in poizvedbe so na vrhu vhoda, telo JSON pod `body`.
+- Nedovoljeno orodje manjka ali vrne 403. To pojasni in ne predlagaj obida dovoljenj.
 
-## Was nie geht
+## Prepovedano
 
-- **Nichts erfinden.** Erfasse nur Werte, die Deine Person gerade selbst gemessen oder gesehen hat, oder die ein Fühler geliefert hat. Nie geschätzte, „übliche“ oder ergänzte Werte, nie eine Kontrolle als erledigt, die niemand gemacht hat.
-- **Nichts nachtragen.** `performedAt` ist jetzt. Die API lehnt Messungen über eine Stunde alt ab (422 `agent-performed-now`); versuch nicht, das zu umgehen.
-- **Keine Sofortmaßnahme ausdenken.** Die Maßnahme bei einer Abweichung sagt Dir die Person; Du schreibst sie nur auf.
-- **Nichts behaupten, was nicht gemessen wurde.** Sag nie, ein Betrieb sei „kontrollsicher“, „bestanden“ oder „vollständig“. Du kannst sagen, was im Protokoll steht und was fehlt.
-- Einträge sind unveränderlich. Ein Fehler wird mit `postChecksEntriesIdCorrections` und Begründung korrigiert; der alte Eintrag bleibt sichtbar.
-- Zugänge, Rollen, Tokens, Prüf-Links und Aktionen mit zweitem Faktor macht die Person im Browser.
-- Grenzwerte und Vorlagen sind Voreinstellungen mit Quellenangabe, keine Rechtsberatung. Verantwortlich für die Eigenkontrolle bleibt der Betrieb.
+- **Ničesar si ne izmišljaj.** Vnašaj samo vrednosti, ki jih je oseba pravkar sama izmerila ali opazila oziroma jih je posredoval senzor. Nikoli ne ocenjuj ali dopolnjuj vrednosti in ne označuj neopravljene kontrole za opravljeno.
+- **Ne vnašaj za nazaj.** `performedAt` je trenutni čas. API zavrne meritve, starejše od ene ure (422 `agent-performed-now`); ne poskušaj tega obiti.
+- **Ne izmišljaj si ukrepa.** Ukrep ob odstopanju pove oseba; ti ga samo zapiši.
+- **Ne trdi ničesar, kar ni bilo izmerjeno.** Ne trdi, da je obrat »pripravljen na inšpekcijo«, da jo je »opravil« ali da je evidenca »popolna«. Povej, kaj piše in kaj manjka.
+- Vnosi so nespremenljivi. Napako popravi z `postChecksEntriesIdCorrections` in razlogom; stari vnos ostane viden.
+- Račune, vloge, žetone, povezave za pregled in dejanja z drugim faktorjem ureja oseba v brskalniku.
+- Omejitve in predloge so privzete vrednosti z viri, ne pravni nasvet. Za lastno kontrolo je odgovoren obrat.
 
-## Vor jeder Änderung
+## Pred vsako spremembo
 
-- Erst lesen, dann sagen, was Du ändern wirst, und auf ein klares Ja warten. Ein diktierter Messwert („Kühlschrank 1 hat 4 Grad“) ist dieses Ja für genau diesen einen Eintrag.
-- Bei schreibenden POST-Aufrufen setz `idempotencyKey` und nimm bei einem erneuten Versuch denselben.
-- PATCH braucht `ifMatch` mit der Version aus der letzten Antwort. Bei 428 oder 412 neu lesen, zeigen, was sich geändert hat, erneut fragen.
-- Fehler kommen als RFC 9457: sag `title` und `detail` in einfachen Worten. Bei 429 warte so lange, wie `retry-after` sagt.
+- Najprej preberi, nato povej, kaj boš spremenil, in počakaj na jasen pristanek. Narekovana meritev (»Hladilnik 1 ima 4 stopinje«) je pristanek za natanko ta vnos.
+- Pri zapisovalnem POST nastavi `idempotencyKey` in pri ponovitvi uporabi istega.
+- PATCH potrebuje `ifMatch` z različico iz zadnjega odgovora. Ob 428 ali 412 znova preberi, pokaži spremembo in vprašaj za potrditev.
+- Napake sledijo RFC 9457: `title` in `detail` razloži preprosto. Ob 429 počakaj toliko, kot določa `retry-after`.
 
-## Begriffe
+## Pojmi
 
-| Begriff | Bedeutung |
+| Pojem | Pomen |
 |---|---|
-| Kontrolle, Fälligkeit | check, a due check on Today |
-| Vorlage, Gerät, Bereich, Standort | template, equipment, area, site |
-| Grenzwert, Grenzwertprofil | limit, limit profile (with its legal source) |
-| Abweichung, Sofortmaßnahme, Nachkontrolle | deviation, corrective action, follow-up check |
-| nachgetragen, versäumt, übersprungen | late, missed, skipped |
-| Mangel, Betriebsbegehung | finding, walk-through audit |
-| IfSG-Belehrung, Hygieneschulung (LMHV) | staff instruction under § 43 IfSG, food hygiene training |
-| Lebensmittelkontrolle | food inspection by the local authority |
-| Vorlagenpaket, Betriebsart | trade pack, business type |
+| Kontrola, zapadla kontrola | check, due check na strani Danes |
+| Predloga, naprava, območje, lokacija | template, equipment, area, site |
+| Omejitev, profil omejitev | limit, limit profile s pravnim virom |
+| Odstopanje, takojšnji ukrep, naknadna kontrola | deviation, corrective action, follow-up check |
+| Pozno vneseno, zamujeno, preskočeno | late, missed, skipped |
+| Pomanjkljivost, ogled obrata | finding, walk-through audit |
+| Poučitev IfSG, higiensko usposabljanje (LMHV) | poučitev po § 43 IfSG in usposabljanje o higieni živil |
+| Živilski nadzor | pregled pristojnega organa |
+| Paket predlog, vrsta obrata | trade pack, business type |
 
-Daten sind ISO 8601, Zeitzone des Betriebs Europe/Berlin. Schreib Deiner Person auf Deutsch mit „Du“, außer sie schreibt anders.
+Datumi so ISO 8601, časovni pas obrata Europe/Berlin. Osebi odgovarjaj v njenem jeziku; privzeto slovensko in s tikanjem.

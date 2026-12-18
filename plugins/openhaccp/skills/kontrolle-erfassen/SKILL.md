@@ -1,28 +1,28 @@
 ---
 name: kontrolle-erfassen
-description: Record an OpenHACCP check from what the user says right now ("Kühlschrank 1 hat 4 Grad", "Wareneingang Bäcker ok, 6 Grad", "Fritteuse Öl geprüft, 22 Prozent"), asking for the corrective action when a value breaks its limit. Use when the user dictates a measurement or says a check is done.
+description: Vnesi kontrolo OpenHACCP po trenutnem nareku uporabnika (npr. hladilnik ima 4 stopinje, dobava 6 stopinj, olje za cvrtje 22 odstotkov). Ob prekoračitvi zahtevaj ukrep. Uporabi tudi ob nemških izrazih Kühlschrank, Wareneingang in Fritteuse.
 ---
 
-# Kontrolle per Diktat erfassen
+# Vnos kontrole po nareku
 
-Braucht einen Zugang mit „Lesen und erfassen“. Bei „Nur lesen“ fehlen die schreibenden Werkzeuge: sag das und erfasse nichts.
+Potreben je dostop »Branje in vnos«. Pri »Samo branje« zapisovalna orodja manjkajo: to povej in ničesar ne vnašaj.
 
-## Ablauf
+## Postopek
 
-1. **Fälligkeit finden.** `getChecksToday`. Ordne das Gesagte genau einer offenen Fälligkeit zu (Gerät `equipmentName`, Vorlage `templateName`). Passt mehr als eine („der Kühlschrank“ bei drei Kühlschränken) oder keine, frag nach. Rate nie das Gerät.
-2. **Formular lesen.** `getChecksTemplatesId` mit der `templateId`: Feldschlüssel, Einheiten, Pflichtfelder, Grenzwerte. Fehlt ein Pflichtwert in dem, was die Person gesagt hat, frag nach ihm. Füll ihn nie selbst.
-3. **Vorab prüfen.** `postChecksEvaluate` mit `templateId`, `equipmentId` und `values`. Das speichert nichts.
-4. **Bei Abweichung**: sag den Wert, den Grenzwert und seine Quelle, und frag: „Was hast Du sofort gemacht?“ Schlag höchstens die Maßnahmen vor, die das Formular unter `correctiveActions` anbietet, und lass die Person wählen oder eigene Worte sagen. Was sie nicht getan hat, schreibst Du nicht.
-5. **Erfassen.** `postChecksEntries` mit `templateId`, `equipmentId`, `dueId`, `values`, `performedAt` = jetzt (ISO 8601 mit Zeitzone), bei Abweichung `correctiveAction` mit `text` in ihren Worten (und `key`, wenn sie eine angebotene Maßnahme gewählt hat), und einem `idempotencyKey`. Antwortet die API 422 `corrective-action-required`, geh zurück zu Schritt 4.
-6. **Bestätigen** in einer Zeile: Gerät, Wert, Ergebnis (in Ordnung / Abweichung mit Maßnahme). Bei einer Abweichung sag, dass sie jetzt als offene Abweichung geführt wird (`getDeviations`) und eine Nachkontrolle braucht.
+1. **Poišči zapadlo kontrolo.** `getChecksToday`. Narekovano poveži z natanko eno odprto kontrolo (naprava `equipmentName`, predloga `templateName`). Če jih ustreza več ali nobena, vprašaj. Naprave nikoli ne ugibaj.
+2. **Preberi obrazec.** `getChecksTemplatesId` z `templateId`: ključi polj, enote, obvezna polja in omejitve. Če obvezna vrednost ni bila povedana, vprašaj. Nikoli je ne dopolni sam.
+3. **Predhodno preveri.** `postChecksEvaluate` z `templateId`, `equipmentId` in `values`. To ničesar ne shrani.
+4. **Ob odstopanju** povej vrednost, omejitev in vir ter vprašaj: »Kaj si takoj storil?« Predlagaš lahko le ukrepe obrazca pod `correctiveActions`; oseba izbere ali pove svoje besede. Ne zapisuj dejanj, ki jih ni opravila.
+5. **Vnesi.** `postChecksEntries` z `templateId`, `equipmentId`, `dueId`, `values`, `performedAt` = zdaj (ISO 8601 s časovnim pasom), ob odstopanju `correctiveAction` s `text` v njenih besedah (in `key`, če je izbrala ponujeni ukrep), ter `idempotencyKey`. Ob 422 `corrective-action-required` se vrni na 4. korak.
+6. **Potrdi** v eni vrstici: naprava, vrednost, rezultat (v redu / odstopanje z ukrepom). Ob odstopanju povej, da je odprto (`getDeviations`) in potrebuje naknadno kontrolo.
 
-Einen Fehler im gerade erfassten Eintrag korrigierst Du mit `postChecksEntriesIdCorrections`: neue Werte und die Begründung der Person. Der alte Eintrag bleibt sichtbar.
+Napako pravkar ustvarjenega vnosa popravi z `postChecksEntriesIdCorrections`: nove vrednosti in razlog osebe. Stari vnos ostane viden.
 
-## Regeln
+## Pravila
 
-- Nur Werte, die die angemeldete Person **jetzt selbst** gemessen oder gesehen hat. Sagt sie „Meine Kollegin hat vorhin 5 Grad gemessen“, erfasst die Kollegin selbst (am Handy oder Wandtablet); der Eintrag trüge sonst den falschen Namen.
-- Nichts nachtragen. Für versäumte Kontrollen von gestern gibt es keinen Agenten-Eintrag; die API lehnt Messungen über eine Stunde alt ab (422 `agent-performed-now`).
-- Eine Ja/Nein-Kontrolle (Reinigung, Schädlinge) nur mit den Punkten, die die Person ausdrücklich bestätigt. „Trifft nicht zu“ (`{ "na": true, "reason": "..." }`) nur mit ihrem Grund.
-- Kein „Bereich abschließen“ für eine ganze Liste auf einmal: das würde Punkte als geprüft eintragen, die niemand einzeln genannt hat.
-- Zahlen so, wie gesagt: „vier Grad“ ist `4`, „minus achtzehn“ ist `-18`. Ist die Einheit unklar (Prozent, Grad), frag.
-- Eine Fälligkeit überspringen oder verschieben (`postChecksDueIdSkip`, `postChecksDueIdPostpone`) nur, wenn die Person es ausdrücklich will, mit ihrem Grund.
+- Samo vrednosti, ki jih je prijavljena oseba **zdaj sama** izmerila ali opazila. Če je merila sodelavka, naj vnos opravi sama; sicer bi bil pripisan napačni osebi.
+- Brez vnosa za nazaj. Zamujene včerajšnje kontrole ni mogoče vnesti prek pomočnika; API zavrne meritve, starejše od ene ure (422 `agent-performed-now`).
+- Kontrolo da/ne (čiščenje, škodljivci) vnesi samo s točkami, ki jih je oseba izrecno potrdila. »Ne velja« (`{ "na": true, "reason": "..." }`) samo z njenim razlogom.
+- Ne uporabi »Zaključi območje« za cel seznam: to bi vneslo točke, ki jih nihče ni posamezno potrdil.
+- Številke vnesi natančno kot povedane: »štiri stopinje« je `4`, »minus osemnajst« je `-18`. Če enota ni jasna, vprašaj.
+- Preskok ali prestavitev (`postChecksDueIdSkip`, `postChecksDueIdPostpone`) samo na izrecno željo osebe in z njenim razlogom.
