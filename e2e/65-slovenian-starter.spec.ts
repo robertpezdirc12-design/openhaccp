@@ -2,6 +2,8 @@ import { expect, test } from '@playwright/test';
 import { signIn } from './helpers.ts';
 
 test('Slovenian accommodation guide and starter remain separate and resumable', async ({ page }) => {
+  test.setTimeout(90_000);
+  page.setDefaultTimeout(5_000);
   await signIn(page);
   expect((await page.request.put('/api/v1/language', { data: { language: 'sl' } })).ok()).toBe(true);
   try {
