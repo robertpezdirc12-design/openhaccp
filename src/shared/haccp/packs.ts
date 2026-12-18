@@ -33,6 +33,7 @@ export type PackInstallResult = z.infer<typeof packInstallResult>;
 
 export const onboardingStatus = z.object({
   businessType: z.enum(BUSINESS_TYPES).nullable(),
+  lastPackKey: z.string().nullable(),
   onboardedAt: z.string().nullable(),
   steps: z.object({ businessType: z.boolean(), equipment: z.boolean(), closedDays: z.boolean(), staff: z.boolean() }),
 });

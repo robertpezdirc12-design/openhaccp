@@ -48,8 +48,10 @@ export function OnboardingPage({ me }: { me: Me }) {
     if (!status.data || step !== null) return;
     const s = status.data;
     setType(s.businessType);
-    // Reconfirm the pack after a reload: business type alone does not identify the chosen jurisdiction.
-    setStep(!s.steps.businessType || (lang === 'sl' && !s.steps.equipment) ? 0 : !s.steps.equipment ? 1 : 2);
+    const slInstalled = s.lastPackKey === 'sl_restaurant';
+    setSlStarter(slInstalled);
+    // Equipment is optional for the Slovenian starter; its install is the completed step.
+    setStep(!s.steps.businessType ? 0 : slInstalled ? 2 : !s.steps.equipment && lang === 'sl' ? 0 : !s.steps.equipment ? 1 : 2);
   }, [status.data, step, lang]);
 
   if (!canWrite) {
@@ -75,7 +77,7 @@ export function OnboardingPage({ me }: { me: Me }) {
       </ol>
       {step === 0 && <TypeStep packs={packs.data} value={type} onNext={(t, useSl) => { setType(t); setSlStarter(useSl); setStep(1); }} />}
       {step === 1 && type && <EquipmentStep pack={packs.data.find((p) => p.key === type)!} type={type} slStarter={slStarter} onBack={() => setStep(0)} onDone={() => setStep(2)} />}
-      {step === 2 && <ClosedDaysStep onBack={() => setStep(lang === 'sl' && !slStarter ? 0 : 1)} onDone={() => setStep(3)} />}
+      {step === 2 && <ClosedDaysStep onBack={() => setStep(1)} onDone={() => setStep(3)} />}
       {step === 3 && <TeamStep onDone={() => setStep(4)} />}
       {step === 4 && <FinishStep type={type} />}
     </div>
@@ -109,6 +111,7 @@ function TypeStep({ packs, value, onNext }: { packs: PackSummary[]; value: Busin
         <p>Pri kampu ali apartmaju sama nastanitev brez ponudbe živil praviloma ne pomeni živilske dejavnosti. Če nudiš zajtrk, pijačo ali živila, preveri obveznosti in odgovornega izvajalca pri UVHVVR. Ta čarovnik še ne vsebuje posebnega paketa za nastanitve.</p>
         <a href="https://www.gov.si/zbirke/storitve/registracija-zivilskega-obrata/" target="_blank" rel="noreferrer">Registracija živilskega obrata – UVHVVR</a>
       </section>}
+      {lang === 'sl' && <AccommodationGuide />}
       {lang === 'sl' && picked === 'restaurant' && <label className="alert">
         <input type="checkbox" checked={slStarter} onChange={(e) => setSlStarter(e.target.checked)} />{' '}
         Uporabi slovenski začetni osnutek za restavracijo ali bar namesto običajnega paketa.
@@ -133,6 +136,24 @@ function TypeStep({ packs, value, onNext }: { packs: PackSummary[]; value: Busin
         <BigAction type="submit" icon={ArrowRight} disabled={!picked}>{tx('haccp.onb.toEquipment')}</BigAction>
       </div>
     </form>
+  );
+}
+
+/** Informational triage only: multiple activities may apply, and no legal decision or data is saved. */
+function AccommodationGuide() {
+  const [food, setFood] = useState(false);
+  const [external, setExternal] = useState(false);
+  return (
+    <details className="onb-reading">
+      <summary>Kamp ali apartma: preveri ponudbo živil</summary>
+      <p>To je informativni pripomoček, ne posebna nastavitev nastanitve. Izbire se ne shranijo in ne ustvarijo evidenc ali HACCP načrta.</p>
+      <p>Sama nastanitev brez ponudbe živil praviloma ni živilska dejavnost. Ločeno preveri obveznosti glede pitne vode, čiščenja, nastanitve in morebitnega bazena.</p>
+      <label><input type="checkbox" checked={food} onChange={(e) => setFood(e.target.checked)} /> Ponujam zajtrk, pijačo ali druga živila</label>
+      {food && <p>Za svojo dejansko ponudbo preveri registracijo živilskega obrata pri UVHVVR, alergene, sledljivost in postopke, prilagojene tveganjem. Ta osnutek sam ne nadomesti preverjanja ali celotnega načrta.</p>}
+      <label><input type="checkbox" checked={external} onChange={(e) => setExternal(e.target.checked)} /> Živila ali gostinstvo zagotavlja tudi zunanji izvajalec</label>
+      {external && <p>Preveri, kdo nabavlja, shranjuje, pripravlja in streže živila ter kdo je nosilec posamezne dejavnosti. Odgovornosti pisno uskladi z izvajalcem in jih po potrebi preveri pri UVHVVR; zunanje izvajanje samo po sebi ne odpravi vseh tvojih obveznosti.</p>}
+      <p><a href="https://spot.gov.si/sl/dejavnosti-in-poklici/dejavnosti/kamp" target="_blank" rel="noreferrer">SPOT: kamp</a> · <a href="https://spot.gov.si/sl/dejavnosti-in-poklici/dejavnosti/pocitniska-stanovanja-in-naselja" target="_blank" rel="noreferrer">SPOT: počitniška stanovanja</a> · <a href="https://www.gov.si/zbirke/storitve/registracija-zivilskega-obrata/" target="_blank" rel="noreferrer">UVHVVR: registracija živilskega obrata</a></p>
+    </details>
   );
 }
 

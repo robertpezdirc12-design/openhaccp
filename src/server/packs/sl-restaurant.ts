@@ -24,6 +24,11 @@ export const slRestaurantPack: Pack = {
       yes('embalaza', 'Embalaža, rok uporabe in pogoji prevoza so ustrezni'),
       yes('sledljivost', 'Podatki za sledljivost so shranjeni'),
     ], TRACE),
+    checklist('sl_sledljivost', 'Sledljivost in umik živil', 'Preveri pripravljenost za sledljivost in ukrepanje. Pri dejanskem umiku ali odpoklicu ravnaj po okoliščinah in navodilih pristojnega organa.', [
+      yes('podatki', 'Podatki o dobaviteljih in prejetih živilih so dostopni'),
+      yes('postopek', 'Odgovorna oseba pozna postopek za nevarno živilo, umik in obveščanje'),
+      yes('kontakti', 'Kontakti in podatki, potrebni za ukrepanje, so dosegljivi'),
+    ], TRACE),
     checklist('sl_hlajenje', 'Pregled hladnega shranjevanja', 'Primerjaj meritev z mejo, ki jo je odgovorna oseba določila za ta živila. Samodejne temperaturne meje ta predloga nima.', [
       { key: 'naprava', type: 'text', label: 'Naprava ali mesto meritve', required: true, maxLength: 120 },
       { key: 'temperatura', type: 'temperature', label: 'Izmerjena temperatura', required: true },

@@ -34,9 +34,11 @@ const summary = (p: Pack, lang: UiLang) => ({
 /** Where the wizard stands: each step counts as done once its data exists, so the wizard can be left and resumed. */
 export async function onboarding(db: Db, org: string) {
   const s = await db.selectFrom('haccp_settings').select(['business_type', 'onboarded_at']).where('organization_id', '=', org).executeTakeFirst();
+  const lastPack = await db.selectFrom('pack_install').select('pack_key').where('organization_id', '=', org).where('pack_key', '!=', 'common').orderBy('installed_at', 'desc').orderBy('id', 'desc').executeTakeFirst();
   const count = async (q: Promise<{ n: string | number | bigint } | undefined>) => Number((await q)?.n ?? 0) > 0;
   return {
     businessType: s?.business_type ?? null,
+    lastPackKey: lastPack?.pack_key ?? null,
     onboardedAt: s?.onboarded_at?.toISOString() ?? null,
     steps: {
       businessType: !!s?.business_type,
