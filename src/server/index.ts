@@ -56,7 +56,7 @@ if (config.demoMode) {
   setInterval(check, 10 * 60_000).unref();
 }
 
-await app.listen({ port: config.port, host: '0.0.0.0' });
+await app.listen({ port: config.port, host: config.host });
 
 // Onboarded organisations from before wave 2 get the common templates (Vorfall melden, Betriebsbegehung) once.
 await installCommonForAll(db).then((n) => n && app.log.info(`common templates installed for ${n} organisations`), (err) => app.log.error(err));

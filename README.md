@@ -67,6 +67,10 @@ Zgrajeno na osnovi OpenApp, izpeljani iz [OpenVerein](https://github.com/KI-Klub
 
 Node 24 neposredno izvaja TypeScript, Fastify 5 in zod, Kysely in pg s PostgreSQL 18, React 19 in Vite, CSS z oblikovnimi žetoni, vitest, Playwright in ena slika Docker.
 
+## Windows brez Dockerja
+
+Za Windows x64 je pripravljena pot za prenosni ZIP z zaganjalnikom `OpenHACCP.exe` in priloženim Node.js. PostgreSQL mora biti nameščen posebej. Paket zgradi GitHub Actions (**Windows x64**); zagon in varnostne kopije so opisani v [windows/WINDOWS.md](windows/WINDOWS.md). EXE ni samostojen in zahteva celotno vsebino ZIP-a. Zagon je privzeto omejen na lokalni računalnik.
+
 ## Lokalni zagon
 
 ```sh
