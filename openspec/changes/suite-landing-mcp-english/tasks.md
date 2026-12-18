@@ -1,51 +1,51 @@
-## 1. F0 Foundation
+## 1. F0 Temelji
 
-- [x] 1.1 Make the notify outbox test independent of the time of day
-- [x] 1.2 Write proposal, design (decisions D13 to D19, contracts, lane table) and delta specs; `openspec validate --all --strict` passes
-- [x] 1.3 Move the app under `/app`: router basename, Vite base, static serving, service worker and scope, manifest, offline shell, links in mails and API answers (invitation, password reset, unsubscribe, inspector, notifications, tasks), OIDC return paths, e2e helpers and every e2e spec
-- [x] 1.4 Landing slot at `/` with a minimal placeholder in German and English, `?lang=` switch, setup redirect, `%CONTACT_URL%`, indexing headers as D14
-- [x] 1.5 Language plumbing: migration 0014, `EN_HOSTS` (config and the three compose files), `/config.language`, `Me.uiLanguage`, `PUT /api/v1/language`, `req.uiLang`, web and server catalog interfaces with one file per lane, problem translation by code, `LangSwitch` in the shell, the phone sheet and the sign-in pages
-- [x] 1.6 MCP stubs: `/mcp`, OAuth and discovery endpoints answer 501, `agentRoutes` registered, Agenten placeholder page and settings entry, `/app/verbinden` route, `@modelcontextprotocol/sdk` added, migration numbers reserved
-- [x] 1.7 Domain `haccp.saas-killer.de` everywhere; local path removed from `haccp-core/design.md`
-- [x] 1.8 Placeholder files for every lane (catalogs, agent stubs, landing files)
+- [x] 1.1 Zagotovi, da test izhodne vrste obvestil ni odvisen od ure dneva
+- [x] 1.2 Napiši predlog, zasnovo (odločitve D13 do D19, pogodbe, tabela področij) in delta specifikacije; `openspec validate --all --strict` uspe
+- [x] 1.3 Premakni aplikacijo pod `/app`: osnovna pot usmerjevalnika, osnova Vite, streženje statičnih datotek, storitveni delavec in obseg, manifest, lupina brez povezave, povezave v e-pošti in odgovorih API (povabilo, ponastavitev gesla, odjava, pregled, obvestila, naloge), povratne poti OIDC, pripomočki e2e in vse specifikacije e2e
+- [x] 1.4 Mesto za pristajalno stran na `/` z minimalnim nadomestnim besedilom v nemščini in angleščini, preklopom `?lang=`, preusmeritvijo na nastavitev, `%CONTACT_URL%` in glavami za indeksiranje po D14
+- [x] 1.5 Jezikovna infrastruktura: migracija 0014, `EN_HOSTS` (konfiguracija in tri datoteke compose), `/config.language`, `Me.uiLanguage`, `PUT /api/v1/language`, `req.uiLang`, vmesnika katalogov spleta in strežnika z datoteko po področju, prevod težav po kodi, `LangSwitch` v lupini, mobilnem meniju in na prijavnih straneh
+- [x] 1.6 Ogrodje MCP: `/mcp`, končne točke OAuth in odkrivanja odgovorijo s 501, registriran `agentRoutes`, nadomestna stran Pomočniki in vnos v nastavitvah, pot `/app/verbinden`, dodan `@modelcontextprotocol/sdk`, rezervirane številke migracij
+- [x] 1.7 Domena `haccp.saas-killer.de` povsod; lokalna pot odstranjena iz `haccp-core/design.md`
+- [x] 1.8 Nadomestne datoteke za vsa področja (katalogi, ogrodje pomočnikov, datoteke pristajalne strani)
 
-## 2. L1 Landing page
+## 2. L1 Pristajalna stran
 
-- [x] 2.1 German and English landing page in `src/landing/` (static HTML, `landing.css` on the tokens), phone first, "Demo öffnen" as the main path
-- [x] 2.2 Planned prices of the hosted version from the competitor data, marked as planned, interest only via `%CONTACT_URL%`
-- [x] 2.3 Section on the MCP server (the plugin sentence follows with 7.2, once the plugin exists)
-- [x] 2.4 `tests/landing.test.ts`, `e2e/80-landing.spec.ts`, screenshots at 390 and 1280 px
+- [x] 2.1 Nemška in angleška pristajalna stran v `src/landing/` (statični HTML, `landing.css` z žetoni), najprej telefon, »Odpri predstavitev« kot glavna pot
+- [x] 2.2 Načrtovane cene gostovane različice iz podatkov o konkurentih, označene kot načrtovane, zanimanje samo prek `%CONTACT_URL%`
+- [x] 2.3 Razdelek o strežniku MCP (stavek o vtičniku sledi pri 7.2, ko vtičnik obstaja)
+- [x] 2.4 `tests/landing.test.ts`, `e2e/80-landing.spec.ts`, posnetki zaslona pri 390 in 1280 px
 
-## 3. L2 MCP server
+## 3. L2 Strežnik MCP
 
-- [x] 3.1 Port tokens, MCP server and OAuth from OpenVerein into `src/server/agents/` (product-neutral), migrations 0015 and 0016
-- [x] 3.2 API routes for personal tokens, revoking, call log and OAuth consent
-- [x] 3.3 Settings page Agenten and consent page `/app/verbinden`, texts in the agents catalogs (de, en)
-- [x] 3.4 Demo-mode rules for agents
-- [x] 3.5 Tests (`tests/agents/`), `e2e/81-agents.spec.ts`, `docs/agents.md`
+- [x] 3.1 Prenesi žetone, strežnik MCP in OAuth iz OpenVerein v `src/server/agents/` (produktno nevtralno), migraciji 0015 in 0016
+- [x] 3.2 Poti API za osebne žetone, preklic, dnevnik klicev in soglasje OAuth
+- [x] 3.3 Stran nastavitev Pomočniki in stran za soglasje `/app/verbinden`, besedila v katalogih pomočnikov (de, en)
+- [x] 3.4 Pravila predstavitvenega načina za pomočnike
+- [x] 3.5 Testi (`tests/agents/`), `e2e/81-agents.spec.ts`, `docs/agents.md`
 
-## 4. L3 English: shell and platform pages
+## 4. L3 Angleščina: lupina in strani platforme
 
-- [x] 4.1 Shell, navigation, command palette, sign-in, setup, invitation, password reset in the shell catalog
-- [x] 4.2 Settings pages and platform pages (persons, documents, tasks, communication, overview)
-- [x] 4.3 Dates and numbers formatted in the UI language
-- [x] 4.4 Tests, `e2e/62-english-shell.spec.ts`, screenshots
+- [x] 4.1 Lupina, navigacija, ukazna paleta, prijava, nastavitev, povabilo in ponastavitev gesla v katalogu lupine
+- [x] 4.2 Strani z nastavitvami in strani platforme (osebe, dokumenti, naloge, komunikacija, pregled)
+- [x] 4.3 Datumi in števila oblikovani v jeziku vmesnika
+- [x] 4.4 Testi, `e2e/62-english-shell.spec.ts`, posnetki zaslona
 
-## 5. L4 English: HACCP pages and UI kit
+## 5. L4 Angleščina: strani HACCP in zbirka komponent
 
-- [x] 5.1 Every page under `src/web/pages/haccp/` and the kit in the product catalog
-- [x] 5.2 Capture default language follows the UI language for personal accounts; station profiles unchanged
-- [x] 5.3 Tests, `e2e/63-english-haccp.spec.ts`, screenshots
+- [x] 5.1 Vsaka stran pod `src/web/pages/haccp/` in zbirka komponent v katalogu izdelka
+- [x] 5.2 Privzeti jezik vnosa za osebne račune sledi jeziku vmesnika; profili postaj ostanejo nespremenjeni
+- [x] 5.3 Testi, `e2e/63-english-haccp.spec.ts`, posnetki zaslona
 
-## 6. L5 English: server texts
+## 6. L5 Angleščina: strežniška besedila
 
-- [x] 6.1 Problem documents and validation messages in the server catalog
-- [x] 6.2 System and notification mails in the recipient's language
-- [x] 6.3 PDFs and CSV/XLSX exports in the requester's language, legal basis named as in German
+- [x] 6.1 Dokumenti o težavah in validacijska sporočila v strežniškem katalogu
+- [x] 6.2 Sistemska e-pošta in obvestila v jeziku prejemnika
+- [x] 6.3 PDF in izvozi CSV/XLSX v jeziku vlagatelja zahteve, pravna podlaga navedena kot v nemščini
 - [x] 6.4 `tests/english-server.test.ts`
 
-## 7. Integration, plugin, chassis
+## 7. Integracija, vtičnik, ogrodje
 
-- [x] 7.1 Apply the hand-off notes, run the whole suite, update README, docs and this task list
-- [ ] 7.2 Claude plugin under `plugins/openhaccp/` with `.claude-plugin/marketplace.json`
-- [ ] 7.3 Copy the product-neutral parts into the shared chassis
+- [x] 7.1 Uporabi predajne opombe, zaženi celoten nabor testov, posodobi README, dokumentacijo in ta seznam nalog
+- [ ] 7.2 Vtičnik Claude pod `plugins/openhaccp/` z `.claude-plugin/marketplace.json`
+- [ ] 7.3 Kopiraj produktno nevtralne dele v skupno ogrodje
