@@ -1,37 +1,37 @@
 ## ADDED Requirements
 
-### Requirement: Zeitpläne in Tages- und Monatsabständen
-Das System MUSS (SHALL) zusätzlich die Zeitpläne „alle n Tage“ (n von 2 bis 90, ab einem Startdatum) und „alle 2, 3, 6 oder 12 Monate an einem Tag“ (ab einem Startmonat, auf den Monatsletzten gekürzt) führen. Eine Fälligkeit „alle n Tage“ MUSS bis zum Tag vor der nächsten fälligen Ausführung erledigt werden können, eine Fälligkeit in Monatsabständen bis zum Ende ihres Monats; fällt der Termin auf einen Ruhetag, MUSS er auf den nächsten offenen Tag innerhalb dieses Zeitraums rücken.
+### Requirement: Urniki v dnevnih in mesečnih intervalih
+Sistem MORA (SHALL) dodatno voditi urnika »vsakih n dni« (n od 2 do 90 od začetnega datuma) in »vsake 2, 3, 6 ali 12 mesecev na dan v mesecu« (od začetnega meseca, skrajšano na zadnji dan meseca). Zapadlost »vsakih n dni« MORA biti mogoče opraviti do dne pred naslednjo zapadlo izvedbo, zapadlost v mesečnih intervalih pa do konca njenega meseca; če termin pade na dan zaprtja, se MORA premakniti na naslednji odprti dan znotraj tega obdobja.
 
-#### Scenario: Thermometer vierteljährlich
-- **WHEN** „Thermometer prüfen“ alle 3 Monate am 1. ab Januar 2027 geplant ist
-- **THEN** entstehen Fälligkeiten im Januar, April, Juli und Oktober, jeweils bis Monatsende erledigbar, und keine im Februar
+#### Scenario: Četrtletno preverjanje termometra
+- **WHEN** je »Preverjanje termometra« načrtovano vsake 3 mesece prvega dne od januarja 2027
+- **THEN** nastanejo zapadlosti januarja, aprila, julija in oktobra, vsaka opravljiva do konca meseca, februarja pa ne
 
-#### Scenario: Alle 3 Tage
-- **WHEN** „Eismaschine reinigen“ alle 3 Tage ab dem 1. Dezember geplant ist
-- **THEN** ist am 2. Dezember die Fälligkeit vom 1. noch offen und am 4. eine neue fällig
+#### Scenario: Vsake 3 dni
+- **WHEN** je »Čiščenje ledomata« načrtovano vsake 3 dni od 1. decembra
+- **THEN** je 2. decembra zapadlost s 1. še odprta, 4. pa nastane nova
 
-### Requirement: Fälligkeit verschieben
-Das System MUSS (SHALL) Benutzer:innen mit Schreibrecht auf `plan` oder `deviations` eine offene oder versäumte Fälligkeit einmal um einen Tag mit einer Begründung von 3 bis 300 Zeichen verschieben lassen (`due.postponed`), nur für die Kategorien Reinigung, Schädlingskontrolle, Thermometerprüfung, Wartung, Checkliste, Begehung und Sonstiges und nicht für Fälligkeiten mit festen Uhrzeiten. Temperatur-, Wareneingangs-, Garen-, Abkühl-, Rohei-, Frittierfett-, Wasser-, Rückstellproben- und Vorfallvorlagen DÜRFEN NICHT verschoben werden (`not-postponable`). Protokoll und Kontroll-PDF MÜSSEN die Verschiebung mit ursprünglichem Fensterende, Grund, Zugang und Zeit zeigen.
+### Requirement: Prestavitev zapadlosti
+Sistem MORA (SHALL) uporabnikom s pravico pisanja `plan` ali `deviations` omogočiti enkratno prestavitev odprte ali zamujene zapadlosti za en dan z razlogom od 3 do 300 znakov (`due.postponed`), samo za kategorije čiščenje, kontrola škodljivcev, preverjanje termometra, vzdrževanje, kontrolni seznam, ogled in drugo ter ne za zapadlosti s fiksnimi urami. Predlog za temperaturo, prejem blaga, toplotno obdelavo, ohlajanje, surova jajca, maščobo za cvrtje, vodo, vzorce za hrambo in dogodke se NE SME prestaviti (`not-postponable`). Evidenca in PDF za pregled MORATA prikazati prestavitev s prvotnim koncem okna, razlogom, računom in časom.
 
-#### Scenario: Grundreinigung verschieben
-- **WHEN** die Küchenleitung die wöchentliche Grundreinigung am Sonntagabend mit „Großveranstaltung, Reinigung Montag früh“ verschiebt
-- **THEN** ist die Fälligkeit bis Montag 24:00 offen, und ein Eintrag am Montag ist nicht nachgetragen, aber im PDF als verschoben mit Grund vermerkt
+#### Scenario: Prestavitev temeljitega čiščenja
+- **WHEN** vodja kuhinje v nedeljo zvečer prestavi tedensko temeljito čiščenje z razlogom »Velik dogodek, čiščenje v ponedeljek zjutraj«
+- **THEN** je zapadlost odprta do ponedeljka ob 24:00 in ponedeljkov vnos ni naknadno vnesen, vendar je v PDF označen kot prestavljen z razlogom
 
-#### Scenario: Kühltemperatur verschieben
-- **WHEN** jemand die Kühlmessung verschieben will
-- **THEN** lehnt das System mit `not-postponable` ab
+#### Scenario: Prestavitev temperature hlajenja
+- **WHEN** nekdo želi prestaviti meritev hlajenja
+- **THEN** sistem zahtevo zavrne z `not-postponable`
 
-### Requirement: Einmalige Fälligkeit
-Das System MUSS (SHALL) Benutzer:innen mit Schreibrecht auf `plan` oder `deviations` für eine Vorlage, optional ein Gerät und einen Standort eine einmalige Fälligkeit an einem Tag (heute bis in 365 Tagen) mit optionaler Uhrzeit und Notiz anlegen lassen (`due.created`); sie MUSS auf Heute mit der Notiz erscheinen und wie jede Fälligkeit versäumt, erledigt oder übersprungen werden.
+### Requirement: Enkratna zapadlost
+Sistem MORA (SHALL) uporabnikom s pravico pisanja `plan` ali `deviations` omogočiti ustvarjanje enkratne zapadlosti za predlogo, neobvezno napravo in lokacijo na dan (od danes do 365 dni v prihodnje), z neobvezno uro in opombo (`due.created`); prikazana MORA biti na strani Danes z opombo in kot vsaka zapadlost postati zamujena, opravljena ali preskočena.
 
-#### Scenario: Schädlingsbekämpfer kommt am Donnerstag
-- **WHEN** die Inhaber:in für Donnerstag 10:00 eine einmalige Fälligkeit „Schädlingskontrolle“ mit Notiz „Begleitung Firma Kammerjäger“ anlegt
-- **THEN** zeigt Heute am Donnerstag diese Kachel mit Notiz und Fenster bis 12:00
+#### Scenario: Izvajalec zatiranja škodljivcev pride v četrtek
+- **WHEN** lastnik za četrtek ob 10:00 ustvari enkratno zapadlost »Kontrola škodljivcev« z opombo »Spremljanje izvajalca«
+- **THEN** Danes v četrtek pokaže to ploščico z opombo in oknom do 12:00
 
-### Requirement: Bereich mit einem Tipp abschließen
-Das System MUSS (SHALL) alle offenen Fälligkeiten des Tages in einem Bereich mit einer Aktion erledigen lassen, wenn jedes Pflichtfeld ihrer Vorlage ein Ja/Nein-Feld mit der erwarteten Antwort „Ja“ ist und die Vorlage mindestens ein solches Feld, aber keine Dauerregel, Mängelliste oder Foto-Pflicht hat. Für jede solche Fälligkeit MUSS ein eigener Eintrag entstehen, in dem jedes Ja/Nein-Feld mit erwarteter Antwort „Ja“ mit „Ja“ beantwortet ist und optionale Felder anderer Art (etwa eine Bemerkung) leer bleiben, mit der ausführenden Person (an der Station mit PIN) und in der Hash-Kette, alle in einer Transaktion, protokolliert als `due.area_completed`. Fälligkeiten mit einem anderen Pflichtfeld, etwa einem Messwert, MÜSSEN offen bleiben und als nicht abschließbar gemeldet werden.
+### Requirement: Zaključek območja z enim dotikom
+Sistem MORA (SHALL) omogočiti, da se vse odprte dnevne zapadlosti območja opravijo z enim dejanjem, če je vsako obvezno polje njihove predloge polje da/ne s pričakovanim odgovorom »Da« in ima predloga vsaj eno tako polje, nima pa pravila trajanja, seznama pomanjkljivosti ali obvezne fotografije. Za vsako zapadlost MORA nastati ločen vnos, v katerem je na vsako polje da/ne s pričakovanim odgovorom »Da« odgovorjeno z »Da«, neobvezna polja drugih vrst (npr. opomba) pa ostanejo prazna, z izvajalcem (na postaji s PIN) in v verigi zgoščenih vrednosti, vse v eni transakciji, zabeleženi kot `due.area_completed`. Zapadlosti z drugim obveznim poljem, npr. meritvijo, MORAJO ostati odprte in biti prijavljene kot nezaključljive.
 
-#### Scenario: Reinigung Spülküche
-- **WHEN** im Bereich „Spülküche“ vier Reinigungsfälligkeiten mit Ja/Nein-Punkten und einer optionalen Bemerkung und eine Spülmaschinentemperatur offen sind und jemand „Bereich abschließen“ tippt
-- **THEN** sind die vier Reinigungen mit je einem Eintrag mit „Ja“ und leerer Bemerkung erledigt, und die Spülmaschinentemperatur bleibt offen
+#### Scenario: Čiščenje pomivalnice
+- **WHEN** so v območju »Pomivalnica« odprte štiri zapadlosti čiščenja s točkami da/ne in neobvezno opombo ter temperatura pomivalnega stroja in nekdo izbere »Zaključi območje«
+- **THEN** so štiri čiščenja opravljena vsako z vnosom »Da« in prazno opombo, temperatura pomivalnega stroja pa ostane odprta

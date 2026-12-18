@@ -1,44 +1,44 @@
 ## ADDED Requirements
 
-### Requirement: Abweichung entsteht automatisch
-Das System MUSS (SHALL) für jeden Eintrag, dessen Bewertung eine Grenze, eine erwartete Antwort, eine Abweichungsoption oder eine Dauerregel verfehlt, in derselben Transaktion eine Abweichung mit Kurzbeschreibung (Feld, Wert, Grenze) anlegen und `deviation.created` protokollieren (Korrekturmaßnahmen nach VO (EG) 852/2004 Art. 5 Abs. 2 Buchst. e).
+### Requirement: Samodejni nastanek odstopanja
+Sistem MORA (SHALL) za vsak vnos, katerega ocena ne ustreza omejitvi, pričakovanemu odgovoru, možnosti odstopanja ali časovnemu pravilu, v isti transakciji ustvariti odstopanje s kratkim opisom (polje, vrednost, omejitev) in zabeležiti `deviation.created` (korektivni ukrepi po členu 5, odst. 2, točka e Uredbe (ES) št. 852/2004).
 
-#### Scenario: Kühlschrank zu warm
-- **WHEN** jemand an „Kühlschrank 1“ (höchstens 7 °C) 9,1 °C mit Sofortmaßnahme speichert
-- **THEN** gibt es eine offene Abweichung „Kühlschrank 1: 9,1 °C über 7 °C“ mit der Maßnahme
+#### Scenario: Hladilnik pretopel
+- **WHEN** nekdo pri »Hladilniku 1« (največ 7 °C) shrani 9,1 °C s takojšnjim ukrepom
+- **THEN** obstaja odprto odstopanje »Hladilnik 1: 9,1 °C nad 7 °C« z ukrepom
 
-### Requirement: Sofortmaßnahme vor dem Speichern
-Das System MUSS (SHALL) einen Eintrag mit Abweichung nur speichern, wenn die erfassende Person eine Sofortmaßnahme gewählt (Vorschlag der Vorlage) oder als Text beschrieben hat; ohne Maßnahme MUSS die API mit `corrective-action-required` und der Bewertung antworten, und die Oberfläche MUSS die Vorschläge zeigen. Die Maßnahme MUSS Teil des Eintrags und damit der Hash-Kette sein.
+### Requirement: Takojšnji ukrep pred shranitvijo
+Sistem MORA (SHALL) vnos z odstopanjem shraniti le, če je oseba, ki vnaša, izbrala takojšnji ukrep (predlog predloge) ali ga opisala z besedilom; brez ukrepa MORA API odgovoriti z `corrective-action-required` in oceno, vmesnik pa MORA pokazati predloge. Ukrep MORA biti del vnosa in s tem verige zgoščenih vrednosti.
 
-#### Scenario: Ohne Maßnahme
-- **WHEN** jemand 9,1 °C ohne Maßnahme speichert
-- **THEN** wird nichts gespeichert, und die Erfassung fragt „Was hast Du sofort getan?“ mit den Vorschlägen
+#### Scenario: Brez ukrepa
+- **WHEN** nekdo shrani 9,1 °C brez ukrepa
+- **THEN** se nič ne shrani in vnos vpraša »Kaj si takoj storil?« s predlogi
 
-### Requirement: Nachkontrolle
-Das System MUSS (SHALL) Benutzer:innen mit Schreibrecht auf `deviations` für eine Abweichung eine Nachkontrolle zu einer Uhrzeit anfordern lassen; sie erscheint als Fälligkeit derselben Vorlage und desselben Geräts auf Heute, und ihr Eintrag MUSS mit der Abweichung verknüpft werden. Ist eine Nachkontrolle angefordert, DARF die Abweichung erst nach deren Eintrag geschlossen werden.
+### Requirement: Naknadna kontrola
+Sistem MORA (SHALL) uporabnikom s pravico pisanja `deviations` omogočiti, da za odstopanje zahtevajo naknadno kontrolo ob določeni uri; prikaže se kot zapadlost iste predloge in iste naprave na strani Danes, njen vnos pa MORA biti povezan z odstopanjem. Če je naknadna kontrola zahtevana, se odstopanje SME zaključiti šele po njenem vnosu.
 
-#### Scenario: In 30 Minuten erneut messen
-- **WHEN** die Küchenleitung für die Abweichung an „Kühlschrank 1“ eine Nachkontrolle um 10:30 anfordert
-- **THEN** zeigt Heute um 10:30 eine Kachel „Nachkontrolle Kühlschrank 1“, und deren Eintrag erscheint bei der Abweichung
+#### Scenario: Ponovna meritev čez 30 minut
+- **WHEN** vodja kuhinje zahteva naknadno kontrolo za odstopanje na »Hladilniku 1« ob 10:30
+- **THEN** Danes ob 10:30 pokaže ploščico »Naknadna kontrola Hladilnik 1«, njen vnos pa se pojavi pri odstopanju
 
-#### Scenario: Schließen vor der Nachkontrolle
-- **WHEN** jemand die Abweichung schließen will, bevor die Nachkontrolle erfasst ist
-- **THEN** lehnt das System mit `follow-up-open` ab
+#### Scenario: Zaključek pred naknadno kontrolo
+- **WHEN** nekdo želi zaključiti odstopanje pred vnosom naknadne kontrole
+- **THEN** sistem zahtevo zavrne z `follow-up-open`
 
-### Requirement: Abweichungen schließen
-Das System MUSS (SHALL) offene Abweichungen listen, die neuesten zuerst, und Benutzer:innen mit Schreibrecht auf `deviations` (Inhaber:in, Küchenleitung) eine Abweichung mit einer Abschlussnotiz von 3 bis 1000 Zeichen schließen lassen; Schließen MUSS Zeit und Zugang speichern und `deviation.closed` protokollieren. Mitarbeiter:innen DÜRFEN Abweichungen sehen, aber nicht schließen.
+### Requirement: Zaključevanje odstopanj
+Sistem MORA (SHALL) odprta odstopanja prikazati v seznamu, najnovejša najprej, in uporabnikom s pravico pisanja `deviations` (lastnik, vodja kuhinje) omogočiti zaključek z opombo od 3 do 1000 znakov; zaključek MORA shraniti čas in račun ter zabeležiti `deviation.closed`. Zaposleni SMEJO odstopanja videti, ne pa zaključiti.
 
-#### Scenario: Abschluss durch die Küchenleitung
-- **WHEN** die Küchenleitung schreibt „Türdichtung getauscht, Nachmessung 4 °C“ und schließt
-- **THEN** ist die Abweichung geschlossen und erscheint so im Kontroll-PDF
+#### Scenario: Zaključek vodje kuhinje
+- **WHEN** vodja kuhinje napiše »Tesnilo vrat zamenjano, ponovna meritev 4 °C« in zaključi
+- **THEN** je odstopanje zaključeno in tako prikazano v PDF za pregled
 
-#### Scenario: Mitarbeiterin schließt
-- **WHEN** eine Mitarbeiter:in eine Abweichung schließen will
-- **THEN** antwortet die API mit 403 und nennt `deviations:write`
+#### Scenario: Zaposlena zaključuje odstopanje
+- **WHEN** zaposleni želi zaključiti odstopanje
+- **THEN** API odgovori s 403 in navede `deviations:write`
 
-### Requirement: Zahl offener Abweichungen
-Das System MUSS (SHALL) die Zahl offener Abweichungen in der Navigation und auf Heute zeigen.
+### Requirement: Število odprtih odstopanj
+Sistem MORA (SHALL) število odprtih odstopanj pokazati v navigaciji in na strani Danes.
 
-#### Scenario: Zähler
-- **WHEN** zwei Abweichungen offen sind
-- **THEN** zeigt der Eintrag Abweichungen die Zahl 2
+#### Scenario: Števec
+- **WHEN** sta odprti dve odstopanji
+- **THEN** vnos Odstopanja pokaže število 2
