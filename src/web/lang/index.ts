@@ -1,6 +1,6 @@
 import { createContext, createElement, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { isUiLang, type UiLang } from '../../shared/lang.ts';
+import { isUiLang, LANG_COOKIE, type UiLang } from '../../shared/lang.ts';
 import { api } from '../lib/api.ts';
 import { agents } from './catalog/agents.ts';
 import { core } from './catalog/core.ts';
@@ -28,6 +28,12 @@ export function text(lang: UiLang, key: TextKey, vars?: Record<string, string | 
   return vars ? t.replace(/\{(\w+)\}/g, (m, k: string) => (k in vars ? String(vars[k]) : m)) : t;
 }
 
+// The server may be unreachable at startup, so recover the last visitor choice from its readable cookie.
+export function languageFromCookie(cookie: string): UiLang | null {
+  const value = cookie.split(';').map((part) => part.trim()).find((part) => part.startsWith(`${LANG_COOKIE}=`))?.slice(LANG_COOKIE.length + 1);
+  return isUiLang(value) ? value : null;
+}
+
 interface LangState { lang: UiLang; setLang: (lang: UiLang) => Promise<void> }
 const LangContext = createContext<LangState>({ lang: 'de', setLang: async () => undefined });
 
@@ -38,7 +44,7 @@ const LangContext = createContext<LangState>({ lang: 'de', setLang: async () => 
 export function UiLangProvider({ initial, children }: { initial: UiLang | null | undefined; children: ReactNode }) {
   const qc = useQueryClient();
   const [chosen, setChosen] = useState<UiLang | null>(null);
-  const lang: UiLang = chosen ?? (isUiLang(initial) ? initial : 'de');
+  const lang: UiLang = chosen ?? (isUiLang(initial) ? initial : languageFromCookie(typeof document === 'undefined' ? '' : document.cookie) ?? 'de');
   useEffect(() => {
     document.documentElement.lang = lang;
   }, [lang]);
