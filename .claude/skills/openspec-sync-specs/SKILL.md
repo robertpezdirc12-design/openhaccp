@@ -1,148 +1,148 @@
 ---
 name: openspec-sync-specs
-description: Sync delta specs from a change to main specs. Use when the user wants to update main specs with changes from a delta spec, without archiving the change.
+description: Sinhroniziraj delta specifikacije spremembe z glavnimi specifikacijami, ne da bi spremembo arhiviral.
 allowed-tools: Bash(openspec:*)
 license: MIT
-compatibility: Requires openspec CLI.
+compatibility: Zahteva ukazno orodje openspec.
 metadata:
   author: openspec
   version: "1.0"
   generatedBy: "1.6.0"
 ---
 
-Sync delta specs from a change to main specs.
+Sinhroniziraj delta specifikacije spremembe z glavnimi specifikacijami.
 
-This is an **agent-driven** operation - you will read delta specs and directly edit main specs to apply the changes. This allows intelligent merging (e.g., adding a scenario without copying the entire requirement).
+To je postopek, ki ga **vodi pomočnik**: prebereš delta specifikacije in neposredno urediš glavne specifikacije, da uporabiš spremembe. To omogoča premišljeno združevanje (npr. dodajanje scenarija brez kopiranja celotne zahteve).
 
-**Store selection:** If the user names a store (a store is a standalone OpenSpec repo registered on this machine) or the work lives in one, run `openspec store list --json` to discover registered store ids, then pass `--store <id>` on the commands that read or write specs and changes (`new change`, `status`, `instructions`, `list`, `show`, `validate`, `archive`, `doctor`, `context`). Other commands do not take the flag. Hints printed by commands already carry the flag; keep it on follow-ups. Without a store, commands act on the nearest local `openspec/` root.
+**Izbira shrambe:** Če uporabnik navede shrambo (samostojen repozitorij OpenSpec, registriran na tem računalniku) ali delo poteka v njej, za odkrivanje registriranih ID-jev zaženi `openspec store list --json`, nato pri ukazih za branje ali pisanje specifikacij in sprememb (`new change`, `status`, `instructions`, `list`, `show`, `validate`, `archive`, `doctor`, `context`) dodaj `--store <id>`. Drugi ukazi zastavice ne sprejmejo. Namigi ukazov jo že vsebujejo; ohrani jo pri nadaljnjih ukazih. Brez shrambe ukazi delujejo na najbližjem lokalnem korenu `openspec/`.
 
-**Input**: Optionally specify a change name. If omitted, check if it can be inferred from conversation context. If vague or ambiguous you MUST prompt for available changes.
+**Vhod**: Ime spremembe je neobvezno. Če manjka, preveri, ali ga je mogoče sklepati iz pogovora. Če je nejasno ali dvoumno, MORAŠ uporabnika vprašati med razpoložljivimi spremembami.
 
-**Steps**
+**Koraki**
 
-1. **If no change name provided, prompt for selection**
+1. **Če ime spremembe ni podano, vprašaj za izbiro**
 
-   Run `openspec list --json` to get available changes. Use the **AskUserQuestion tool** to let the user select.
+   Zaženi `openspec list --json` za seznam razpoložljivih sprememb. Uporabniku omogoči izbiro z orodjem **AskUserQuestion**.
 
-   Show changes that have delta specs (under `specs/` directory).
+   Pokaži spremembe z delta specifikacijami (v mapi `specs/`).
 
-   **IMPORTANT**: Do NOT guess or auto-select a change. Always let the user choose.
+   **POMEMBNO**: Spremembe NE ugibaj in je ne izberi samodejno. Izbiro vedno prepusti uporabniku.
 
-2. **Resolve change context**
+2. **Določi kontekst spremembe**
 
-   Run:
+   Zaženi:
    ```bash
    openspec status --change "<name>" --json
    ```
 
-3. **Find delta specs**
+3. **Poišči delta specifikacije**
 
-   Use `artifactPaths.specs.existingOutputPaths` from the status JSON as the list of delta spec files.
+   Kot seznam datotek delta specifikacij uporabi `artifactPaths.specs.existingOutputPaths` iz JSON stanja.
 
-   Each delta spec file contains sections like:
-   - `## ADDED Requirements` - New requirements to add
-   - `## MODIFIED Requirements` - Changes to existing requirements
-   - `## REMOVED Requirements` - Requirements to remove
-   - `## RENAMED Requirements` - Requirements to rename (FROM:/TO: format)
+   Vsaka datoteka delta specifikacije vsebuje razdelke, kot so:
+   - `## ADDED Requirements` – nove zahteve za dodajanje
+   - `## MODIFIED Requirements` – spremembe obstoječih zahtev
+   - `## REMOVED Requirements` – zahteve za odstranitev
+   - `## RENAMED Requirements` – zahteve za preimenovanje (oblika FROM:/TO:)
 
-   If no delta specs found, inform user and stop.
+   Če delta specifikacij ni, obvesti uporabnika in se ustavi.
 
-4. **For each delta spec, apply changes to main specs**
+4. **Za vsako delta specifikacijo uporabi spremembe v glavni specifikaciji**
 
-   For each repo-local capability delta spec path returned by the CLI:
+   Za vsako pot delta specifikacije zmožnosti v repozitoriju, ki jo vrne CLI:
 
-   a. **Read the delta spec** to understand the intended changes
+   a. **Preberi delta specifikacijo** in razumi načrtovane spremembe
 
-   b. **Read the main spec** at `openspec/specs/<capability>/spec.md` (may not exist yet)
+   b. **Preberi glavno specifikacijo** na `openspec/specs/<capability>/spec.md` (morda še ne obstaja)
 
-   c. **Apply changes intelligently**:
+   c. **Premišljeno uporabi spremembe**:
 
       **ADDED Requirements:**
-      - If requirement doesn't exist in main spec → add it
-      - If requirement already exists → update it to match (treat as implicit MODIFIED)
+      - Če zahteve v glavni specifikaciji ni → jo dodaj
+      - Če zahteva že obstaja → jo posodobi, da se ujema (obravnavaj kot implicitni MODIFIED)
 
       **MODIFIED Requirements:**
-      - Find the requirement in main spec
-      - Apply the changes - this can be:
-        - Adding new scenarios (don't need to copy existing ones)
-        - Modifying existing scenarios
-        - Changing the requirement description
-      - Preserve scenarios/content not mentioned in the delta
+      - Poišči zahtevo v glavni specifikaciji
+      - Uporabi spremembe, ki lahko vključujejo:
+        - Dodajanje novih scenarijev (obstoječih ni treba kopirati)
+        - Spreminjanje obstoječih scenarijev
+        - Spreminjanje opisa zahteve
+      - Ohrani scenarije in vsebino, ki jih delta ne omenja
 
       **REMOVED Requirements:**
-      - Remove the entire requirement block from main spec
+      - Iz glavne specifikacije odstrani celoten blok zahteve
 
       **RENAMED Requirements:**
-      - Find the FROM requirement, rename to TO
+      - Poišči zahtevo FROM in jo preimenuj v TO
 
-   d. **Create new main spec** if capability doesn't exist yet:
-      - Create `openspec/specs/<capability>/spec.md`
-      - Add Purpose section (can be brief, mark as TBD)
-      - Add Requirements section with the ADDED requirements
+   d. **Ustvari novo glavno specifikacijo**, če zmožnost še ne obstaja:
+      - Ustvari `openspec/specs/<capability>/spec.md`
+      - Dodaj razdelek Purpose (lahko je kratek, označen kot TBD)
+      - Dodaj razdelek Requirements z zahtevami ADDED
 
-5. **Show summary**
+5. **Pokaži povzetek**
 
-   After applying all changes, summarize:
-   - Which capabilities were updated
-   - What changes were made (requirements added/modified/removed/renamed)
+   Po uporabi vseh sprememb povzemi:
+   - Katere zmožnosti so bile posodobljene
+   - Katere spremembe so bile izvedene (dodane, spremenjene, odstranjene, preimenovane zahteve)
 
-**Delta Spec Format Reference**
+**Referenca oblike delta specifikacije**
 
 ```markdown
 ## ADDED Requirements
 
-### Requirement: New Feature
-The system SHALL do something new.
+### Requirement: Nova funkcija
+Sistem MORA (SHALL) narediti nekaj novega.
 
-#### Scenario: Basic case
-- **WHEN** user does X
-- **THEN** system does Y
+#### Scenario: Osnovni primer
+- **WHEN** uporabnik naredi X
+- **THEN** sistem naredi Y
 
 ## MODIFIED Requirements
 
-### Requirement: Existing Feature
-#### Scenario: New scenario to add
-- **WHEN** user does A
-- **THEN** system does B
+### Requirement: Obstoječa funkcija
+#### Scenario: Nov scenarij za dodajanje
+- **WHEN** uporabnik naredi A
+- **THEN** sistem naredi B
 
 ## REMOVED Requirements
 
-### Requirement: Deprecated Feature
+### Requirement: Opuščena funkcija
 
 ## RENAMED Requirements
 
-- FROM: `### Requirement: Old Name`
-- TO: `### Requirement: New Name`
+- FROM: `### Requirement: Staro ime`
+- TO: `### Requirement: Novo ime`
 ```
 
-**Key Principle: Intelligent Merging**
+**Ključno načelo: premišljeno združevanje**
 
-Unlike programmatic merging, you can apply **partial updates**:
-- To add a scenario, just include that scenario under MODIFIED - don't copy existing scenarios
-- The delta represents *intent*, not a wholesale replacement
-- Use your judgment to merge changes sensibly
+Za razliko od programskega združevanja lahko uporabiš **delne posodobitve**:
+- Za dodajanje scenarija pod MODIFIED vključi samo ta scenarij; obstoječih ne kopiraj
+- Delta predstavlja *namen*, ne popolne zamenjave
+- Po presoji smiselno združi spremembe
 
-**Output On Success**
+**Izhod ob uspehu**
 
 ```
-## Specs Synced: <change-name>
+## Specifikacije sinhronizirane: <change-name>
 
-Updated main specs:
+Posodobljene glavne specifikacije:
 
 **<capability-1>**:
-- Added requirement: "New Feature"
-- Modified requirement: "Existing Feature" (added 1 scenario)
+- Dodana zahteva: »Nova funkcija«
+- Spremenjena zahteva: »Obstoječa funkcija« (dodan 1 scenarij)
 
 **<capability-2>**:
-- Created new spec file
-- Added requirement: "Another Feature"
+- Ustvarjena nova datoteka specifikacije
+- Dodana zahteva: »Druga funkcija«
 
-Main specs are now updated. The change remains active - archive when implementation is complete.
+Glavne specifikacije so posodobljene. Sprememba ostane aktivna; arhiviraj jo po končani izvedbi.
 ```
 
-**Guardrails**
-- Read both delta and main specs before making changes
-- Preserve existing content not mentioned in delta
-- If something is unclear, ask for clarification
-- Show what you're changing as you go
-- The operation should be idempotent - running twice should give same result
+**Varovala**
+- Pred spreminjanjem preberi delta in glavno specifikacijo
+- Ohrani obstoječo vsebino, ki je delta ne omenja
+- Če kaj ni jasno, vprašaj za pojasnilo
+- Sproti pokaži, kaj spreminjaš
+- Postopek naj bo idempotenten: dvakratni zagon naj da enak rezultat
