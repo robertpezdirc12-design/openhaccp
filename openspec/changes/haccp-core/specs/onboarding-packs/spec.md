@@ -1,40 +1,40 @@
 ## ADDED Requirements
 
-### Requirement: Vorlagenpakete je Betriebsart
-Das System MUSS (SHALL) Vorlagenpakete für Restaurant/Café, Imbiss, Foodtruck/Marktstand, Bäckerei/Konditorei, Fleischerei (Einzelhandel), Gemeinschaftsverpflegung (Caterer, Kantine, Kita-Küche) und Hofladen als Daten im Repository mitliefern. Jede Vorlage MUSS Rechtsgrundlage und https-Quelle tragen; Grenzwerte MÜSSEN aus Gesetz, EU-Verordnung oder BfR-Veröffentlichung belegt sein. Texte MÜSSEN eigene Formulierungen sein; Inhalte aus DIN-Normen, Branchenleitlinien (etwa DEHOGA), IHK-Leitfäden, kommunalen Formularen oder Vorlagen anderer Anbieter DÜRFEN NICHT übernommen werden. Wo das Recht keine Zahl vorgibt (Rückstellproben, Thermometer-Toleranz, Takt der Schädlingskontrolle), MUSS die Vorlage den Wert einstellbar lassen und darf ihn nicht als Pflicht ausgeben.
+### Requirement: Paketi predlog po vrsti obrata
+Sistem MORA (SHALL) kot podatke v repozitoriju priložiti pakete predlog za restavracijo/kavarno, okrepčevalnico, tovornjak s hrano/tržno stojnico, pekarno/slaščičarno, mesnico (maloprodaja), skupinsko prehrano (catering, menza, kuhinja vrtca) in kmečko trgovino. Vsaka predloga MORA imeti pravno podlago in vir https; omejitve MORAJO biti utemeljene z zakonom, uredbo EU ali objavo BfR. Besedila MORAJO biti lastne formulacije; vsebin standardov DIN, panožnih smernic (npr. DEHOGA), vodnikov IHK, občinskih obrazcev ali predlog drugih ponudnikov se NE SME prevzeti. Kjer pravo ne določa številke (vzorci za hrambo, toleranca termometra, pogostost kontrole škodljivcev), MORA predloga omogočiti nastavitev vrednosti in je ne sme prikazati kot obvezne.
 
-#### Scenario: Jede Vorlage belegt
-- **WHEN** der Test alle Pakete lädt
-- **THEN** hat jede Vorlage und jeder Grenzwert eine Rechtsgrundlage und eine https-Quelle, und jede Definition besteht die Schemaprüfung
+#### Scenario: Vsaka predloga ima vir
+- **WHEN** test naloži vse pakete
+- **THEN** imata vsaka predloga in vsaka omejitev pravno podlago in vir https ter vsaka definicija prestane preverjanje sheme
 
-#### Scenario: Rückstellproben ohne DIN-Werte
-- **WHEN** eine Kantine die Vorlage „Rückstellproben“ öffnet
-- **THEN** sind Menge und Aufbewahrungsdauer Felder ohne vorgegebene Grenze, und die Quelle ist das BfR-Merkblatt
+#### Scenario: Vzorci za hrambo brez vrednosti DIN
+- **WHEN** menza odpre predlogo »Vzorci za hrambo«
+- **THEN** sta količina in čas hrambe polji brez vnaprej določene omejitve, vir pa je informativni list BfR
 
-### Requirement: Einrichtungsassistent
-Das System MUSS (SHALL) nach der Ersteinrichtung einen Assistenten unter `/einrichtung` anbieten, der die Betriebsart, die Geräte (mit Vorschlägen der Art, Name änderbar) und die Ruhetage abfragt, das Paket installiert, Mitarbeitende anlegen lässt und mit Heute endet. Der Assistent MUSS jederzeit verlassen und fortgesetzt werden können; solange er nicht abgeschlossen ist, MUSS Heute für Benutzer:innen mit Schreibrecht auf `plan` auf ihn hinweisen.
+### Requirement: Čarovnik za nastavitev
+Sistem MORA (SHALL) po začetni nastavitvi pod `/einrichtung` ponuditi čarovnika, ki vpraša po vrsti obrata, napravah (s predlogi vrste, ime je spremenljivo) in dnevih zaprtja, namesti paket, omogoči dodajanje zaposlenih in konča na strani Danes. Čarovnika MORA biti mogoče kadar koli zapustiti in nadaljevati; dokler ni zaključen, MORA Danes nanj opozarjati uporabnike s pravico pisanja `plan`.
 
-#### Scenario: Imbiss in fünf Minuten
-- **WHEN** eine Inhaberin „Imbiss“ wählt, zwei Kühlschränke, einen Tiefkühler und eine Fritteuse bestätigt und Montag als Ruhetag setzt
-- **THEN** zeigt Heute am Dienstag Kacheln für zwei Kühlschränke, den Tiefkühler und das Frittierfett, und das Audit-Protokoll enthält `pack.installed`
+#### Scenario: Okrepčevalnica v petih minutah
+- **WHEN** lastnica izbere »Okrepčevalnica«, potrdi dva hladilnika, zamrzovalnik in cvrtnik ter določi ponedeljek kot dan zaprtja
+- **THEN** Danes v torek pokaže ploščice za dva hladilnika, zamrzovalnik in maščobo za cvrtje, revizijski dnevnik pa vsebuje `pack.installed`
 
-### Requirement: Pakete erneut installieren
-Das System MUSS (SHALL) ein Paket erneut oder ein zweites Paket zusätzlich installieren lassen, ohne bestehende Vorlagen, Geräte, Profile oder Einträge zu ändern; nur fehlende Vorlagen kommen hinzu (Abgleich über den Vorlagenschlüssel), und das Ergebnis nennt, was hinzukam und was blieb.
+### Requirement: Ponovna namestitev paketov
+Sistem MORA (SHALL) omogočiti ponovno namestitev paketa ali dodatno namestitev drugega paketa brez sprememb obstoječih predlog, naprav, profilov ali vnosov; dodajo se samo manjkajoče predloge (primerjava po ključu predloge), rezultat pa navede, kaj je bilo dodano in kaj ohranjeno.
 
-#### Scenario: Café bekommt eine Fritteuse
-- **WHEN** ein Café, das das Paket Restaurant installiert hat, das Paket Imbiss zusätzlich installiert
-- **THEN** kommen nur die fehlenden Vorlagen hinzu, und eigene Änderungen an „Kühltemperatur“ bleiben
+#### Scenario: Kavarna dobi cvrtnik
+- **WHEN** kavarna z nameščenim paketom Restavracija dodatno namesti paket Okrepčevalnica
+- **THEN** se dodajo samo manjkajoče predloge, lastne spremembe »Temperature hlajenja« pa ostanejo
 
-### Requirement: Weiterführende Quellen
-Das System MUSS (SHALL) je Paket Links auf weiterführende frei zugängliche Quellen zeigen (etwa das EU-Register der nationalen Leitlinien für gute Hygienepraxis), ohne deren Inhalte wiederzugeben.
+### Requirement: Dodatni viri
+Sistem MORA (SHALL) za vsak paket pokazati povezave do dodatnih prosto dostopnih virov (npr. register EU nacionalnih smernic za dobro higiensko prakso), ne da bi povzemal njihovo vsebino.
 
-#### Scenario: Link auf das Leitlinien-Register
-- **WHEN** eine Bäckerei im Assistenten „Weiterlesen“ öffnet
-- **THEN** sieht sie einen Link auf das EU-Register, aber keinen Text aus einer Leitlinie
+#### Scenario: Povezava na register smernic
+- **WHEN** pekarna v čarovniku odpre »Preberi več«
+- **THEN** vidi povezavo na register EU, ne pa besedila iz smernic
 
-### Requirement: Demo-Organisation
-Das System MUSS (SHALL) für die öffentliche Demo eine Organisation „Demo-Imbiss“ über die öffentliche API anlegen: Paket Imbiss, Geräte, Team mit PINs, Lieferanten, Allergene für mehrere Gerichte, ein freigegebenes Konzept und Einträge der letzten 14 Tage mit einer offenen und einer geschlossenen Abweichung, einem nachgetragenen und einem korrigierten Eintrag.
+### Requirement: Predstavitvena organizacija
+Sistem MORA (SHALL) za javno predstavitev prek javnega API ustvariti organizacijo »Demo-Imbiss«: paket okrepčevalnice, naprave, ekipo s kodami PIN, dobavitelje, alergene za več jedi, potrjen koncept in vnose zadnjih 14 dni z enim odprtim in enim zaključenim odstopanjem ter enim naknadno vnesenim in enim popravljenim vnosom.
 
-#### Scenario: Demo zeigt alles
-- **WHEN** jemand die Demo öffnet
-- **THEN** zeigen Heute, Protokoll, Abweichungen, Team, Allergene und Export Daten, und die Kettenprüfung meldet `ok: true`
+#### Scenario: Predstavitev pokaže vse
+- **WHEN** nekdo odpre predstavitev
+- **THEN** Danes, Evidenca, Odstopanja, Ekipa, Alergeni in Izvoz kažejo podatke, preverjanje verige pa vrne `ok: true`

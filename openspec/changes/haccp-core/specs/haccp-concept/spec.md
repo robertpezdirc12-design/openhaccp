@@ -1,37 +1,37 @@
 ## ADDED Requirements
 
-### Requirement: Strukturiertes HACCP-Konzept
-Das System MUSS (SHALL) ein HACCP-Konzept je Organisation führen (VO (EG) 852/2004 Art. 5 Abs. 1 und 2) mit Betriebsbeschreibung und geordneten Schritten aus Prozessschritt, Gefahr, Gefahrenart (biologisch, chemisch, physikalisch, Allergen), Lenkungsmaßnahme, Einstufung PRP, oPRP oder CCP, Grenzwert, Überwachung, Korrekturmaßnahme, Verifizierung, verantwortlicher Person und optional der Prüfvorlage, die die Überwachung dokumentiert. Ein CCP-Schritt MUSS Grenzwert, Überwachung und Korrekturmaßnahme haben.
+### Requirement: Strukturiran koncept HACCP
+Sistem MORA (SHALL) za vsako organizacijo voditi koncept HACCP (Uredba (ES) št. 852/2004, člen 5, odst. 1 in 2) z opisom obrata in urejenimi koraki, ki vsebujejo procesni korak, nevarnost, vrsto nevarnosti (biološka, kemična, fizikalna, alergen), nadzorni ukrep, razvrstitev PRP, oPRP ali CCP, omejitev, spremljanje, korektivni ukrep, preverjanje, odgovorno osebo in neobvezno kontrolno predlogo za dokumentiranje spremljanja. Korak CCP MORA imeti omejitev, spremljanje in korektivni ukrep.
 
-#### Scenario: CCP ohne Grenzwert
-- **WHEN** jemand den Schritt „Garen“ als CCP ohne Grenzwert speichert
-- **THEN** lehnt das System ab und nennt den fehlenden Grenzwert
+#### Scenario: CCP brez omejitve
+- **WHEN** nekdo shrani korak »Toplotna obdelava« kot CCP brez omejitve
+- **THEN** sistem zahtevo zavrne in navede manjkajočo omejitev
 
-#### Scenario: Verknüpfte Vorlage
-- **WHEN** der CCP „Garen“ mit der Vorlage „Kerntemperatur beim Garen“ verknüpft ist
-- **THEN** verlinkt das Konzept auf diese Vorlage und ihre letzten Einträge
+#### Scenario: Povezana predloga
+- **WHEN** je CCP »Toplotna obdelava« povezan s predlogo »Temperatura v sredici pri toplotni obdelavi«
+- **THEN** koncept vsebuje povezavo na predlogo in njene zadnje vnose
 
-### Requirement: Entwurf und freigegebene Versionen
-Das System MUSS (SHALL) Änderungen in genau einem Entwurf sammeln, der aus der gültigen Version oder der Startvorlage der Betriebsart entsteht, und ihn mit „gültig ab“ freigeben lassen; eine freigegebene Version MUSS in der Datenbank unveränderlich sein, und alle früheren Versionen MÜSSEN abrufbar bleiben (Bremer Praxis: Unterlagen 2 Jahre vorhalten; die App löscht keine Version). Speichern und Freigabe MÜSSEN als `haccp_concept.draft_saved` und `haccp_concept.released` protokolliert werden.
+### Requirement: Osnutek in potrjene različice
+Sistem MORA (SHALL) spremembe zbirati v natanko enem osnutku, ki nastane iz veljavne različice ali začetne predloge vrste obrata, in omogočiti potrditev z datumom »velja od«; potrjena različica MORA biti v bazi nespremenljiva, vse prejšnje različice pa MORAJO ostati dostopne (praksa v Bremnu: hranjenje dokumentacije 2 leti; aplikacija ne briše različic). Shranitev in potrditev se MORATA zabeležiti kot `haccp_concept.draft_saved` in `haccp_concept.released`.
 
-#### Scenario: Neue Speisekarte
-- **WHEN** die Inhaber:in den Entwurf um den Schritt „Sous-vide-Garen“ ergänzt und ab 01.02. freigibt
-- **THEN** gilt ab 01.02. Version 3, Version 2 bleibt mit ihrem Zeitraum abrufbar
+#### Scenario: Nov jedilnik
+- **WHEN** lastnik osnutku doda korak »Kuhanje sous-vide« in ga potrdi od 1. 2.
+- **THEN** od 1. 2. velja različica 3, različica 2 ostane dostopna s svojim obdobjem
 
-#### Scenario: Freigegebene Version ändern
-- **WHEN** die Anwendungsrolle einen Schritt einer freigegebenen Version ändern will
-- **THEN** lehnt die Datenbank ab
+#### Scenario: Sprememba potrjene različice
+- **WHEN** aplikacijska vloga želi spremeniti korak potrjene različice
+- **THEN** podatkovna baza to zavrne
 
-### Requirement: Startvorlage je Betriebsart
-Das System MUSS (SHALL) für jede Betriebsart eine Startvorlage des Konzepts mitliefern, in eigenen Worten aus den Rechtsquellen geschrieben, die beim Einrichten als Entwurf angelegt wird, wenn noch kein Konzept besteht.
+### Requirement: Začetna predloga po vrsti obrata
+Sistem MORA (SHALL) za vsako vrsto obrata priložiti začetno predlogo koncepta, napisano z lastnimi besedami na podlagi pravnih virov, ki se ob nastavitvi ustvari kot osnutek, če koncept še ne obstaja.
 
-#### Scenario: Imbiss eingerichtet
-- **WHEN** ein Imbiss die Einrichtung abschließt
-- **THEN** gibt es einen Konzeptentwurf mit den typischen Schritten bis zur Ausgabe, darunter Frittieren und Heißhalten
+#### Scenario: Nastavitev okrepčevalnice
+- **WHEN** okrepčevalnica zaključi nastavitev
+- **THEN** obstaja osnutek koncepta s tipičnimi koraki do postrežbe, vključno s cvrtjem in ohranjanjem toplote
 
-### Requirement: Konzept als PDF
-Das System MUSS (SHALL) jede Version des Konzepts als PDF mit Betrieb, Versionsnummer, gültig ab, freigegeben von, Betriebsbeschreibung und der Schritttabelle erzeugen.
+### Requirement: Koncept kot PDF
+Sistem MORA (SHALL) vsako različico koncepta ustvariti kot PDF z obratom, številko različice, datumom veljavnosti, potrjevalcem, opisom obrata in tabelo korakov.
 
-#### Scenario: PDF der gültigen Version
-- **WHEN** die Inhaber:in das PDF der gültigen Version lädt
-- **THEN** zeigt es Version, gültig ab, Freigabe und alle Schritte mit Einstufung
+#### Scenario: PDF veljavne različice
+- **WHEN** lastnik prenese PDF veljavne različice
+- **THEN** ta pokaže različico, začetek veljavnosti, potrditev in vse korake z razvrstitvijo

@@ -1,37 +1,37 @@
 ## ADDED Requirements
 
-### Requirement: Stationszugang für geteilte Geräte
-Das System MUSS (SHALL) einen Zugang mit der eingebauten Rolle Station für geteilte Geräte (Wandtablet) anbieten, der nur Heute, die Erfassung und das Allergenblatt sieht. Bei jedem Eintrag, jeder Korrektur und jedem Überspringen über einen Stationszugang MUSS die ausführende Person ihren Namen antippen und ihre 4-stellige PIN eingeben; ohne gültige PIN DARF nichts gespeichert werden.
+### Requirement: Račun postaje za skupne naprave
+Sistem MORA (SHALL) za skupne naprave (stensko tablico) ponuditi račun z vgrajeno vlogo postaje, ki vidi samo Danes, vnos in seznam alergenov. Pri vsakem vnosu, popravku in preskoku prek računa postaje MORA izvajalec izbrati svoje ime in vnesti štirimestno kodo PIN; brez veljavne kode PIN se NE SME nič shraniti.
 
-#### Scenario: Erfassen am Wandtablet
-- **WHEN** am Tablet mit Stationszugang Ayşe ihren Namen antippt, ihre PIN eingibt und 3 °C speichert
-- **THEN** nennt der Eintrag Ayşe als ausführende Person und den Stationszugang als erfassenden Zugang
+#### Scenario: Vnos na stenski tablici
+- **WHEN** Ayşe na tablici z računom postaje izbere svoje ime, vnese PIN in shrani 3 °C
+- **THEN** vnos navede Ayşe kot izvajalko in račun postaje kot račun vnosa
 
-#### Scenario: Station ohne PIN
-- **WHEN** ein Stationszugang einen Eintrag ohne Person und PIN sendet
-- **THEN** lehnt das System mit `performer-required` ab
+#### Scenario: Postaja brez kode PIN
+- **WHEN** račun postaje pošlje vnos brez osebe in kode PIN
+- **THEN** sistem zahtevo zavrne s `performer-required`
 
-### Requirement: Persönliche Anmeldung
-Das System MUSS (SHALL) Einträge auch über eine persönliche Anmeldung annehmen; dann ist die ausführende Person die mit dem Zugang verknüpfte Person aus dem Team, ohne PIN. Ein persönlicher Zugang ohne verknüpfte Person DARF keine Einträge speichern und MUSS auf die Verknüpfung im Team hinweisen.
+### Requirement: Osebna prijava
+Sistem MORA (SHALL) vnose sprejemati tudi prek osebne prijave; takrat je izvajalec oseba iz ekipe, povezana z računom, brez kode PIN. Osebni račun brez povezane osebe NE SME shranjevati vnosov in MORA opozoriti na povezavo v ekipi.
 
-#### Scenario: Zugang ohne Person
-- **WHEN** eine Inhaberin, deren Zugang mit keiner Person im Team verknüpft ist, eine Messung speichert
-- **THEN** lehnt das System mit `no-staff-person` ab und verlinkt auf Team
+#### Scenario: Račun brez osebe
+- **WHEN** lastnica, katere račun ni povezan z osebo v ekipi, shrani meritev
+- **THEN** sistem zahtevo zavrne z `no-staff-person` in poda povezavo na Ekipo
 
-### Requirement: PIN-Regeln und Sperre
-Das System MUSS (SHALL) PINs aus genau 4 Ziffern annehmen, vier gleiche Ziffern und auf- oder absteigende Folgen ablehnen und PINs nur als Argon2-Hash wie Passwörter speichern. Nach 5 falschen Eingaben in Folge MUSS die PIN der Person 15 Minuten gesperrt sein (`staff.pin_locked`) oder bis Küchenleitung oder Inhaber:in sie entsperren (`staff.pin_reset`); eine richtige Eingabe setzt den Zähler zurück. Die Antwort auf eine falsche PIN DARF nicht verraten, ob die Person existiert.
+### Requirement: Pravila in zaklep kode PIN
+Sistem MORA (SHALL) sprejeti PIN z natanko štirimi števkami, zavrniti štiri enake števke in naraščajoča ali padajoča zaporedja ter kode PIN kot gesla shranjevati samo kot zgoščene vrednosti Argon2. Po petih zaporednih napačnih vnosih MORA biti PIN osebe zaklenjen 15 minut (`staff.pin_locked`) ali do odklepa s strani vodje kuhinje ali lastnika (`staff.pin_reset`); pravilen vnos ponastavi števec. Odgovor na napačni PIN NE SME razkriti, ali oseba obstaja.
 
-#### Scenario: Fünfmal falsch
-- **WHEN** für eine Person fünfmal hintereinander eine falsche PIN eingegeben wird
-- **THEN** lehnt das System auch die richtige PIN 15 Minuten lang ab und meldet die Sperre
+#### Scenario: Pet napačnih vnosov
+- **WHEN** je za osebo petkrat zapored vnesen napačni PIN
+- **THEN** sistem 15 minut zavrača tudi pravilni PIN in sporoči zaklep
 
-#### Scenario: Triviale PIN
-- **WHEN** jemand die PIN 1234 setzen will
-- **THEN** lehnt das System ab
+#### Scenario: Preprost PIN
+- **WHEN** nekdo želi nastaviti PIN 1234
+- **THEN** sistem to zavrne
 
-### Requirement: Personenauswahl
-Das System MUSS (SHALL) an der Station die aktiven Mitarbeitenden mit Anzeigename und Initialen zeigen, ohne weitere personenbezogene Daten, und Personen ohne PIN als „PIN fehlt“ kennzeichnen, sodass sie dort nicht erfassen können.
+### Requirement: Izbira osebe
+Sistem MORA (SHALL) na postaji pokazati aktivne zaposlene s prikaznim imenom in začetnicami, brez drugih osebnih podatkov, ter osebe brez kode PIN označiti z »PIN manjka«, tako da tam ne morejo vnašati.
 
-#### Scenario: Neue Mitarbeiterin ohne PIN
-- **WHEN** eine Mitarbeiterin noch keine PIN hat
-- **THEN** ist ihr Name an der Station ausgegraut mit „PIN fehlt – frag die Küchenleitung“
+#### Scenario: Nova zaposlena brez kode PIN
+- **WHEN** zaposlena še nima kode PIN
+- **THEN** je njeno ime na postaji sivo z oznako »PIN manjka – vprašaj vodjo kuhinje«

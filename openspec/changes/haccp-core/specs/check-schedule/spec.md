@@ -1,37 +1,37 @@
 ## ADDED Requirements
 
-### Requirement: Zeitpläne
-Das System MUSS (SHALL) je Vorlage einen dieser Zeitpläne führen: täglich, an bestimmten Wochentagen, wöchentlich an einem Wochentag, monatlich an einem Tag (auf den letzten Tag des Monats gekürzt), mehrmals täglich zu festen Uhrzeiten mit Toleranz (Vorgabe 120 Minuten) oder bei Bedarf. Häufigkeiten, für die das Recht keinen festen Takt vorgibt (etwa Schädlingskontrolle oder Thermometerprüfung), MÜSSEN einstellbar sein; die Pakete setzen nur Vorschläge. Eine Änderung des Zeitplans MUSS als `template.updated` protokolliert werden.
+### Requirement: Urniki
+Sistem MORA (SHALL) za vsako predlogo voditi enega od urnikov: dnevno, ob določenih dnevih v tednu, tedensko na dan v tednu, mesečno na dan v mesecu (skrajšano na zadnji dan meseca), večkrat dnevno ob fiksnih urah s toleranco (privzeto 120 minut) ali po potrebi. Pogostosti, za katere pravo ne določa fiksnega ritma (npr. kontrola škodljivcev ali preverjanje termometra), MORAJO biti nastavljive; paketi določajo le predloge. Sprememba urnika se MORA zabeležiti kot `template.updated`.
 
-#### Scenario: Zweimal täglich
-- **WHEN** die Vorlage „Kühltemperatur“ die Uhrzeiten 07:00 und 15:00 hat und zwei Kühlgeräte zugeordnet sind
-- **THEN** hat Heute vier Fälligkeiten
+#### Scenario: Dvakrat dnevno
+- **WHEN** ima predloga »Temperatura hlajenja« uri 07:00 in 15:00 ter dve dodeljeni hladilni napravi
+- **THEN** ima Danes štiri zapadlosti
 
-#### Scenario: Bei Bedarf
-- **WHEN** die Vorlage „Wareneingang“ den Zeitplan „bei Bedarf“ hat
-- **THEN** erzeugt sie keine Fälligkeiten und steht unter „Neu erfassen“
+#### Scenario: Po potrebi
+- **WHEN** ima predloga »Prejem blaga« urnik »po potrebi«
+- **THEN** ne ustvarja zapadlosti in je pod »Nov vnos«
 
-### Requirement: Fälligkeiten idempotent erzeugen
-Das System MUSS (SHALL) Fälligkeiten je Tag beim ersten Aufruf von Heute und durch den stündlichen Hintergrundlauf erzeugen, so dass mehrfaches oder gleichzeitiges Erzeugen keine doppelten Fälligkeiten ergibt. Wöchentliche Fälligkeiten MÜSSEN bis zum Ende der Kalenderwoche, monatliche bis zum Monatsende erledigt werden können. Eine heute neu angelegte Vorlage DARF für bereits abgelaufene Zeitfenster keine Fälligkeit erzeugen. Alle Zeiten gelten in der Zeitzone der Organisation.
+### Requirement: Idempotentno ustvarjanje zapadlosti
+Sistem MORA (SHALL) ustvarjati dnevne zapadlosti ob prvem odprtju strani Danes in z urnim opravilom v ozadju, tako da večkratno ali sočasno ustvarjanje ne povzroči dvojnikov. Tedenske zapadlosti MORAJO biti opravljive do konca koledarskega tedna, mesečne do konca meseca. Danes ustvarjena predloga NE SME ustvariti zapadlosti za že pretekla časovna okna. Vsi časi veljajo v časovnem pasu organizacije.
 
-#### Scenario: Zwei Geräte rufen gleichzeitig Heute auf
-- **WHEN** Tablet und Telefon um 06:00 gleichzeitig Heute laden
-- **THEN** gibt es jede Fälligkeit des Tages genau einmal
+#### Scenario: Dve napravi hkrati odpreta Danes
+- **WHEN** tablica in telefon hkrati ob 06:00 naložita Danes
+- **THEN** obstaja vsaka dnevna zapadlost natanko enkrat
 
-### Requirement: Ruhetage
-Das System MUSS (SHALL) wöchentliche Ruhetage (Wochentage) und einzelne Tage oder Zeiträume (Urlaub, Betriebsferien) mit Grund führen; an Ruhetagen DÜRFEN keine Fälligkeiten entstehen. Wird ein Ruhetag nachträglich angelegt, MÜSSEN offene Fälligkeiten ohne Eintrag an diesen Tagen entfallen. Eine wöchentliche oder monatliche Fälligkeit, die auf einen Ruhetag fällt, MUSS auf den nächsten offenen Tag innerhalb ihres Zeitraums rücken.
+### Requirement: Dnevi zaprtja
+Sistem MORA (SHALL) voditi tedenske dneve zaprtja (dneve v tednu) in posamezne dneve ali obdobja (dopust, kolektivni dopust) z razlogom; ob dnevih zaprtja zapadlosti NE SMEJO nastati. Če je dan zaprtja dodan naknadno, MORAJO odprte zapadlosti brez vnosa na te dni odpasti. Tedenska ali mesečna zapadlost na dan zaprtja se MORA premakniti na naslednji odprti dan v svojem obdobju.
 
-#### Scenario: Montag Ruhetag
-- **WHEN** Montag als Ruhetag eingetragen ist
-- **THEN** zeigt Heute am Montag keine Fälligkeiten, und das Kontroll-PDF zeigt den Tag als Ruhetag statt als Lücke
+#### Scenario: Ponedeljek je dan zaprtja
+- **WHEN** je ponedeljek vnesen kot dan zaprtja
+- **THEN** Danes v ponedeljek ne kaže zapadlosti, PDF za pregled pa dan pokaže kot dan zaprtja namesto vrzeli
 
-### Requirement: Versäumt und übersprungen
-Das System MUSS (SHALL) offene Fälligkeiten nach Ende ihres Zeitfensters als versäumt markieren. Versäumte Fälligkeiten der letzten 7 Tage MÜSSEN auf Heute zum Nachtragen stehen. Eine Fälligkeit MUSS mit Begründung übersprungen werden können (zum Beispiel „Gerät abgetaut und leer“), was als `due.skipped` protokolliert und im PDF gezeigt wird.
+### Requirement: Zamujeno in preskočeno
+Sistem MORA (SHALL) odprte zapadlosti po koncu njihovega časovnega okna označiti kot zamujene. Zamujene zapadlosti zadnjih 7 dni MORAJO biti na strani Danes na voljo za poznejši vnos. Zapadlost MORA biti mogoče preskočiti z razlogom (na primer »Naprava odtaljena in prazna«), kar se zabeleži kot `due.skipped` in pokaže v PDF.
 
-#### Scenario: Versäumt
-- **WHEN** die Messung um 07:00 mit 120 Minuten Toleranz bis 09:00 nicht erfasst ist
-- **THEN** ist die Fälligkeit versäumt und erscheint im PDF als Lücke
+#### Scenario: Zamujeno
+- **WHEN** meritev ob 07:00 s 120 minutami tolerance do 09:00 ni vnesena
+- **THEN** je zapadlost zamujena in se v PDF pojavi kot vrzel
 
-#### Scenario: Überspringen mit Grund
-- **WHEN** eine Mitarbeiter:in die Fälligkeit „Tiefkühltruhe 2“ mit Grund „abgetaut, leer“ überspringt
-- **THEN** zählt sie nicht als Lücke, und PDF und Protokoll nennen Grund, Person und Zeit
+#### Scenario: Preskok z razlogom
+- **WHEN** zaposleni preskoči zapadlost »Zamrzovalna skrinja 2« z razlogom »odtaljena, prazna«
+- **THEN** ne šteje kot vrzel, PDF in evidenca pa navajata razlog, osebo in čas

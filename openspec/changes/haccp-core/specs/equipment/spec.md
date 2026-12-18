@@ -1,33 +1,33 @@
 ## ADDED Requirements
 
-### Requirement: Geräte und Messstellen
-Das System MUSS (SHALL) Geräte und Messstellen mit Name, Art (zum Beispiel Kühlschrank, Kühlraum, Tiefkühler, Tiefkühltruhe, Vitrine, Warmhaltegerät, Fritteuse, Schnellkühler, Thermometer, Wassertank, Fahrzeug), Standort, Kennung und Grenzwertprofil führen. Benutzer:innen mit Schreibrecht auf `plan` MÜSSEN Geräte anlegen, ändern, Vorlagen zuordnen und archivieren können; archivierte Geräte erzeugen keine Fälligkeiten mehr und bleiben in alten Einträgen sichtbar. Namen MÜSSEN unter den nicht archivierten Geräten eindeutig sein.
+### Requirement: Naprave in merilna mesta
+Sistem MORA (SHALL) voditi naprave in merilna mesta z imenom, vrsto (na primer hladilnik, hladilnica, zamrzovalnik, zamrzovalna skrinja, vitrina, naprava za ohranjanje toplote, cvrtnik, hitri ohlajevalnik, termometer, rezervoar za vodo, vozilo), lokacijo, identifikatorjem in profilom omejitev. Uporabniki s pravico pisanja `plan` MORAJO naprave lahko ustvarjati, spreminjati, jim dodeljevati predloge in jih arhivirati; arhivirane naprave ne ustvarjajo več zapadlosti in ostanejo vidne v starih vnosih. Imena MORAJO biti med nearhiviranimi napravami enolična.
 
-#### Scenario: Gerät anlegen und zuordnen
-- **WHEN** die Küchenleitung „Kühlschrank Küche 2“ mit Profil „Kühlware allgemein“ anlegt und der Vorlage „Kühltemperatur“ zuordnet
-- **THEN** erscheint ab heute eine Fälligkeit für dieses Gerät auf Heute, und das Audit-Protokoll enthält `equipment.created`
+#### Scenario: Ustvarjanje in dodelitev naprave
+- **WHEN** vodja kuhinje ustvari »Hladilnik kuhinja 2« s profilom »Splošno hlajena živila« in ga dodeli predlogi »Temperatura hlajenja«
+- **THEN** se od danes za napravo prikaže zapadlost na strani Danes, revizijski dnevnik pa vsebuje `equipment.created`
 
-### Requirement: Grenzwertprofile mit Rechtsgrundlage
-Das System MUSS (SHALL) je Organisation Grenzwertprofile mit Mindest- und/oder Höchstwert, Rechtsgrundlage und https-Quelle führen und mit diesen Vorgaben ausliefern: Kühlware allgemein höchstens +7 °C (BfR „Sicher verpflegt“; VO (EG) 852/2004 Anhang II Kap. IX Nr. 5), Fleisch +7 °C, Geflügelfleisch +4 °C, Fleischzubereitungen +4 °C, Innereien +3 °C, Hackfleisch +2 °C (jeweils Tier-LMHV Anlage 5), Tiefkühlware −18 °C (TLMV § 2; VO (EG) 37/2005), Tiefkühltruhe im Verkauf −15 °C (TLMV § 2 Abs. 4, kurzzeitige Erhöhung um bis zu 3 °C), Heißhalten mindestens 65 °C, Kerntemperatur mindestens 72 °C (BfR „Sicher verpflegt“), Cook & Chill höchstens +4 °C (BfR). Rechtsgrundlage und Quelle MÜSSEN in der Oberfläche und im PDF neben dem Wert stehen.
+### Requirement: Profili omejitev s pravno podlago
+Sistem MORA (SHALL) za vsako organizacijo voditi profile omejitev z najmanjšo in/ali največjo vrednostjo, pravno podlago in virom https ter jih ponuditi z naslednjimi prednastavitvami: splošno hlajena živila največ +7 °C (BfR »Sicher verpflegt«; Uredba (ES) št. 852/2004, Priloga II, poglavje IX, točka 5), meso +7 °C, perutninsko meso +4 °C, mesni pripravki +4 °C, drobovina +3 °C, mleto meso +2 °C (vsakokrat Tier-LMHV, Priloga 5), zamrznjena živila −18 °C (TLMV § 2; Uredba (ES) št. 37/2005), prodajna zamrzovalna skrinja −15 °C (TLMV § 2 odst. 4, kratkotrajno zvišanje za največ 3 °C), ohranjanje toplote najmanj 65 °C, temperatura v sredici najmanj 72 °C (BfR »Sicher verpflegt«), Cook & Chill največ +4 °C (BfR). Pravna podlaga in vir MORATA stati ob vrednosti v vmesniku in PDF.
 
-#### Scenario: Quelle sichtbar
-- **WHEN** jemand an einem Gerät mit Profil „Hackfleisch“ misst
-- **THEN** zeigt die Erfassung „höchstens 2 °C · Tier-LMHV Anlage 5“ mit einem Link auf die Quelle
+#### Scenario: Viden vir
+- **WHEN** nekdo meri na napravi s profilom »Mleto meso«
+- **THEN** vnos pokaže »največ 2 °C · Tier-LMHV Priloga 5« s povezavo na vir
 
-### Requirement: Profiländerung als neue Version
-Das System MUSS (SHALL) eine Änderung an einem Grenzwertprofil als neue Profilversion mit Begründung speichern, die alte Version unverändert lassen und `limit_profile.changed` mit altem und neuem Wert protokollieren. Profile aus einer Rechtsvorschrift (Tier-LMHV Anlage 5, TLMV § 2) DÜRFEN nur strenger werden. Das Profil Heißhalten MUSS zwischen 65 °C und 60 °C einstellbar sein (BfR-Stellungnahme zum Heißhalten: mindestens 60 °C), nicht darunter.
+### Requirement: Sprememba profila kot nova različica
+Sistem MORA (SHALL) spremembo profila omejitev shraniti kot novo različico z obrazložitvijo, staro pustiti nespremenjeno in zabeležiti `limit_profile.changed` s staro in novo vrednostjo. Profili iz pravnih predpisov (Tier-LMHV Anlage 5, TLMV § 2) SMEJO postati samo strožji. Profil ohranjanja toplote MORA biti nastavljiv med 65 °C in 60 °C (stališče BfR o ohranjanju toplote: najmanj 60 °C), ne nižje.
 
-#### Scenario: Heißhalten auf 60 °C
-- **WHEN** die Inhaber:in Heißhalten mit Begründung auf 60 °C stellt
-- **THEN** gilt für neue Einträge 60 °C, ältere Einträge zeigen weiter 65 °C, und das Audit-Protokoll enthält die Änderung
+#### Scenario: Ohranjanje toplote pri 60 °C
+- **WHEN** lastnik z obrazložitvijo nastavi ohranjanje toplote na 60 °C
+- **THEN** za nove vnose velja 60 °C, starejši še kažejo 65 °C, revizijski dnevnik pa vsebuje spremembo
 
-#### Scenario: Gesetzliches Profil lockern
-- **WHEN** jemand das Profil Hackfleisch auf +4 °C stellt
-- **THEN** lehnt das System ab und nennt Tier-LMHV Anlage 5
+#### Scenario: Omilitev zakonskega profila
+- **WHEN** nekdo profil mletega mesa nastavi na +4 °C
+- **THEN** sistem to zavrne in navede Tier-LMHV Anlage 5
 
-### Requirement: Grenzwert je Gerät überschreibt die Vorlage
-Das System MUSS (SHALL) für ein Temperaturfeld, das den Grenzwert vom Gerät nimmt, das Profil des Geräts verwenden und sonst das Profil oder den Wert der Vorlage. Jeder Eintrag MUSS den angewandten Grenzwert mit Profilversion, Rechtsgrundlage und Quelle speichern, damit eine spätere Änderung alte Einträge nicht umbewertet.
+### Requirement: Omejitev naprave preglasi predlogo
+Sistem MORA (SHALL) za temperaturno polje, ki omejitev prevzame od naprave, uporabiti profil naprave, sicer pa profil ali vrednost predloge. Vsak vnos MORA shraniti uporabljeno omejitev z različico profila, pravno podlago in virom, da poznejša sprememba ne spremeni ocene starih vnosov.
 
-#### Scenario: Gleiche Vorlage, verschiedene Grenzen
-- **WHEN** an „Fleischkühlung“ (Profil Hackfleisch) und an „Getränkekühlung“ (Profil Kühlware allgemein) mit derselben Vorlage je 5 °C erfasst werden
-- **THEN** ist der erste Eintrag eine Abweichung und der zweite nicht
+#### Scenario: Ista predloga, različni omejitvi
+- **WHEN** se na »Hlajenju mesa« (profil mletega mesa) in »Hlajenju pijač« (splošni profil hlajenja) z isto predlogo vnese po 5 °C
+- **THEN** prvi vnos pomeni odstopanje, drugi pa ne
