@@ -1,4 +1,5 @@
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
+import { orgToday } from '../../src/server/tenant.ts';
 import { recordEntry } from '../../src/server/haccp/entries.ts';
 import { ensureDue } from '../../src/server/haccp/due.ts';
 import { putBlob } from '../../src/server/files/store.ts';
@@ -81,7 +82,7 @@ describe('Protokoll list', () => {
     expect(detail.body.templateVersion.texts.fields.door_seal_ok.label).toBe('Vrata dobro tesnijo');
     const filters = await k.as('owner').get('/record/filters');
     expect(filters.body.templates.find((t: { id: string }) => t.id === k.templates.chill).name).toBe('Temperatura hladilnika');
-    const today = new Date().toISOString().slice(0, 10);
+    const today = await orgToday(ctx.db, k.org);
     await ensureDue(ctx.db, k.org, today);
     const coverage = await k.as('owner').get(`/record/coverage?from=${today}&to=${today}`);
     expect(coverage.status).toBe(200);
@@ -97,7 +98,7 @@ describe('Protokoll list', () => {
 
 describe('entry detail', () => {
   it('shows the whole correction chain, the deviation, the due and the template version from any link of the chain', async () => {
-    const day = new Date().toISOString().slice(0, 10);
+    const day = await orgToday(ctx.db, k.org);
     await ensureDue(ctx.db, k.org, day);
     const due = await ctx.db.selectFrom('check_due').select('id').where('organization_id', '=', k.org).where('equipment_id', '=', k.equipment.fridge).executeTakeFirstOrThrow();
     const owner = await actorOf(ctx.db, k.users.owner);
@@ -124,7 +125,7 @@ describe('entry detail', () => {
 
 describe('coverage', () => {
   it('counts due, done, late, missed and skipped per day and template, and marks closed days', async () => {
-    const today = new Date().toISOString().slice(0, 10);
+    const today = await orgToday(ctx.db, k.org);
     await ensureDue(ctx.db, k.org, today);
     const dues = await ctx.db.selectFrom('check_due').select(['id', 'equipment_id']).where('organization_id', '=', k.org).where('template_id', '=', k.templates.chill).execute();
     expect(dues).toHaveLength(2);
