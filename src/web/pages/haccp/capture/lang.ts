@@ -21,15 +21,24 @@ export function baseLang(me: Me, uiLang: UiLang = 'de'): Lang {
 /** Languages the language button offers: the station's list, else all seven. */
 export const languagesFor = (me: Me): readonly Lang[] => (me.station && me.stationProfile ? me.stationProfile.languages : LANGS);
 
-/** A server problem in the capture language: `problem.<code>` from the catalog, else the German title of the server. */
+/** Capture catalog key for a problem, including client-side offline errors. */
+const problemKey = (code: string): Key | undefined => {
+  const key = code === 'offline-full' ? 'offline.full' : `problem.${code}`;
+  return key in de ? key as Key : undefined;
+};
+
+/** A problem in the capture language when catalogued; otherwise retain the server's title. */
 export function problemText(err: unknown, t: T, lang: Lang): { code: string; text: string; detail?: string } {
   if (!(err instanceof ApiError)) return { code: 'network', text: t('problem.network') };
   const code = err.problem.type.split('/').pop() ?? '';
-  const key = `problem.${code}`;
-  const text = key in de ? t(key as Key) : err.problem.title;
-  // Server details are German; in another language the catalog text says enough.
+  const key = problemKey(code);
+  const text = key ? t(key) : err.problem.title;
+  // A catalogued capture message may be in a different language from the server detail.
   return { code, text, detail: lang === 'de' && err.problem.detail !== text ? err.problem.detail : undefined };
 }
 
 /** The catalog text of a problem code, or the code itself when the catalog has none (queued items). */
-export const problemCodeText = (code: string, t: T) => (`problem.${code}` in de ? t(`problem.${code}` as Key) : code);
+export const problemCodeText = (code: string, t: T) => {
+  const key = problemKey(code);
+  return key ? t(key) : code;
+};
