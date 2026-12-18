@@ -13,6 +13,7 @@ export default defineConfig({
   // Specs share one database and build on the first spec's admin, so they run in order. Never more than 2 (laptop).
   workers: 1, // cap is 2 on this laptop
   retries: process.env.CI ? 1 : 0,
+  reporter: process.env.CI ? [['list'], ['github']] : [['list']],
   use: { baseURL: `http://localhost:${port}`, trace: 'retain-on-failure', locale: 'de-DE', timezoneId: 'Europe/Berlin' },
   projects: [
     { name: 'desktop', use: { ...devices['Desktop Chrome'], channel: process.env.CI ? undefined : 'chrome' } },
