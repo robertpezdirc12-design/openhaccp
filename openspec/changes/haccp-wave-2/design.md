@@ -589,35 +589,30 @@ Content-Type: application/json                      (≤ 256 KB)
   (and the site has no closed day), with a notification; it closes with the next reading.
 - Alarm-after default 30 minutes absorbs defrost cycles and door openings; the owner can set 5 to 240.
 
-## 5. Offline design (W2, used by W1)
+## 5. Zasnova dela brez povezave (W2, uporablja W1)
 
-### Service worker (`src/web/public/sw.js`, served at `/sw.js`, scope `/`)
+### Storitveni delavec (`src/web/public/sw.js`, na `/sw.js`, obseg `/`)
 
-- Registered from `src/web/main.tsx` (W0) only in production builds and only on HTTPS or localhost.
-- Cache `ohaccp-shell-v1`: on install `/` (the app shell `index.html`); on fetch:
-  - navigation requests: network first with a 4-second timeout, fallback to the cached shell;
-  - same-origin GET `/assets/*` (hashed by Vite) and font files: cache first, stored on first use; at most 300 entries,
-    oldest removed first;
-  - everything under `/api/` and `/pruefung/`: never cached, passed through;
-  - other requests: passed through.
-- New version: `skipWaiting` only after the page posts `ready-to-update`, which it does when the queue is empty; the
-  page shows "Neue Version – neu laden" otherwise after the next successful sync.
-- Manifest from `GET /manifest.webmanifest` (name, short name, theme colour, `start_url: '/'`, `display: standalone`,
-  icons from the brand files); `src/web/index.html` links it (W0).
+- Registriran iz `src/web/main.tsx` (W0) samo v produkcijskih gradnjah in samo prek HTTPS ali localhost.
+- Predpomnilnik `ohaccp-shell-v1`: ob namestitvi `/` (lupina aplikacije `index.html`); ob zahtevi:
+  - navigacijske zahteve: najprej omrežje s časovno omejitvijo 4 sekunde, sicer predpomnjena lupina;
+  - GET `/assets/*` istega izvora (zgoščena imena Vite) in pisave: najprej predpomnilnik, shranjevanje ob prvi uporabi; največ 300 vnosov, najstarejši se odstranijo najprej;
+  - vse pod `/api/` in `/pruefung/`: nikoli v predpomnilnik, zahteve se posredujejo naprej;
+  - druge zahteve: posredujejo se naprej.
+- Nova različica: `skipWaiting` šele, ko stran pošlje `ready-to-update`, kar stori pri prazni čakalni vrsti; sicer po naslednji uspešni sinhronizaciji pokaže »Neue Version – neu laden«.
+- Manifest iz `GET /manifest.webmanifest` (ime, kratko ime, barva teme, `start_url: '/'`, `display: standalone`, ikone iz datotek znamke); `src/web/index.html` ga poveže (W0).
 
-### Device storage (`src/web/offline/`, IndexedDB database `openhaccp`, version 1)
+### Shramba naprave (`src/web/offline/`, baza IndexedDB `openhaccp`, različica 1)
 
-| Store | Key | Content |
+| Shramba | Ključ | Vsebina |
 |---|---|---|
-| `bundle` | `<orgId>:<siteId>` | the last `offlineBundle` with `fetchedAt` |
+| `bundle` | `<orgId>:<siteId>` | zadnji `offlineBundle` s `fetchedAt` |
 | `queue` | `clientId` | `{ clientId, orgId, userId, kind, queuedAt, performedAt, entry?, skip?, performer?: { personId, pinCipher, iv }, photos: [{ fieldKey, blobId, fileId? }], state: 'pending' \| 'sending' \| 'conflict', attempts, lastError?: { code, detail }, summary: { templateName, equipmentName, performerName } }` |
-| `blobs` | `blobId` | photo `Blob` (JPEG, resized to ≤ 1600 px by the capture sheet before storing) |
-| `meta` | key | `deviceId` (random, created once), `deviceKey` (non-extractable AES-GCM 256 `CryptoKey`), `lastSyncAt`, `clockSkewMs` |
+| `blobs` | `blobId` | fotografija `Blob` (JPEG, plošča vnosa jo pred shranitvijo zmanjša na največ 1600 px) |
+| `meta` | ključ | `deviceId` (naključen, enkrat ustvarjen), `deviceKey` (neizvozljiv `CryptoKey` AES-GCM 256), `lastSyncAt`, `clockSkewMs` |
 
-- Limits: at most 500 queued items and 150 MB of photos; capture refuses beyond that with "Speicher voll – bitte online
-  gehen". The oldest pending item older than 24 hours shows a warning banner; older than 25 days a red banner (the
-  server refuses after 30 days).
-- `src/web/offline/index.ts` (interface by W0, implementation by W2):
+- Omejitve: največ 500 elementov v čakalni vrsti in 150 MB fotografij; vnos prek omejitve zavrne z »Speicher voll – bitte online gehen«. Najstarejši čakajoči element, starejši od 24 ur, pokaže opozorilno pasico; starejši od 25 dni rdečo (strežnik po 30 dneh zavrne).
+- `src/web/offline/index.ts` (vmesnik W0, izvedba W2):
 
 ```ts
 export interface SubmitResult { state: 'sent'; entry: Entry } | { state: 'queued'; clientId: string }
@@ -630,103 +625,68 @@ export function useSyncState(): { online: boolean; pending: number; conflicts: n
 export function useConflicts(): { items: QueueItemView[]; resend(clientId: string, performer?: { personId: string; pin: string }): Promise<void>; discard(clientId: string, reason: string, approver?: { personId: string; pin: string }): Promise<void> };
 ```
 
-`submitEntry` tries the network first (online path of haccp-core, `Idempotency-Key = clientId`); on a network error or
-timeout (8 s) it queues. A server answer (2xx or 4xx) is never queued: 4xx is shown at once as in haccp-core.
+`submitEntry` najprej poskusi omrežje (spletna pot haccp-core, `Idempotency-Key = clientId`); ob omrežni napaki ali prekoračitvi časa (8 s) vnos postavi v čakalno vrsto. Odgovor strežnika (2xx ali 4xx) nikoli ne gre v čakalno vrsto: 4xx se takoj prikaže kot v haccp-core.
 
-### Sync loop
+### Zanka sinhronizacije
 
-Runs on `online`, on app start, every 60 seconds while items are pending, and before sign-out. Upload photos first
-(`POST /checks/files` with `Idempotency-Key = blobId`), put the file ids into the values, then send up to 50 items per
-request ordered by `performedAt`. Results: `recorded`/`duplicate`/`obsolete` → remove item, blobs and PIN cipher;
-`conflict` → `state = 'conflict'` with code, shown in the conflict list; HTTP 401 → stop and ask for sign-in (items
-wait for the same user); 5xx or network → back off 1, 2, 5, 10 minutes. The server's `clockSkewMs` is stored; above
-2 minutes Heute shows "Uhr des Geräts prüfen".
+Zažene se ob `online`, zagonu aplikacije, vsakih 60 sekund, dokler elementi čakajo, in pred odjavo. Najprej naloži fotografije (`POST /checks/files` z `Idempotency-Key = blobId`), doda ID-je datotek v vrednosti, nato pošlje do 50 elementov na zahtevo po vrstnem redu `performedAt`. Rezultati: `recorded`/`duplicate`/`obsolete` → odstrani element, podatke fotografij in šifrirani PIN; `conflict` → `state = 'conflict'` s kodo, prikazano na seznamu sporov; HTTP 401 → ustavi in zahteva prijavo (elementi čakajo istega uporabnika); 5xx ali omrežje → zamik 1, 2, 5, 10 minut. Strežnikov `clockSkewMs` se shrani; nad 2 minutama Danes pokaže »Uhr des Geräts prüfen«.
 
-### Conflict rules (summary)
+### Pravila sporov (povzetek)
 
-| Situation | Result |
+| Položaj | Rezultat |
 |---|---|
-| Same item sent twice | `duplicate`, nothing new |
-| Due done on another device meanwhile | recorded without due, mark `dueConflict: done`; both measurements are records |
-| Due skipped meanwhile | recorded without due, mark `dueConflict: skipped` |
-| Skip queued, due done meanwhile | `obsolete`, item removed |
-| Entry without due for a scheduled template | matched to the open or missed due whose window contains `performedAt` |
-| Template version changed meanwhile | evaluated against the version current at `performedAt`; limits resolved now are not used for older captures |
-| Wrong or locked PIN | `conflict`; the person picks the name again and enters the PIN, item resent |
-| Person archived meanwhile | `conflict` `performer-inactive`; a manager discards with reason (audit) |
-| Older than 30 days | `conflict` `performed-too-old`; only discard with reason |
-| Device clock off by more than 2 minutes | recorded, mark "Gerätezeit weicht ab", skew stored in the hash |
+| Isti element poslan dvakrat | `duplicate`, nič novega |
+| Zapadlost medtem opravljena na drugi napravi | shranjeno brez zapadlosti, oznaka `dueConflict: done`; obe meritvi sta evidentirani |
+| Zapadlost medtem preskočena | shranjeno brez zapadlosti, oznaka `dueConflict: skipped` |
+| Preskok v vrsti, zapadlost medtem opravljena | `obsolete`, element odstranjen |
+| Vnos brez zapadlosti za načrtovano predlogo | dodeljen odprti ali zamujeni zapadlosti, katere okno vsebuje `performedAt` |
+| Različica predloge se je medtem spremenila | ocenjena po različici, veljavni ob `performedAt`; trenutno razrešene omejitve ne veljajo za starejše vnose |
+| Napačni ali zaklenjeni PIN | `conflict`; oseba znova izbere ime, vnese PIN in element se znova pošlje |
+| Oseba medtem arhivirana | `conflict` `performer-inactive`; vodja zavrže z razlogom (revizija) |
+| Starejše od 30 dni | `conflict` `performed-too-old`; samo zavrženje z razlogom |
+| Ura naprave odstopa več kot 2 minuti | shranjeno, oznaka »Gerätezeit weicht ab«, odstopanje shranjeno v zgoščeni vrednosti |
 
-### PIN offline
+### PIN brez povezave
 
-The device never stores or checks PIN hashes. At a station the person taps the name and enters the PIN as online; the
-PIN is encrypted with the non-extractable device key (AES-GCM, random IV) and stored only in that queue item, removed
-after a final result. The capture sheet says "PIN wird beim Senden geprüft" while offline. The server verifies with the
-normal lockout at sync (rule 3). Locked persons in the bundle are shown as locked offline as well. Personal accounts
-need no PIN; their items carry `userId` and only that user's session can send them.
+Naprava nikoli ne shranjuje ali preverja zgoščenih vrednosti kod PIN. Na postaji oseba izbere ime in vnese PIN kot pri spletni uporabi; PIN se šifrira z neizvozljivim ključem naprave (AES-GCM, naključni IV) in shrani samo v tem elementu čakalne vrste ter odstrani po dokončnem rezultatu. Plošča vnosa brez povezave pravi »PIN wird beim Senden geprüft«. Strežnik ob sinhronizaciji preveri običajni zaklep (pravilo 3). Zaklenjene osebe v paketu so tudi brez povezave prikazane kot zaklenjene. Osebni računi ne potrebujejo PIN; njihovi elementi vsebujejo `userId` in pošlje jih lahko samo seja tega uporabnika.
 
-### Sign-out
+### Odjava
 
-Sign-out with pending items asks to sync first; if that fails, sign-out keeps the queue (encrypted PINs, values) but
-deletes the bundle (staff names). The items are sent after the next sign-in of the same account.
+Odjava s čakajočimi elementi najprej predlaga sinhronizacijo; če ne uspe, odjava ohrani čakalno vrsto (šifrirane kode PIN, vrednosti), izbriše pa paket (imena osebja). Elementi se pošljejo po naslednji prijavi istega računa.
 
-## 6. Translation approach (W0 runtime, W1 wiring, W2 catalogs)
+## 6. Pristop k prevajanju (izvajalno okolje W0, povezave W1, katalogi W2)
 
-- Runtime `src/web/i18n/index.ts` (W0): `I18nProvider lang`, `useT()` returning `t(key, vars)`, fallback `lang → de`,
-  `<CaptureScope lang>` wrapper that sets `lang` and `dir` (`rtl` for `ar`) on its element only, `formatValue(lang, n,
-  decimals)` with `Intl.NumberFormat(lang + '-u-nu-latn')` (Latin digits everywhere, exact temperatures), and a
-  parser that accepts comma and dot.
-- Catalogs: `src/web/i18n/de.ts` is the source (`export const de = { 'capture.save': 'Speichern', … } as const`,
-  `type Key = keyof typeof de`); `en.ts`, `tr.ts`, `pl.ts`, `ro.ts`, `uk.ts`, `ar.ts` export `Partial<Record<Key,
-  string>>`. Key groups: `today.*`, `capture.*`, `field.*`, `round.*`, `area.*`, `station.*`, `pin.*`, `offline.*`,
-  `sync.*`, `conflict.*`, `incident.*`, `language.*`, `problem.<code>` (every problem code the capture can receive).
-  W0 writes `de.ts` with every string of the haccp-core capture UI and the wave-2 keys of this list; W1 may add keys;
-  W7 closes gaps so that the completeness test passes.
-- Choice of language:
-  - Personal account: the linked person's `preferred_language`, else `de`. A language button on Heute switches the
-    device language (`localStorage ohaccp.lang`) and offers "Als meine Sprache speichern" (`PATCH
-    /checks/me/language`).
-  - Station: `station_profile.default_language`; the language button offers `station_profile.languages`. After a
-    person is picked in the performer picker, the capture sheet uses that person's `preferredLanguage` until the entry
-    is saved or 60 seconds pass without input, then the station language returns.
-  - Owner screens are not affected.
-- Template texts: `GET /checks/templates/:id?lang=` and the offline bundle return `texts` from `localizeTexts`.
-- Right-to-left: only inside `CaptureScope`; capture CSS uses logical properties (`margin-inline-start`, `inset-inline`,
-  `text-align: start`); directional icons get `.dir-icon` (mirrored under `[dir=rtl]`); numbers, temperatures, times
-  and limits are wrapped in `<bdi dir="ltr">`.
-- Server problems keep German titles; the capture maps `type` slugs to `problem.<code>`, unknown codes show the German
-  title.
-- Quality: catalogs and pack texts are written fresh for kitchen staff (short sentences, Du-form equivalents, no
-  idioms); open question 2 asks for native-speaker review before release.
+- Izvajalno okolje `src/web/i18n/index.ts` (W0): `I18nProvider lang`, `useT()` vrne `t(key, vars)`, nadomestni jezik `lang → de`, ovoj `<CaptureScope lang>`, ki `lang` in `dir` (`rtl` za `ar`) nastavi samo na svojem elementu, `formatValue(lang, n, decimals)` z `Intl.NumberFormat(lang + '-u-nu-latn')` (povsod latinske števke, natančne temperature) in razčlenjevalnik, ki sprejema vejico in piko.
+- Katalogi: `src/web/i18n/de.ts` je izvor (`export const de = { 'capture.save': 'Speichern', … } as const`, `type Key = keyof typeof de`); `en.ts`, `tr.ts`, `pl.ts`, `ro.ts`, `uk.ts`, `ar.ts` izvozijo `Partial<Record<Key, string>>`. Skupine ključev: `today.*`, `capture.*`, `field.*`, `round.*`, `area.*`, `station.*`, `pin.*`, `offline.*`, `sync.*`, `conflict.*`, `incident.*`, `language.*`, `problem.<code>` (vsaka koda težave, ki jo lahko prejme vnos). W0 napiše `de.ts` z vsemi nizi vmesnika vnosa haccp-core in ključi drugega vala s tega seznama; W1 lahko doda ključe; W7 odpravi vrzeli za uspeh testa popolnosti.
+- Izbira jezika:
+  - Osebni račun: `preferred_language` povezane osebe, sicer `de`. Gumb jezika na strani Danes preklopi jezik naprave (`localStorage ohaccp.lang`) in ponudi »Als meine Sprache speichern« (`PATCH /checks/me/language`).
+  - Postaja: `station_profile.default_language`; gumb jezika ponuja `station_profile.languages`. Po izbiri osebe pri izvajalcih plošča vnosa uporablja njen `preferredLanguage` do shranitve ali 60 sekund brez vnosa, nato se vrne jezik postaje.
+  - Zasloni lastnika se ne spremenijo.
+- Besedila predlog: `GET /checks/templates/:id?lang=` in paket brez povezave vrneta `texts` iz `localizeTexts`.
+- Desno proti levi: samo znotraj `CaptureScope`; CSS vnosa uporablja logične lastnosti (`margin-inline-start`, `inset-inline`, `text-align: start`); smerne ikone dobijo `.dir-icon` (zrcaljene pod `[dir=rtl]`); številke, temperature, ure in omejitve so obdane z `<bdi dir="ltr">`.
+- Strežniške težave ohranijo nemške naslove; vnos preslika identifikatorje `type` v `problem.<code>`, neznane kode pokažejo nemški naslov.
+- Kakovost: katalogi in besedila paketov so na novo napisani za kuhinjsko osebje (kratki stavki, ustrezniki tikanja, brez idiomov); odprto vprašanje 2 zahteva pregled maternih govorcev pred izdajo.
 
-## 7. Reminder and escalation rules (W3)
+## 7. Pravila opomnikov in eskalacije (W3)
 
-Recipients are accounts (`app_user`) with an e-mail address, active, not a pure station account. Without a
-`notification_pref` row a kind uses its default:
+Prejemniki so aktivni računi (`app_user`) z e-poštnim naslovom, ki niso izključno računi postaje. Brez vrstice `notification_pref` vrsta uporablja privzeto nastavitev:
 
-| Kind | Default on for | Content | Trigger | Dedupe key |
+| Vrsta | Privzeto vključeno za | Vsebina | Sprožilec | Ključ za odpravo dvojnikov |
 |---|---|---|---|---|
-| `deviation_alert` | `deviations:write` | template, unit, value, limit, action, link | deviation created (and still open) within the last 24 h | `deviation:<id>` |
-| `due_reminder` | `deviations:write` | open dues of one window end, per site | `window_end` within `(now, now + reminder_minutes]`, window ≤ 24 h, status `open` | `reminder:<siteId>:<window_end>` |
-| `daily_report` | `deviations:write` | per site: done, late, missed, skipped, open; deviations opened and still open; findings due or overdue; staff records due within 14 days (initials); documents expiring within 30 days; sensor alarms | local time ≥ `daily_report_time`, once per local date; not sent when every site has a closed day and nothing is open or new | `daily:<YYYY-MM-DD>` |
-| `escalation` | stage 1: `deviations:write` and `escalation` on; stage 2: built-in role Inhaber:in | open deviations and overdue findings | stage 1: deviation open ≥ `escalation_hours` or finding `due_on` < today; stage 2: open ≥ 2 × `escalation_hours` (finding: overdue ≥ `escalation_hours`) | `esc1:<id>`, `esc2:<id>` |
-| `sensor_alarm` | `deviations:write` | source, unit, value, since, link | alarm opened (limit or silent) | `alarm:<alarmId>` |
-| `document_expiry` | `documents:write` | file name, folder, valid until | `valid_until = today + 30` and `valid_until = today`, at report time | `doc30:<fileId>`, `doc0:<fileId>` |
+| `deviation_alert` | `deviations:write` | predloga, naprava, vrednost, omejitev, ukrep, povezava | odstopanje ustvarjeno (in še odprto) v zadnjih 24 h | `deviation:<id>` |
+| `due_reminder` | `deviations:write` | odprte zapadlosti istega konca okna, po lokaciji | `window_end` znotraj `(now, now + reminder_minutes]`, okno ≤ 24 h, stanje `open` | `reminder:<siteId>:<window_end>` |
+| `daily_report` | `deviations:write` | po lokaciji: opravljeno, pozno, zamujeno, preskočeno, odprto; odprta in še odprta odstopanja; zapadle ali zamujene pomanjkljivosti; dokazila osebja, ki zapadejo v 14 dneh (začetnice); dokumenti, ki potečejo v 30 dneh; alarmi senzorjev | lokalni čas ≥ `daily_report_time`, enkrat na lokalni datum; brez pošiljanja, kadar imajo vse lokacije dan zaprtja in ni nič odprtega ali novega | `daily:<YYYY-MM-DD>` |
+| `escalation` | stopnja 1: `deviations:write` in vklopljena `escalation`; stopnja 2: vgrajena vloga lastnika | odprta odstopanja in zamujene pomanjkljivosti | stopnja 1: odstopanje odprto ≥ `escalation_hours` ali pomanjkljivost `due_on` < danes; stopnja 2: odprto ≥ 2 × `escalation_hours` (pomanjkljivost: zamuda ≥ `escalation_hours`) | `esc1:<id>`, `esc2:<id>` |
+| `sensor_alarm` | `deviations:write` | vir, naprava, vrednost, od kdaj, povezava | odprt alarm (omejitev ali molk) | `alarm:<alarmId>` |
+| `document_expiry` | `documents:write` | ime datoteke, mapa, veljavnost do | `valid_until = today + 30` in `valid_until = today`, ob času poročila | `doc30:<fileId>`, `doc0:<fileId>` |
 
-Job schedule (`src/server/index.ts`, W0 wires, W3 fills `src/server/notify/`):
+Urnik opravil (`src/server/index.ts`, W0 poveže, W3 dopolni `src/server/notify/`):
 
-- Every 5 minutes: `runNotifications(db, now)` → for each organisation not demo: collect the triggers above in this
-  order (deviation alerts, sensor silence, reminders, escalations, at report time daily report and document expiry),
-  insert rows `on conflict do nothing` on the dedupe key; then `sendNotifications(db)`.
-- `sendNotifications`: claims queued rows with `for update skip locked` (claim older than 10 minutes counts as
-  crashed), skips organisations with `mail_paused_reason` (rows stay queued), sends with `mailer()` and `senderOf(org)`,
-  retries 3 times after 5, 15 and 60 minutes, then `failed`. A row whose user lost the right or the e-mail address is
-  `skipped`.
-- Hourly housekeeping: delete notifications older than 90 days and sync receipts older than 30 days.
-- Every mail has a plain-text body plus `textToHtml`, a link into the app, and an unsubscribe link
-  `/benachrichtigungen/abmelden?t=<notificationId>.<mac>` (mac = `blindIndex('notify:' + id)`) that turns off this kind
-  for this account (`POST /notify/unsubscribe`, audit `notification_pref.updated` with actor "Abmeldelink").
-- Times are the organisation's time zone; DST through `zonedInstant` of the engine.
+- Vsakih 5 minut: `runNotifications(db, now)` → za vsako organizacijo, ki ni predstavitvena, zberi zgornje sprožilce po vrstnem redu (obvestila o odstopanjih, molk senzorjev, opomniki, eskalacije, ob času poročila dnevno poročilo in potek dokumentov), vstavi vrstice `on conflict do nothing` po ključu za odpravo dvojnikov; nato `sendNotifications(db)`.
+- `sendNotifications`: prevzame čakajoče vrstice z `for update skip locked` (prevzem, starejši od 10 minut, šteje za prekinjen), preskoči organizacije z `mail_paused_reason` (vrstice ostanejo v vrsti), pošlje z `mailer()` in `senderOf(org)`, ponovi trikrat po 5, 15 in 60 minutah, nato `failed`. Vrstica, katere uporabnik je izgubil pravico ali e-poštni naslov, postane `skipped`.
+- Urno vzdrževanje: izbriši obvestila, starejša od 90 dni, in potrdila sinhronizacije, starejša od 30 dni.
+- Vsaka e-pošta ima telo z navadnim besedilom in `textToHtml`, povezavo v aplikacijo in povezavo za odjavo `/benachrichtigungen/abmelden?t=<notificationId>.<mac>` (mac = `blindIndex('notify:' + id)`), ki za ta račun izklopi to vrsto (`POST /notify/unsubscribe`, revizija `notification_pref.updated` z akterjem »Abmeldelink«).
+- Časi uporabljajo časovni pas organizacije; sprememba poletnega časa prek `zonedInstant` mehanizma.
 
 ## 8. Build lanes
 
@@ -775,26 +735,20 @@ sub-navigation "Benachrichtigungen" (every non-station account) and "Stationen" 
 Bereiche are tabs inside Plan; Vorfälle and Mängel are views inside Abweichungen (`?ansicht=vorfaelle|maengel`).
 `navCount('/abweichungen')` = open deviations + overdue findings; `navCount('/sensoren')` = open sensor alarms.
 
-## 9. Risks and open questions
+## 9. Tveganja in odprta vprašanja
 
-Risks
-- **Offline credibility.** A device with a wrong clock could make captures look earlier. Mitigation: skew measured on
-  every sync and stored in the hash; future rule on corrected time; late rule unchanged; the PDF shows the marks.
-- **Translations by non-native writers** may confuse staff. Mitigation: German always one tap away, texts short,
-  review before release (question 2).
-- **Mail deliverability**: SMTP acceptance is not delivery. Mitigation: outbox with status, test mail, the app's
-  counts stay the source of truth; push later.
-- **Sensor floods**: a gateway sending every minute for 20 units is 30 000 readings a day; one insert per reading in
-  one request batch is fine at that size; pruning readings after the template's retention is a later change.
-- **Lane load**: W1 and W3 are the largest. If W1 runs late, the round page (task 2.5) is the first to drop to W7.
-- **Site migration** changes the unique key of equipment names; two equal names in one organisation were impossible
-  before, so the migration cannot fail on existing data.
+Tveganja
+- **Verodostojnost brez povezave.** Naprava z napačno uro bi lahko vnose prikazala kot zgodnejše. Ukrepi: odstopanje se izmeri ob vsaki sinhronizaciji in shrani v zgoščeni vrednosti; pravilo prihodnjega časa uporablja popravljeni čas; pravilo poznega vnosa ostane; PDF kaže oznake.
+- **Prevodi avtorjev, ki niso materni govorci**, lahko zmedejo osebje. Ukrepi: nemščina vedno en dotik stran, kratka besedila, pregled pred izdajo (vprašanje 2).
+- **Dostava e-pošte**: sprejem SMTP ne pomeni dostave. Ukrepi: izhodna vrsta s stanjem, testna pošta, števci aplikacije ostanejo vir resnice; potisna obvestila pozneje.
+- **Poplava senzorskih podatkov**: prehod, ki pošilja vsako minuto za 20 naprav, ustvari 30.000 meritev na dan; en vstavek na meritev v eni paketni zahtevi pri tej velikosti zadostuje; čiščenje meritev po poteku hrambe predloge je poznejša sprememba.
+- **Obremenitev področij**: W1 in W3 sta največji. Če W1 zamuja, se stran obhoda (naloga 2.5) najprej prenese na W7.
+- **Migracija lokacij** spremeni enolični ključ imen naprav; dve enaki imeni v eni organizaciji prej nista bili mogoči, zato migracija na obstoječih podatkih ne more odpovedati.
 
-Open questions for the product owner
-1. Escalation stage 2 goes to the built-in role Inhaber:in only. Should a named deputy be possible?
-2. Who reviews the tr, pl, ro, uk, ar texts before release (native speakers from a pilot kitchen)?
-3. Daily report default 21:00 local time: right for most kitchens, or rather the next morning at 07:00?
-4. Should a station be allowed to capture offline at all for templates with a signature field (signatures are kept as
-   images and sent later)? Default in this design: yes.
-5. Sensor readings: keep forever (as now) or prune after the template's retention?
-6. Is "Betriebsbegehung" monthly the right default for every trade pack?
+Odprta vprašanja za lastnika izdelka
+1. Druga stopnja eskalacije gre samo vgrajeni vlogi lastnika. Naj bo mogoč imenovani namestnik?
+2. Kdo pred izdajo pregleda besedila tr, pl, ro, uk, ar (materni govorci iz pilotske kuhinje)?
+3. Privzeti čas dnevnega poročila je 21:00 po lokalnem času: ustreza večini kuhinj ali raje naslednje jutro ob 07:00?
+4. Ali naj postaja sploh sme vnašati brez povezave pri predlogah s poljem podpisa (podpisi se ohranijo kot slike in pošljejo pozneje)? Privzeto v tej zasnovi: da.
+5. Meritve senzorjev: hraniti za vedno (kot zdaj) ali očistiti po poteku hrambe predloge?
+6. Je mesečni »Betriebsbegehung« prava privzeta vrednost za vsak paket vrste obrata?
