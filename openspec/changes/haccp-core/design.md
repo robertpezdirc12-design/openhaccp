@@ -491,23 +491,16 @@ create table inspector_link (
 create index inspector_link_org_idx on inspector_link (organization_id, created_at desc);
 ```
 
-### GDPR wiring (L0)
+### Povezave GDPR (L0)
 
-- `ART15_TABLES` gains `staff_record`, `check_entry`, `app_user`; the Art. 15 export lists staff records with file
-  attachments, the entries the person performed (template, time, outcome) and the linked account (name, e-mail, roles).
-- `PERSON_EXPORT` gains the new person columns; `pin_hash`, `pin_failed`, `pin_locked_until`, `pin_set_at` go to
-  `PERSON_NOT_EXPORTED` (a hash is no information about the person; the export says "PIN gesetzt: ja/nein").
-- `anonymise()` additionally: deletes `staff_record` rows of the person (their files go through the existing file
-  logic), sets `pin_hash`, `preferred_language`, `kitchen_role`, `employed_*` to null, `is_staff` stays, `initials`
-  stays, `app_user.person_id` is set to null. `check_entry` rows stay untouched (append-only, record duty). Lists and
-  PDFs show an anonymised performer as `<initials> (anonymisiert)`.
-- The entries' hash never contains names, only `performed_by_person_id`, so anonymisation keeps the chain valid.
+- `ART15_TABLES` dobi `staff_record`, `check_entry`, `app_user`; izvoz po členu 15 navede dokazila zaposlenih s priponkami, vnose, ki jih je oseba izvedla (predloga, čas, rezultat), in povezani račun (ime, e-pošta, vloge).
+- `PERSON_EXPORT` dobi nove stolpce osebe; `pin_hash`, `pin_failed`, `pin_locked_until`, `pin_set_at` gredo v `PERSON_NOT_EXPORTED` (zgoščena vrednost ni podatek o osebi; izvoz pravi »PIN gesetzt: ja/nein«).
+- `anonymise()` dodatno izbriše vrstice `staff_record` osebe (njihove datoteke gredo skozi obstoječo logiko datotek), nastavi `pin_hash`, `preferred_language`, `kitchen_role`, `employed_*` na null, ohrani `is_staff` in `initials`, `app_user.person_id` pa nastavi na null. Vrstice `check_entry` ostanejo nedotaknjene (samo dodajanje, obveznost evidentiranja). Seznami in PDF anonimiziranega izvajalca kažejo kot `<initials> (anonymisiert)`.
+- Zgoščena vrednost vnosa nikoli ne vsebuje imen, samo `performed_by_person_id`, zato anonimizacija ohrani veljavnost verige.
 
 ## 2. API
 
-All under `/api/v1`, all with `schema: { tags, summary, …, response }` (OpenAPI), all writes audited in the same
-transaction. Shapes are zod schemas in `src/shared/haccp/<file>.ts` with the name given. "Level" is the module level
-required. Route files live in `src/server/routes/haccp/`.
+Vse pod `/api/v1`, vse s `schema: { tags, summary, …, response }` (OpenAPI), vsi zapisi so revidirani v isti transakciji. Oblike so sheme zod v `src/shared/haccp/<file>.ts` z navedenim imenom. »Raven« pomeni zahtevano raven modula. Datoteke poti so v `src/server/routes/haccp/`.
 
 ### Plan (`plan.ts`, module `plan`, tag `plan`)
 
@@ -644,7 +637,7 @@ The PDF and CSV routes write `export.inspector_pdf` / `export.csv`; the public r
 `GET /overview/counts` (in `src/server/routes/access.ts`) adds `openDues`, `openDeviations`, `staffDue` (null without
 the module right). `GET /auth/me` already returns permissions; it adds `staffPersonId` and `station: boolean`.
 
-## 3. Template definition and entry values
+## 3. Definicija predloge in vrednosti vnosa
 
 `check_template_version.definition` (zod `templateDefinition` in `src/shared/haccp/fields.ts`):
 
@@ -671,13 +664,9 @@ type TemplateDefinition = {
 };
 ```
 
-Entry `values` (zod `entryValues`): an object keyed by field key. temperature and number: JSON number (temperature
-one decimal, −50…300); yes_no: boolean; choice: option key string, or `{ "id": uuid, "name": string }` for
-`source: "suppliers"` (the name is a snapshot); text: string; time: `"HH:MM"` (organisation time zone, on the day of
-`performedAt`; a `to` earlier than `from` means the next day); date: `"YYYY-MM-DD"`; photo and signature: file id
-(uuid) from `POST /checks/files`. Missing optional fields are absent, never null.
+Vrednosti vnosa `values` (zod `entryValues`): objekt s ključi polj. temperature in number: število JSON (temperatura ena decimalka, −50…300); yes_no: logična vrednost; choice: niz ključa možnosti ali `{ "id": uuid, "name": string }` za `source: "suppliers"` (ime je posnetek); text: niz; time: `"HH:MM"` (časovni pas organizacije, dan `performedAt`; `to` pred `from` pomeni naslednji dan); date: `"YYYY-MM-DD"`; photo in signature: ID datoteke (uuid) iz `POST /checks/files`. Manjkajoča neobvezna polja so odsotna, nikoli null.
 
-Entry `evaluation` (written by the server, never by the client):
+Ocena vnosa `evaluation` (zapiše jo strežnik, nikoli odjemalec):
 
 ```json
 { "outcome": "deviation",
@@ -687,10 +676,9 @@ Entry `evaluation` (written by the server, never by the client):
   "missingRequired": [] }
 ```
 
-Rules for `ok`: temperature/number within `[min, max]` (inclusive); yes_no equals `expected`; choice option without
-`deviation: true`; `max_duration` minutes ≤ limit. Fields without a limit produce no check line.
+Pravila za `ok`: temperatura/število znotraj `[min, max]` (vključno); yes_no je enak `expected`; izbrana možnost nima `deviation: true`; `max_duration` minut ≤ omejitev. Polja brez omejitve ne ustvarijo vrstice preverjanja.
 
-### Example 1: chill temperature per unit
+### Primer 1: temperatura hlajenja po napravi
 
 ```json
 { "schema": 1,
@@ -711,10 +699,9 @@ Rules for `ok`: temperature/number within `[min, max]` (inclusive); yes_no equal
   "sourceUrl": "https://eur-lex.europa.eu/legal-content/DE/TXT/?uri=CELEX:02004R0852-20210324" }
 ```
 
-Values: `{ "temp": 5.2, "door_seal_ok": true }` → `ok`. For a unit with profile `mince` (max 2 °C) the same template
-judges `{ "temp": 3.0 }` as a deviation.
+Vrednosti: `{ "temp": 5.2, "door_seal_ok": true }` → `ok`. Pri napravi s profilom `mince` (največ 2 °C) ista predloga `{ "temp": 3.0 }` oceni kot odstopanje.
 
-### Example 2: cooling of cooked food (duration rule)
+### Primer 2: ohlajanje kuhane hrane (pravilo trajanja)
 
 ```json
 { "schema": 1,
@@ -743,8 +730,7 @@ judges `{ "temp": 3.0 }` as a deviation.
   "sourceUrl": "https://eur-lex.europa.eu/legal-content/DE/TXT/?uri=CELEX:02004R0852-20210324" }
 ```
 
-Values: `{ "dish": "Gulasch 12 Portionen", "start_time": "13:10", "start_temp": 74.0, "end_time": "15:25",
-"end_temp": 6.5, "method": "blast" }` → `max_duration` 135 min > 120 → deviation with `corrective_action` required.
+Vrednosti: `{ "dish": "Gulasch 12 Portionen", "start_time": "13:10", "start_temp": 74.0, "end_time": "15:25", "end_temp": 6.5, "method": "blast" }` → `max_duration` 135 min > 120 → odstopanje, ki zahteva `corrective_action`.
 
 ## 4. Kanonična oblika verige zgoščenih vrednosti
 
@@ -837,7 +823,7 @@ lane contains a file of another (`routes/haccp/` is split by file name, `src/web
 lane needs to touch `app.ts`, `App.tsx` or `nav.ts` to register its work. The owned paths of L1-L7 were expanded (brace lists, `/**`) and compared pairwise
 by a script (path equal to or inside another lane's path): no overlap. L0 repeats the check in task 1.13.
 
-## 7. Pack format
+## 7. Oblika paketa
 
 `src/server/packs/types.ts` (L0):
 
@@ -865,12 +851,9 @@ export interface Pack {
 }
 ```
 
-`installPack(tx, actor, pack, { equipment })` (L0): creates missing default limit profiles (`limits.ts`), creates the
-given equipment, inserts templates whose `key` does not exist yet (existing ones are kept unchanged, also when the pack
-version is newer), assigns equipment by `equipmentKinds`, creates a concept draft from `conceptStarter` if the
-organisation has no concept, writes `pack_install` and `pack.installed`. Re-running is additive and idempotent.
+`installPack(tx, actor, pack, { equipment })` (L0): ustvari manjkajoče privzete profile omejitev (`limits.ts`), ustvari navedene naprave, vstavi predloge, katerih `key` še ne obstaja (obstoječe ostanejo nespremenjene tudi pri novejši različici paketa), dodeli naprave po `equipmentKinds`, iz `conceptStarter` ustvari osnutek koncepta, če ga organizacija nima, ter zapiše `pack_install` in `pack.installed`. Ponovni zagon samo dodaja in je idempotenten.
 
-Full example template (as L7 writes it):
+Celoten primer predloge (kot jo napiše L7):
 
 ```ts
 export const fryingOil: PackTemplate = {
@@ -906,20 +889,19 @@ export const fryingOil: PackTemplate = {
 };
 ```
 
-Templates per business type (names only; wording, schedules and fields are written fresh in L7; "(Gerät)" = per
-equipment, "(Bedarf)" = on demand):
+Predloge po vrsti obrata (samo imena; besedila, urnike in polja na novo napiše L7; »(Gerät)« = po napravi, »(Bedarf)« = po potrebi):
 
-- **restaurant**: Kühltemperatur (Gerät), Tiefkühltemperatur (Gerät), Wareneingang (Bedarf), Kerntemperatur beim Garen (Bedarf), Heißhalten bei der Ausgabe, Abkühlen vorgegarter Speisen (Bedarf), Speisen mit rohem Ei (Bedarf), Reinigung täglich, Reinigung wöchentlich, Schädlingskontrolle, Frittierfett (Gerät), Thermometer prüfen (Gerät), Wartung und Reparatur (Bedarf).
-- **imbiss**: Kühltemperatur (Gerät), Tiefkühltemperatur (Gerät), Hackfleisch-Kühlung (Gerät), Wareneingang (Bedarf), Kerntemperatur Fleischspieß (Bedarf), Heißhalten, Frittierfett (Gerät), Reinigung täglich, Reinigung wöchentlich, Schädlingskontrolle, Thermometer prüfen (Gerät), Wartung und Reparatur (Bedarf).
-- **food_truck**: Abfahrtskontrolle Kühlung (Bedarf), Kühltemperatur (Gerät), Tiefkühltemperatur (Gerät), Wareneingang (Bedarf), Kerntemperatur beim Garen (Bedarf), Heißhalten, Frittierfett (Gerät), Frisch- und Abwassertank, Reinigung täglich, Schädlingskontrolle, Thermometer prüfen (Gerät), Wartung und Reparatur (Bedarf).
-- **bakery**: Wareneingang (Bedarf), Kühltemperatur Sahne- und Cremeprodukte (Gerät), Tiefkühltemperatur (Gerät), Reinigung täglich mit Sahnebläser, Reinigung wöchentlich, Schädlingskontrolle Motten und Nager, Heißhalten Snacks, Backfarbe und Acrylamid (Bedarf), Thermometer prüfen (Gerät), Wartung und Reparatur (Bedarf).
-- **butcher**: Kühltemperatur je Fleischart (Gerät, Profile Fleisch, Geflügel, Fleischzubereitung, Innereien, Hackfleisch), Tiefkühltemperatur (Gerät), Wareneingang mit Herkunft und Charge (Bedarf), Hackfleisch Herstellung und Abverkauf (Bedarf), Reinigung Wolf und Aufschnittmaschine, Reinigung täglich, Brühen und Garen von Wurst (Bedarf), Abkühlen (Bedarf), Schädlingskontrolle, Thermometer prüfen (Gerät), Wartung und Reparatur (Bedarf).
-- **catering** (Kantine, Caterer, Kita-Küche): Kühltemperatur (Gerät), Tiefkühltemperatur (Gerät), Wareneingang (Bedarf), Kerntemperatur Garen und Regenerieren (Bedarf), Heißhalten und Ausgabe, Übergabe beim Transport (Bedarf), Ankunftstemperatur in der Ausgabeküche (Bedarf), Abkühlen (Bedarf), Cook & Chill (Bedarf), Rückstellproben (Bedarf), Speisen mit rohem Ei (Bedarf), Reinigung täglich, Reinigung wöchentlich, Schädlingskontrolle, Thermometer prüfen (Gerät), Wartung und Reparatur (Bedarf).
-- **farm_shop**: Kühltemperatur (Gerät), Tiefkühltemperatur (Gerät), Wareneingang Zukauf (Bedarf), Reinigung täglich, Reinigung wöchentlich, Schädlingskontrolle, Thermometer prüfen (Gerät), Trinkwasser eigene Versorgung (Bedarf).
+- **restaurant**: temperatura hlajenja (naprava), temperatura zamrzovanja (naprava), prejem blaga (po potrebi), temperatura v sredici pri toplotni obdelavi (po potrebi), ohranjanje toplote pri izdaji, ohlajanje vnaprej pripravljenih jedi (po potrebi), jedi s surovim jajcem (po potrebi), dnevno čiščenje, tedensko čiščenje, kontrola škodljivcev, maščoba za cvrtje (naprava), preverjanje termometra (naprava), vzdrževanje in popravila (po potrebi).
+- **imbiss**: temperatura hlajenja (naprava), temperatura zamrzovanja (naprava), hlajenje mletega mesa (naprava), prejem blaga (po potrebi), temperatura v sredici mesnega nabodala (po potrebi), ohranjanje toplote, maščoba za cvrtje (naprava), dnevno čiščenje, tedensko čiščenje, kontrola škodljivcev, preverjanje termometra (naprava), vzdrževanje in popravila (po potrebi).
+- **food_truck**: kontrola hlajenja pred odhodom (po potrebi), temperatura hlajenja (naprava), temperatura zamrzovanja (naprava), prejem blaga (po potrebi), temperatura v sredici pri toplotni obdelavi (po potrebi), ohranjanje toplote, maščoba za cvrtje (naprava), rezervoar čiste in odpadne vode, dnevno čiščenje, kontrola škodljivcev, preverjanje termometra (naprava), vzdrževanje in popravila (po potrebi).
+- **bakery**: prejem blaga (po potrebi), temperatura hlajenja izdelkov s smetano in kremo (naprava), temperatura zamrzovanja (naprava), dnevno čiščenje vključno z napravo za stepanje smetane, tedensko čiščenje, kontrola moljev in glodavcev, ohranjanje toplote prigrizkov, barva peke in akrilamid (po potrebi), preverjanje termometra (naprava), vzdrževanje in popravila (po potrebi).
+- **butcher**: temperatura hlajenja po vrsti mesa (naprava, profili meso, perutnina, mesni pripravek, drobovina, mleto meso), temperatura zamrzovanja (naprava), prejem blaga s poreklom in serijo (po potrebi), proizvodnja in prodaja mletega mesa (po potrebi), čiščenje mlinčka in rezalnika, dnevno čiščenje, poparjanje in kuhanje klobas (po potrebi), ohlajanje (po potrebi), kontrola škodljivcev, preverjanje termometra (naprava), vzdrževanje in popravila (po potrebi).
+- **catering** (menza, catering, kuhinja vrtca): temperatura hlajenja (naprava), temperatura zamrzovanja (naprava), prejem blaga (po potrebi), temperatura v sredici pri kuhanju in regeneraciji (po potrebi), ohranjanje toplote in izdaja, predaja pri prevozu (po potrebi), temperatura ob prihodu v razdelilno kuhinjo (po potrebi), ohlajanje (po potrebi), Cook & Chill (po potrebi), vzorci za hrambo (po potrebi), jedi s surovim jajcem (po potrebi), dnevno čiščenje, tedensko čiščenje, kontrola škodljivcev, preverjanje termometra (naprava), vzdrževanje in popravila (po potrebi).
+- **farm_shop**: temperatura hlajenja (naprava), temperatura zamrzovanja (naprava), prejem kupljenega blaga (po potrebi), dnevno čiščenje, tedensko čiščenje, kontrola škodljivcev, preverjanje termometra (naprava), pitna voda iz lastne oskrbe (po potrebi).
 
-Default limit profiles (`src/server/haccp/limits.ts`, L0), each with basis and https source:
+Privzeti profili omejitev (`src/server/haccp/limits.ts`, L0), vsak s podlago in virom https:
 
-| key | label | min | max | loosest | basis |
+| ključ | oznaka | min | max | najmanj strogo | podlaga |
 |---|---|---|---|---|---|
 | chilled | Kühlware allgemein | – | 7 | – | BfR „Sicher verpflegt“ Tab. 2; VO 852/2004 Anh. II Kap. IX Nr. 5 |
 | meat | Fleisch | – | 7 | max 7 | Tier-LMHV Anlage 5 |
@@ -933,28 +915,20 @@ Default limit profiles (`src/server/haccp/limits.ts`, L0), each with basis and h
 | core | Kerntemperatur | 72 | – | – | BfR „Sicher verpflegt“ (72 °C, 2 Minuten) |
 | cook_chill | Cook & Chill | – | 4 | – | BfR „Sicher verpflegt“ (< 4 °C in 90 Minuten) |
 
-## 8. Risks and open questions
+## 8. Tveganja in odprta vprašanja
 
-Risks
-- **Shell and pages restyle in parallel** (another agent in a separate checkout). L0 edits
-  `Shell.tsx`, `App.tsx`, `nav.ts`. Mitigation: start L0 from `main` after the restyle has merged; L0 keeps its Shell
-  change to the tab-bar source (nav flag `tab`) only.
-- **Wrong default limits** cause bad findings: every limit carries basis and source, statutory ones only get
-  stricter, hot holding 65 °C default with 60 °C allowed.
-- **Superuser rewrite of the chain** is not detected without an earlier head hash; the PDF prints it, external
-  anchoring is a later change.
-- **Synchronous PDF** for a 366-day range with many units may take seconds; measured in L6, moved to a job
-  (`job_kind_check`) only if it exceeds 10 s.
-- **Station PIN brute force**: 4 digits; 5 tries then a 15-minute lock, plus the route rate limit.
-- **Shared device clock** (`performed_at`) can be wrong; the server refuses future times and flags late entries.
+Tveganja
+- **Vzporedno preoblikovanje lupine in strani** (drug pomočnik v ločenem delovnem drevesu). L0 ureja `Shell.tsx`, `App.tsx`, `nav.ts`. Ukrep: L0 začni iz `main` po združitvi preoblikovanja; L0 omeji spremembo lupine samo na vir vrstice zavihkov (oznaka navigacije `tab`).
+- **Napačne privzete omejitve** povzročijo napačne ugotovitve: vsaka omejitev ima podlago in vir, zakonske lahko postanejo samo strožje, ohranjanje toplote je privzeto 65 °C z dovoljenimi 60 °C.
+- **Prepis verige s strani superuporabnika** brez prejšnje zadnje zgoščene vrednosti ni zaznan; PDF jo izpiše, zunanje sidranje je poznejša sprememba.
+- **Sinhroni PDF** za obdobje 366 dni z veliko napravami lahko traja več sekund; izmeri L6, v opravilo (`job_kind_check`) se premakne le, če preseže 10 s.
+- **Ugibanje PIN postaje**: 4 števke; po 5 poskusih 15-minutni zaklep in omejitev hitrosti poti.
+- **Ura skupne naprave** (`performed_at`) je lahko napačna; strežnik zavrne prihodnje čase in označi pozne vnose.
 
-Open questions for the product owner
-1. Retention: entries are kept forever in v1. Should the app delete after `retention_years` (2 years, 1 year for
-   frozen storage under Reg. 37/2005)?
-2. Is an electronic name plus PIN accepted as "Unterschrift" by the local authority (dossier: unverified)? The
-   signature field exists for authorities that want a drawn one.
-3. Should `staff` (health certificates) be an MFA module, forcing Küchenleitung to set up a second factor?
-4. Supplier contact names: anonymise them on supplier archive, or keep for the 5-year traceability guidance?
-5. LMHV refresher: no automatic due date by default (law says "when needed"); the wizard suggests 12 months
-   (Bremen practice). Confirm.
-6. Delete `Overview.tsx` in L8, or keep it reachable under `/uebersicht`?
+Odprta vprašanja za lastnika izdelka
+1. Hramba: vnosi se v različici 1 hranijo za vedno. Naj jih aplikacija izbriše po `retention_years` (2 leti, 1 leto za zamrznjeno skladiščenje po Uredbi 37/2005)?
+2. Ali lokalni organ sprejme elektronsko ime in PIN kot »Unterschrift« (dosje: nepreverjeno)? Polje podpisa obstaja za organe, ki želijo narisan podpis.
+3. Naj bo `staff` (zdravstvena potrdila) modul z MFA, ki vodji kuhinje naloži nastavitev drugega dejavnika?
+4. Imena kontaktnih oseb dobavitelja: jih ob arhiviranju dobavitelja anonimizirati ali ohraniti za petletno priporočilo sledljivosti?
+5. Obnovitveno usposabljanje LMHV: privzeto brez samodejne zapadlosti (zakon pravi »po potrebi«); čarovnik predlaga 12 mesecev (praksa v Bremnu). Potrdi.
+6. V L8 izbrisati `Overview.tsx` ali ga ohraniti dostopnega pod `/uebersicht`?

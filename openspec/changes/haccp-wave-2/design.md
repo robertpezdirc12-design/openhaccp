@@ -299,16 +299,12 @@ create unique index sensor_alarm_one_open on sensor_alarm (source_id, kind) wher
 create trigger zz_bump_updated_at before update on sensor_alarm for each row execute function ov_bump_updated_at();
 ```
 
-### GDPR wiring (W0)
+### Povezave GDPR (W0)
 
-- `ART15_TABLES` gains `notification_pref`, `notification` (via the linked account `app_user.person_id`; subject,
-  kind, status, time; bodies are left out of the export because they describe the business, not the person).
-- `sync_receipt` holds `user_id` and a device id; it is operational, references accounts rather than persons and is
-  pruned after 30 days; the GDPR coverage test lists it as "account data, pruned".
-- `finding.responsible` is free text; the Art. 15 export does not search free text (same rule as
-  `dish_version.responsible`, documented in the record of processing).
-- Anonymisation: no new person columns. Sensor entries have no person. Housekeeping prunes `notification` after 90
-  days and `sync_receipt` after 30 days.
+- `ART15_TABLES` dobi `notification_pref`, `notification` (prek povezanega računa `app_user.person_id`; zadeva, vrsta, stanje, čas; telesa so iz izvoza izpuščena, ker opisujejo obrat in ne osebe).
+- `sync_receipt` vsebuje `user_id` in ID naprave; je operativen, se nanaša na račune namesto oseb in se očisti po 30 dneh; test pokritosti GDPR ga navaja kot »podatki računa, čiščeni«.
+- `finding.responsible` je prosto besedilo; izvoz po členu 15 ne išče po prostem besedilu (isto pravilo kot pri `dish_version.responsible`, dokumentirano v evidenci dejavnosti obdelave).
+- Anonimizacija: brez novih stolpcev osebe. Senzorski vnosi nimajo osebe. Vzdrževanje očisti `notification` po 90 dneh in `sync_receipt` po 30 dneh.
 
 ## 2. Spremembe skupne sheme in mehanizma (W0)
 
