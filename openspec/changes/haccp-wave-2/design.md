@@ -2,100 +2,58 @@
 
 ## Context
 
-`haccp-core` (design.md of that change) is fully merged before this change starts. It gives: the engine in
-`src/server/haccp/` (`canonical`, `chain`, `evaluate`, `due`, `entries.recordEntry`, `query`, `pin`, `performer`,
-`limits`, `staffDue`), migrations `0002`–`0007`, the lane files under `src/server/routes/haccp/`, `src/shared/haccp/`,
-`src/web/pages/haccp/<folder>/`, the hourly housekeeping in `src/server/index.ts`, the inspector PDF
-(`src/server/pdf/inspection.ts`) and the pack installer. This change extends exactly those files and adds new ones; it
-never edits a shipped migration.
+`haccp-core` (design.md te spremembe) je pred začetkom v celoti združen. Vsebuje mehanizem v `src/server/haccp/` (`canonical`, `chain`, `evaluate`, `due`, `entries.recordEntry`, `query`, `pin`, `performer`, `limits`, `staffDue`), migracije `0002`–`0007`, datoteke področij pod `src/server/routes/haccp/`, `src/shared/haccp/`, `src/web/pages/haccp/<folder>/`, urno vzdrževanje v `src/server/index.ts`, PDF za pregled (`src/server/pdf/inspection.ts`) in namestitveni program paketov. Ta sprememba razširi natanko te datoteke in doda nove; nikoli ne ureja že izdane migracije.
 
-Inputs: `openhaccp-research/feature-gap.md` (gap matrix over DIE HACCP APP, CheckTouch, flowtify), the dossier
-(`gates`: offline capture on phones, append-only attributed log, one-tap inspector PDF, printable forms that look like
-paper; `risks`: staff with little German on shared or old phones).
+Vhodi: `openhaccp-research/feature-gap.md` (matrika razlik glede na DIE HACCP APP, CheckTouch, flowtify), dosje (`gates`: vnos brez povezave na telefonih, pripisana evidenca samo z dodajanjem, PDF za pregled z enim dotikom, tiskljivi obrazci podobni papirnatim; `risks`: osebje z malo znanja nemščine na skupnih ali starih telefonih).
 
-Goals: capture without network that an inspector can still trust; capture screens in the staff's language; the owner
-learns about problems without opening the app; structure for kitchens with rooms and a second site; sensors from any
-vendor; checklists and internal inspections; all built by six parallel lanes in one night.
+Cilji: vnos brez omrežja, ki mu pregledovalec lahko zaupa; zasloni v jeziku osebja; lastnik izve za težave brez odpiranja aplikacije; struktura za kuhinje s prostori in drugo lokacijo; senzorji katerega koli proizvajalca; kontrolni seznami in notranji pregledi; vse zgrajeno v šestih vzporednih področjih v eni noči.
 
-Non-goals: see proposal.md (vendor sensor hardware, franchise supervision, extra SSO, native apps, Reg. 853/2004, paid
-third-party services, and the "later" list).
+Ni cilj: glej proposal.md (strojna oprema senzorjev določenega proizvajalca, nadzor franšiz, dodatni SSO, izvorne aplikacije, Uredba 853/2004, plačljive storitve tretjih oseb in seznam »pozneje«).
 
 ## Decisions
 
-### D1 Principles kept
+### D1 Ohranjena načela
 
-- **One engine.** Incidents, checklists and audit rounds are templates of new categories (`incident`, `checklist`,
-  `audit`), not new record types. Sensor values that complete a due become ordinary entries. Findings are derived rows
-  of an audit entry, never a second record of the same fact.
-- **Append-only and chained.** Every new record that has legal weight is a `check_entry`. `sensor_reading` is
-  append-only too (trigger), but outside the chain: it is raw input; the entry it produced is chained.
-- **No backdating.** Offline entries keep the device time in `performed_at`; the late rule of `haccp-core`
-  (`recorded_at` after the window end, or more than `late_grace_minutes` after `performed_at`) is unchanged, so an entry
-  synced two hours later is "nachgetragen". The extra mark "offline erfasst" explains why, it does not excuse it.
-- **Limits with legal basis.** Sensors are judged by the same resolved limits as manual capture; nothing new is
-  hard-coded.
+- **En mehanizem.** Dogodki, kontrolni seznami in ogledi so predloge novih kategorij (`incident`, `checklist`, `audit`), ne nove vrste evidenc. Senzorske vrednosti, ki izpolnijo zapadlost, postanejo običajni vnosi. Pomanjkljivosti so izpeljane vrstice vnosa ogleda, nikoli druga evidenca istega dejstva.
+- **Samo dodajanje in veriga.** Vsak nov zapis s pravno težo je `check_entry`. Tudi `sensor_reading` je samo z dodajanjem (sprožilec), a zunaj verige: je surov vhod; vnos, ki ga je ustvaril, je v verigi.
+- **Brez antidatiranja.** Vnosi brez povezave ohranijo čas naprave v `performed_at`; pravilo poznega vnosa iz `haccp-core` (`recorded_at` po koncu okna ali več kot `late_grace_minutes` po `performed_at`) ostane, zato je vnos, sinhroniziran dve uri pozneje, »nachgetragen«. Dodatna oznaka »offline erfasst« pojasni razlog, ga ne opravičuje.
+- **Omejitve s pravno podlago.** Senzorji se ocenjujejo po enakih razrešenih omejitvah kot ročni vnos; nič novega ni trdo kodirano.
 
-### D2 Canonical form 2
+### D2 Kanonična oblika 2
 
-New entries are hashed with `v: 2`: the payload of form 1 plus `siteId`, `note`, `capture`. `check_entry` gets
-`canonical_version` (1 for every existing row, 2 for new rows); `verifyChain` picks the payload builder by that column,
-so old rows verify unchanged. `capture` is `null` for online capture, otherwise
-`{ mode: 'offline' | 'sensor', deviceId?, queuedAt?, clockSkewMs?, matchedDue?, dueConflict?, sourceId?, readingId? }`
-with absent keys omitted (canonical JSON sorts keys; `undefined` is not allowed, so builders drop absent keys).
-For sensor entries `performedBy` is `null` and `recordedBy` is `sensor:<source id>`. Names still never enter the hash.
+Novi vnosi dobijo zgoščeno vrednost z `v: 2`: vsebina oblike 1 ter `siteId`, `note`, `capture`. `check_entry` dobi `canonical_version` (1 za vse obstoječe vrstice, 2 za nove); `verifyChain` izbere graditelj vsebine po tem stolpcu, zato se stare vrstice preverijo nespremenjene. `capture` je `null` pri spletnem vnosu, sicer `{ mode: 'offline' | 'sensor', deviceId?, queuedAt?, clockSkewMs?, matchedDue?, dueConflict?, sourceId?, readingId? }`, z izpuščenimi manjkajočimi ključi (kanonični JSON razvrsti ključe; `undefined` ni dovoljen, zato graditelji manjkajoče ključe izpustijo). Pri senzorskih vnosih je `performedBy` enak `null`, `recordedBy` pa `sensor:<source id>`. Imena še vedno nikoli niso del zgoščene vrednosti.
 
-### D3 Sites and areas
+### D3 Lokacije in območja
 
-An organisation has one or more **sites** (Standort); every organisation gets one site named like the organisation in
-migration 0008 and `haccp_settings.default_site_id`. **Areas** (Bereich, Raum) belong to a site. Equipment belongs to a
-site and optionally an area. A template has `site_id` (null = every site) and `area_id` (for organisation-scope
-templates such as cleaning; equipment-scope templates take the area of the unit). Closed days have `site_id` (null =
-every site). Dues and entries carry `site_id`. The hash chain stays per organisation (one sequence, one head), so
-moving a unit between sites never touches the record. Station accounts are bound to a site through `station_profile`.
+Organizacija ima eno ali več **lokacij** (Standort); vsaka dobi lokacijo s svojim imenom v migraciji 0008 in `haccp_settings.default_site_id`. **Območja** (Bereich, Raum) pripadajo lokaciji. Naprava pripada lokaciji in po potrebi območju. Predloga ima `site_id` (null = vse lokacije) in `area_id` (za predloge na ravni organizacije, kot je čiščenje; predloge na ravni naprave prevzamejo območje naprave). Dnevi zaprtja imajo `site_id` (null = vse lokacije). Zapadlosti in vnosi vsebujejo `site_id`. Veriga zgoščenih vrednosti ostane po organizaciji (eno zaporedje, ena glava), zato premik naprave med lokacijami nikoli ne spremeni evidence. Računi postaj so vezani na lokacijo prek `station_profile`.
 
-### D4 Offline is a client feature with a strict server
+### D4 Delo brez povezave je funkcija odjemalca s strogim strežnikom
 
-The service worker only serves the app shell and static assets. Data for offline capture comes from an explicit
-bundle (`GET /sync/bundle`) stored in IndexedDB, not from cached API responses. Entries go into a device queue and are
-sent through `POST /sync/entries`, which runs every item through `recordEntry`. The server never trusts the device:
-it re-evaluates, re-checks the PIN, measures the device clock and decides matching and conflicts. Nothing a person
-captured is dropped silently: either it becomes an entry, or a manager discards it with a reason that goes to the
-audit log with the full captured content.
+Storitveni delavec streže samo lupino in statična sredstva. Podatki za vnos brez povezave prihajajo iz izrecnega paketa (`GET /sync/bundle`), shranjenega v IndexedDB, ne iz predpomnjenih odgovorov API. Vnosi gredo v čakalno vrsto naprave in prek `POST /sync/entries`, ki vsak element obdela z `recordEntry`. Strežnik napravi nikoli ne zaupa: znova oceni, preveri PIN, izmeri uro naprave ter odloči o ujemanju in sporih. Nič, kar oseba vnese, se ne zavrže tiho: bodisi postane vnos bodisi ga vodja zavrže z razlogom, ki skupaj s celotno vneseno vsebino pride v revizijski dnevnik.
 
-### D5 Languages only where staff work
+### D5 Jeziki samo tam, kjer dela osebje
 
-Translated: Heute (tiles, staff actions), the capture sheet, batch round, performer picker, PIN pad, offline banners,
-sync conflicts, incident form. German stays: navigation rail, Plan, Team, Protokoll, Abweichungen, Export, settings,
-every PDF and CSV, e-mails (owners), server problem titles. Template texts of shipped packs are translated when the
-organisation's German text still equals the pack text; texts an owner wrote stay German (translation of own templates
-is a later change).
+Prevedeno: Danes (ploščice, dejanja osebja), plošča vnosa, skupinski obhod, izbira izvajalca, tipkovnica PIN, obvestila o delu brez povezave, spori sinhronizacije, obrazec dogodka. Nemški ostanejo: navigacijska vrstica, Načrt, Ekipa, Evidenca, Odstopanja, Izvoz, nastavitve, vsak PDF in CSV, e-pošta (lastniki), naslovi strežniških težav. Besedila predlog priloženih paketov so prevedena, kadar je nemško besedilo organizacije še enako besedilu paketa; besedila, ki jih je napisal lastnik, ostanejo nemška (prevajanje lastnih predlog je poznejša sprememba).
 
-### D6 E-mail only, from an outbox
+### D6 Samo e-pošta iz izhodne vrste
 
-Notifications are e-mails through the existing transport (`src/server/mail/transport.ts`), queued in a
-`notification` outbox with a unique dedupe key, sent by a five-minute loop. No push, no SMS (proposal). Bodies name
-people only by initials.
+Obvestila so e-poštna sporočila prek obstoječega transporta (`src/server/mail/transport.ts`), v čakalni vrsti `notification` z enoličnim ključem za odpravo dvojnikov, poslana v petminutni zanki. Brez potisnih obvestil in SMS (predlog). Vsebina osebe navaja samo z začetnicami.
 
-### D7 Ingest is narrow
+### D7 Omejen sprejem meritev
 
-One token per source, one source per unit and template field, readings in °C. The endpoint stores readings, may
-complete an open due, may raise an alarm. It never creates a deviation itself: a deviation needs a person and a
-corrective action, so an alarm creates a due "measure by hand" instead, and the manual entry runs the normal
-deviation flow.
+En žeton na vir, en vir na napravo in polje predloge, meritve v °C. Končna točka shrani meritve, lahko opravi odprto zapadlost in sproži alarm. Sama nikoli ne ustvari odstopanja: odstopanje potrebuje osebo in korektivni ukrep, zato alarm namesto tega ustvari zapadlost »izmeri ročno«, ročni vnos pa poteka po običajnem postopku odstopanja.
 
-## 1. Database schema
+## 1. Shema podatkovne baze
 
-Conventions as in `haccp-core` (`uuidv7()`, `organization_id` on every table, `updated_at` with `ov_bump_updated_at`,
-`date` for legal days, `numeric(5,1)` temperatures, `ov_reject_change` for immutable tables). Kysely types go into
-`src/server/db.ts`.
+Dogovori kot v `haccp-core` (`uuidv7()`, `organization_id` v vsaki tabeli, `updated_at` z `ov_bump_updated_at`, `date` za pravno pomembne dneve, temperature `numeric(5,1)`, `ov_reject_change` za nespremenljive tabele). Tipi Kysely sodijo v `src/server/db.ts`.
 
-| File | Content |
+| Datoteka | Vsebina |
 |---|---|
-| `0008_haccp_sites.sql` | `site`, `area`, `station_profile`; site and area columns on `equipment`, `check_template`, `closed_day`, `check_due`, `inspector_link`; `check_due.origin`, postpone and note columns; re-created unique indexes |
-| `0009_haccp_entry_v2.sql` | `check_entry`: `canonical_version`, `site_id`, `note`, `capture`, `via = 'sensor'`, nullable performer for sensors; template categories `incident`, `checklist`, `audit`; `sync_receipt` |
+| `0008_haccp_sites.sql` | `site`, `area`, `station_profile`; stolpca lokacije in območja na `equipment`, `check_template`, `closed_day`, `check_due`, `inspector_link`; `check_due.origin`, stolpca prestavitve in opombe; znova ustvarjeni enolični indeksi |
+| `0009_haccp_entry_v2.sql` | `check_entry`: `canonical_version`, `site_id`, `note`, `capture`, `via = 'sensor'`, izvajalec pri senzorjih lahko null; kategorije predlog `incident`, `checklist`, `audit`; `sync_receipt` |
 | `0010_haccp_findings.sql` | `finding` |
-| `0011_haccp_notify.sql` | notification settings on `haccp_settings`, `notification_pref`, `notification`, `file.valid_until` |
-| `0012_haccp_sensors.sql` | `sensor_source`, `sensor_reading` (append-only), `sensor_alarm` |
+| `0011_haccp_notify.sql` | nastavitve obvestil na `haccp_settings`, `notification_pref`, `notification`, `file.valid_until` |
+| `0012_haccp_sensors.sql` | `sensor_source`, `sensor_reading` (samo dodajanje), `sensor_alarm` |
 
 ### 0008_haccp_sites.sql
 
