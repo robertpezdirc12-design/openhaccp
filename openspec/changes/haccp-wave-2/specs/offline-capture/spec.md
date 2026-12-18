@@ -1,81 +1,81 @@
 ## ADDED Requirements
 
-### Requirement: Installierbare App
-Das System MUSS (SHALL) als Progressive Web App installierbar sein: ein Manifest unter `/manifest.webmanifest` mit Name, Kurzname, Themenfarbe und Symbolen aus `src/shared/brand.ts`, Startadresse `/` und Anzeige `standalone`, und ein Service Worker unter `/sw.js`, der die App-Hülle und die gebauten Assets zwischenspeichert. Antworten unter `/api/` und die öffentliche Prüfansicht DÜRFEN NICHT im Service Worker zwischengespeichert werden.
+### Requirement: Namestljiva aplikacija
+Sistem MORA (SHALL) biti namestljiv kot Progressive Web App: manifest na `/manifest.webmanifest` z imenom, kratkim imenom, barvo teme in ikonami iz `src/shared/brand.ts`, začetnim naslovom `/` in prikazom `standalone` ter storitveni delavec na `/sw.js`, ki predpomni lupino aplikacije in zgrajena sredstva. Odgovori pod `/api/` in javni pogled za pregled se v storitvenem delavcu NE SMEJO predpomniti.
 
-#### Scenario: App ohne Netz öffnen
-- **WHEN** ein Telefon, das die App einmal online geöffnet hat, ohne Netz die installierte App startet
-- **THEN** erscheint Heute aus dem Offline-Paket mit dem Hinweis „Offline – Einträge werden gesendet, sobald Netz da ist“
+#### Scenario: Odpiranje aplikacije brez omrežja
+- **WHEN** telefon, ki je aplikacijo enkrat odprl s povezavo, brez omrežja zažene nameščeno aplikacijo
+- **THEN** se iz paketa za delo brez povezave prikaže Danes z opozorilom »Brez povezave – vnosi bodo poslani, ko bo omrežje na voljo«
 
-#### Scenario: Keine API-Antworten im Cache
-- **WHEN** jemand nach einer Sitzung den Cache Storage des Browsers durchsieht
-- **THEN** enthält er keine Antwort einer Adresse unter `/api/`
+#### Scenario: Brez odgovorov API v predpomnilniku
+- **WHEN** nekdo po seji pregleda Cache Storage brskalnika
+- **THEN** ne vsebuje odgovorov naslovov pod `/api/`
 
-### Requirement: Offline-Paket
-Das System MUSS (SHALL) unter `GET /api/v1/sync/bundle` je Standort ein Offline-Paket liefern mit den Fälligkeiten von heute und morgen, allen aktiven Vorlagen mit aufgelösten Grenzwerten je Gerät (auch bei Bedarf und Vorfall), Bereichen, Geräten, Ruhetagen der nächsten 7 Tage, der Spanne für „nachgetragen“, den Übersetzungen der Vorlagentexte und den aktiven Mitarbeitenden mit Anzeigename, Initialen, PIN gesetzt, Sperre und Sprache. Das Paket DARF keine Nachweise, Telefonnummern oder E-Mail-Adressen enthalten. Das Gerät MUSS das Paket bei jedem Laden von Heute mit Netz und alle 15 Minuten erneuern und beim Abmelden löschen.
+### Requirement: Paket za delo brez povezave
+Sistem MORA (SHALL) pod `GET /api/v1/sync/bundle` za vsako lokacijo ponuditi paket za delo brez povezave z današnjimi in jutrišnjimi zapadlostmi, vsemi aktivnimi predlogami z razrešenimi omejitvami po napravi (tudi po potrebi in dogodek), območji, napravami, dnevi zaprtja naslednjih 7 dni, časovnim razponom za »pozno vneseno«, prevodi besedil predlog in aktivnimi zaposlenimi s prikaznim imenom, začetnicami, oznako nastavljene kode PIN, zaklepom in jezikom. Paket NE SME vsebovati dokazil, telefonskih številk ali e-poštnih naslovov. Naprava MORA paket obnoviti ob vsakem nalaganju strani Danes z omrežjem in vsakih 15 minut ter ga ob odjavi izbrisati.
 
-#### Scenario: Paket ohne Personaldaten
-- **WHEN** eine Station das Offline-Paket lädt
-- **THEN** enthält es die Namen und Initialen der Mitarbeitenden, aber keine IfSG-Nachweise, keine Telefonnummer und keine E-Mail-Adresse
+#### Scenario: Paket brez kadrovskih podatkov
+- **WHEN** postaja naloži paket za delo brez povezave
+- **THEN** vsebuje imena in začetnice zaposlenih, ne pa dokazil IfSG, telefonskih številk ali e-poštnih naslovov
 
-### Requirement: Warteschlange im Gerät
-Das System MUSS (SHALL) einen Eintrag oder ein Überspringen, das ohne Netz oder nach 8 Sekunden ohne Antwort nicht gesendet werden konnte, im Gerät speichern (IndexedDB) mit einer beim Erfassen erzeugten Kennung, der Messzeit vom Gerät, den Werten, Fotos und gegebenenfalls Person und PIN, und es senden, sobald Netz da ist. Eine Antwort des Servers mit Fehlercode DARF NICHT in die Warteschlange gehen, sondern MUSS sofort angezeigt werden. Heute und die Erfassung MÜSSEN die Zahl ungesendeter Einträge, die Zeit der letzten Übertragung und Konflikte anzeigen; ist der älteste ungesendete Eintrag älter als 24 Stunden, MUSS ein Warnhinweis erscheinen. Mehr als 500 Einträge oder 150 MB Fotos DÜRFEN NICHT gespeichert werden.
+### Requirement: Čakalna vrsta v napravi
+Sistem MORA (SHALL) vnos ali preskok, ki ga brez omrežja ali po 8 sekundah brez odgovora ni bilo mogoče poslati, shraniti v napravi (IndexedDB) z identifikatorjem, ustvarjenim ob vnosu, časom meritve naprave, vrednostmi, fotografijami ter po potrebi osebo in kodo PIN, ter ga poslati, ko je omrežje na voljo. Odgovor strežnika s kodo napake NE SME v čakalno vrsto, temveč se MORA takoj prikazati. Danes in vnos MORATA kazati število neposlanih vnosov, čas zadnjega prenosa in spore; če je najstarejši neposlani vnos starejši od 24 ur, se MORA prikazati opozorilo. Shraniti se NE SME več kot 500 vnosov ali 150 MB fotografij.
 
-#### Scenario: Kühlraum ohne Empfang
-- **WHEN** eine Mitarbeiterin im Kühlraum ohne Netz 3,5 °C für „Kühlraum“ speichert
-- **THEN** zeigt die Kachel „wird gesendet“, die Leiste „1 Eintrag nicht gesendet“, und nach Rückkehr ins WLAN steht der Eintrag mit der Messzeit aus dem Kühlraum im Protokoll
+#### Scenario: Hladilnica brez signala
+- **WHEN** zaposlena v hladilnici brez omrežja shrani 3,5 °C za »Hladilnico«
+- **THEN** ploščica kaže »pošiljanje«, vrstica »1 neposlan vnos«, po vrnitvi v Wi-Fi pa je vnos s časom meritve iz hladilnice v evidenci
 
-#### Scenario: Speicher voll
-- **WHEN** 500 Einträge auf dem Gerät warten
-- **THEN** lehnt die Erfassung weitere Einträge mit „Speicher voll – bitte online gehen“ ab
+#### Scenario: Pomnilnik poln
+- **WHEN** na napravi čaka 500 vnosov
+- **THEN** vnos nadaljnje zapise zavrne z »Pomnilnik je poln – poveži se z omrežjem«
 
-### Requirement: Übertragung mit Belegen
-Das System MUSS (SHALL) unter `POST /api/v1/sync/entries` bis zu 50 Einträge einer Warteschlange annehmen und jeden in einer eigenen Transaktion über denselben Schreibweg wie die Online-Erfassung speichern, mit Bewertung, Abweichung, Hash-Kette und Audit. Jede Kennung DARF höchstens einen Eintrag ergeben: ein erneut gesendeter Eintrag MUSS als `duplicate` mit dem vorhandenen Eintrag beantwortet werden, auch wenn zwei Anfragen mit derselben Kennung gleichzeitig ankommen; die Datenbank MUSS das mit einer eindeutigen Kennung je Organisation am Eintrag sichern. Das Ergebnis je Eintrag MUSS `recorded`, `duplicate`, `obsolete` oder `conflict` mit Fehlercode sein.
+### Requirement: Prenos s potrdili
+Sistem MORA (SHALL) na `POST /api/v1/sync/entries` sprejeti do 50 vnosov čakalne vrste in vsakega v ločeni transakciji shraniti po isti poti kot spletni vnos, z oceno, odstopanjem, verigo zgoščenih vrednosti in revizijo. Vsak identifikator SME povzročiti največ en vnos: ponovno poslani vnos MORA vrniti `duplicate` z obstoječim vnosom tudi ob sočasnih zahtevah z istim identifikatorjem; podatkovna baza MORA to zagotoviti z enoličnim identifikatorjem na organizacijo pri vnosu. Rezultat za vsak vnos MORA biti `recorded`, `duplicate`, `obsolete` ali `conflict` s kodo napake.
 
-#### Scenario: Verbindung reißt während der Übertragung
-- **WHEN** das Gerät dieselben 12 Einträge zweimal sendet, weil die erste Antwort nicht ankam
-- **THEN** gibt es genau 12 Einträge, und die zweite Antwort meldet 12-mal `duplicate`
+#### Scenario: Povezava se prekine med prenosom
+- **WHEN** naprava istih 12 vnosov pošlje dvakrat, ker prvi odgovor ni prispel
+- **THEN** obstaja natanko 12 vnosov in drugi odgovor 12-krat navede `duplicate`
 
-#### Scenario: Zwei Geräte-Tabs senden gleichzeitig
-- **WHEN** dieselbe Warteschlange mit zwei Einträgen im selben Moment zweimal gesendet wird
-- **THEN** gibt es genau zwei Einträge, und je Kennung meldet eine Antwort `recorded` und die andere `duplicate` mit demselben Eintrag
+#### Scenario: Dva zavihka naprave pošiljata hkrati
+- **WHEN** se ista čakalna vrsta z dvema vnosoma v istem trenutku pošlje dvakrat
+- **THEN** obstajata natanko dva vnosa, za vsak identifikator pa en odgovor navede `recorded`, drugi pa `duplicate` z istim vnosom
 
-### Requirement: Gerätezeit und nachgetragen bei Offline-Einträgen
-Das System MUSS (SHALL) bei Offline-Einträgen die Messzeit des Geräts unverändert speichern, die Abweichung der Geräteuhr aus der beim Senden mitgeschickten Gerätezeit und der Serverzeit berechnen und am Eintrag speichern; die Regel „nachgetragen“ von `haccp-core` MUSS unverändert gelten. Eine Abweichung über 2 Minuten MUSS den Eintrag als „Gerätezeit weicht ab“ kennzeichnen; die Prüfung auf Messzeiten in der Zukunft MUSS die gemessene Abweichung berücksichtigen, die 30-Tage-Grenze nicht. Jeder Offline-Eintrag MUSS als „offline erfasst“ gekennzeichnet sein.
+### Requirement: Čas naprave in pozni vnosi brez povezave
+Sistem MORA (SHALL) pri vnosih brez povezave nespremenjeno shraniti čas meritve naprave, iz časa naprave, poslanega ob pošiljanju, in časa strežnika izračunati odstopanje ure naprave ter ga shraniti pri vnosu; pravilo »pozno vneseno« iz `haccp-core` MORA ostati nespremenjeno. Odstopanje več kot 2 minuti MORA vnos označiti z »čas naprave odstopa«; preverjanje prihodnjih časov meritve MORA upoštevati izmerjeno odstopanje, 30-dnevna omejitev pa ne. Vsak vnos brez povezave MORA biti označen z »vneseno brez povezave«.
 
-#### Scenario: Drei Stunden offline
-- **WHEN** eine Messung um 07:10 offline erfasst und um 10:15 gesendet wird (Spanne 60 Minuten)
-- **THEN** hat der Eintrag die Messzeit 07:10, ist „nachgetragen“ und „offline erfasst“
+#### Scenario: Tri ure brez povezave
+- **WHEN** je meritev ob 07:10 vnesena brez povezave in poslana ob 10:15 (razpon 60 minut)
+- **THEN** ima vnos čas meritve 07:10 ter oznaki »pozno vneseno« in »vneseno brez povezave«
 
-#### Scenario: Tablet-Uhr geht 10 Minuten vor
-- **WHEN** ein Tablet, dessen Uhr 10 Minuten vorgeht, einen Offline-Eintrag sendet
-- **THEN** speichert das System ihn mit der Gerätezeit, kennzeichnet ihn „Gerätezeit weicht ab (+10 min)“ und lehnt ihn nicht als Zukunftszeit ab
+#### Scenario: Ura tablice prehiteva 10 minut
+- **WHEN** tablica, katere ura prehiteva 10 minut, pošlje vnos brez povezave
+- **THEN** ga sistem shrani s časom naprave, označi »čas naprave odstopa (+10 min)« in ga ne zavrne kot prihodnji čas
 
-### Requirement: PIN-Prüfung beim Senden
-Das System MUSS (SHALL) offline an einer Station Name und PIN wie online abfragen, die PIN nur verschlüsselt mit einem nicht exportierbaren Geräteschlüssel im jeweiligen Eintrag der Warteschlange halten und nach dem endgültigen Ergebnis löschen. Das Gerät DARF keine PIN-Hashes speichern oder PINs selbst prüfen. Der Server MUSS die PIN beim Senden mit der Sperrregel aus `station-mode` prüfen, je Paar aus Person und PIN einer Übertragung einmal; eine falsche oder gesperrte PIN MUSS alle Einträge dieses Paars als Konflikt zurückgeben, ohne sie zu speichern.
+### Requirement: Preverjanje kode PIN ob pošiljanju
+Sistem MORA (SHALL) na postaji brez povezave zahtevati ime in PIN kot pri spletnem vnosu, PIN v posameznem vnosu čakalne vrste hraniti samo šifriran z neizvoznim ključem naprave in ga po dokončnem rezultatu izbrisati. Naprava NE SME shranjevati zgoščenih vrednosti kod PIN ali sama preverjati kod PIN. Strežnik MORA ob pošiljanju preveriti PIN s pravilom zaklepa iz `station-mode`, enkrat za vsak par osebe in kode PIN v prenosu; napačni ali zaklenjeni PIN MORA vse vnose tega para vrniti kot spor, ne da bi jih shranil.
 
-#### Scenario: Falsche PIN offline
-- **WHEN** jemand offline unter dem Namen Ayşe mit einer falschen PIN zwei Messungen erfasst und das Gerät sie später sendet
-- **THEN** werden beide nicht gespeichert, das Gerät zeigt sie unter „Nicht zugeordnet“, und Ayşes Fehlversuchszähler steigt um eins
+#### Scenario: Napačni PIN brez povezave
+- **WHEN** nekdo brez povezave pod imenom Ayşe z napačnim PIN vnese dve meritvi in ju naprava pozneje pošlje
+- **THEN** se nobena ne shrani, naprava ju pokaže pod »Nedodeljeno«, števec Ayşinih napačnih poskusov pa se poveča za ena
 
-#### Scenario: Richtige PIN offline
-- **WHEN** Ayşe offline mit ihrer richtigen PIN erfasst
-- **THEN** nennt der Eintrag nach dem Senden Ayşe als ausführende Person und den Stationszugang als erfassenden Zugang
+#### Scenario: Pravilni PIN brez povezave
+- **WHEN** Ayşe brez povezave vnese s pravilnim PIN
+- **THEN** jo vnos po pošiljanju navede kot izvajalko in račun postaje kot račun vnosa
 
-### Requirement: Konflikte und Zuordnung zu Fälligkeiten
-Das System MUSS (SHALL) einen Offline-Eintrag für eine inzwischen erledigte oder übersprungene Fälligkeit ohne Fälligkeit speichern und kennzeichnen, statt ihn abzulehnen; einen Offline-Eintrag ohne Fälligkeit für eine geplante Vorlage MUSS es der offenen oder versäumten Fälligkeit desselben Geräts und Standorts zuordnen, deren Zeitfenster die Messzeit enthält. Bewertet wird gegen die Vorlagenversion, die zur Messzeit galt. Ein offline gespeichertes Überspringen einer inzwischen erledigten Fälligkeit MUSS als `obsolete` entfallen.
+### Requirement: Spori in dodelitev zapadlostim
+Sistem MORA (SHALL) vnos brez povezave za medtem opravljeno ali preskočeno zapadlost shraniti brez zapadlosti in ga označiti, namesto da bi ga zavrnil; vnos brez povezave brez zapadlosti za načrtovano predlogo MORA dodeliti odprti ali zamujeni zapadlosti iste naprave in lokacije, katere časovno okno vsebuje čas meritve. Ocena uporablja različico predloge, ki je veljala ob meritvi. Preskok brez povezave za medtem opravljeno zapadlost MORA odpasti kot `obsolete`.
 
-#### Scenario: Zwei Geräte messen denselben Kühlschrank
-- **WHEN** Tablet und Telefon offline beide „Kühlschrank 1“ für das Fenster bis 09:00 erfassen
-- **THEN** erledigt der zuerst gesendete Eintrag die Fälligkeit, und der zweite steht ebenfalls im Protokoll, gekennzeichnet „Fälligkeit war schon erledigt“
+#### Scenario: Dve napravi merita isti hladilnik
+- **WHEN** tablica in telefon brez povezave oba vneseta »Hladilnik 1« za okno do 09:00
+- **THEN** prvi poslani vnos opravi zapadlost, drugi pa je prav tako v evidenci z oznako »zapadlost je bila že opravljena«
 
-### Requirement: Verwerfen nur mit Grund
-Das System DARF einen erfassten, aber nicht gespeicherten Eintrag NICHT stillschweigend löschen; es MUSS (SHALL) Konflikte im Gerät auflisten, erneutes Senden nach Auswahl von Person und PIN erlauben und Verwerfen nur mit einer Begründung von 3 bis 300 Zeichen durch Küchenleitung oder Inhaber:in (eigener Zugang mit `deviations:write` oder PIN einer Person mit dieser Küchenrolle) zulassen. Das Verwerfen MUSS als `sync.discarded` mit dem vollständigen erfassten Inhalt protokolliert werden.
+### Requirement: Zavrnitev samo z razlogom
+Sistem NE SME tiho izbrisati vnesenega, a neshranjenega vnosa; MORA (SHALL) prikazati spore v napravi, omogočiti ponovno pošiljanje po izbiri osebe in kode PIN ter zavrnitev dovoliti samo z razlogom od 3 do 300 znakov s strani vodje kuhinje ali lastnika (lastni račun z `deviations:write` ali PIN osebe s to vlogo v kuhinji). Zavrnitev se MORA zabeležiti kot `sync.discarded` s celotno vneseno vsebino.
 
-#### Scenario: Ausgeschiedene Aushilfe
-- **WHEN** ein Offline-Eintrag einer inzwischen archivierten Aushilfe nicht gespeichert werden kann und die Küchenleitung ihn mit Grund „Person ausgeschieden, Messung von Hand wiederholt“ verwirft
-- **THEN** verschwindet er vom Gerät, und das Audit-Protokoll enthält `sync.discarded` mit Werten, Messzeit und Grund
+#### Scenario: Pomočnik ni več zaposlen
+- **WHEN** vnosa brez povezave za medtem arhiviranega pomočnika ni mogoče shraniti in ga vodja kuhinje zavrne z razlogom »Oseba ni več zaposlena, meritev ročno ponovljena«
+- **THEN** izgine iz naprave, revizijski dnevnik pa vsebuje `sync.discarded` z vrednostmi, časom meritve in razlogom
 
-#### Scenario: Mitarbeiterin will verwerfen
-- **WHEN** eine Mitarbeiter:in ohne Küchenrolle Küchenleitung einen Konflikt verwerfen will
-- **THEN** lehnt das System ab und verlangt die PIN der Küchenleitung oder Inhaber:in
+#### Scenario: Zaposlena želi zavrniti
+- **WHEN** zaposleni brez vloge vodje kuhinje želi zavrniti spor
+- **THEN** sistem to zavrne in zahteva PIN vodje kuhinje ali lastnika
