@@ -6,6 +6,15 @@ import { documents } from './documents.ts';
  * keys. Problem texts are in problems.ts, keyed by their German text.
  */
 const de = {
+  'mail.dns.spfPresent': 'SPF für {domain} ist eingerichtet ({record}). Prüfe, dass Dein Mailserver darin vorkommt.',
+  'mail.dns.spfMissing': 'Für {domain} gibt es keinen SPF-Eintrag. Ohne ihn landen Deine E-Mails oft im Spam.',
+  'mail.dns.dmarcPresent': 'DMARC für {domain} ist eingerichtet.',
+  'mail.dns.dmarcMissing': 'Für {domain} gibt es keinen DMARC-Eintrag (_dmarc.{domain}). Große Postfächer verlangen ihn inzwischen.',
+  'mail.dns.dkim': 'DKIM-Signaturen richtet Dein Mailanbieter ein; frag dort nach, ob sie für diese Absenderadresse aktiv sind.',
+  'mail.excluded.archived': 'archiviert',
+  'mail.excluded.noEmail': 'keine E-Mail-Adresse',
+  'mail.excluded.suppressed': 'Adresse gesperrt (abgemeldet oder unzustellbar)',
+  'mail.excluded.duplicate': 'gleiche Adresse wie eine andere Person',
   // System mails (organisations may replace them with their own text; that text is not translated)
   'mail.invitation.name': 'Einladung für einen Zugang',
   'mail.password_reset.name': 'Passwort zurücksetzen',
@@ -88,6 +97,15 @@ const de = {
 } as const;
 
 const en: Record<keyof typeof de, string> = {
+  'mail.dns.spfPresent': 'SPF is configured for {domain} ({record}). Check that your mail server is included.',
+  'mail.dns.spfMissing': 'There is no SPF record for {domain}. Without one, your emails often end up in spam.',
+  'mail.dns.dmarcPresent': 'DMARC is configured for {domain}.',
+  'mail.dns.dmarcMissing': 'There is no DMARC record for {domain} (_dmarc.{domain}). Major mail providers now require one.',
+  'mail.dns.dkim': 'Your mail provider configures DKIM signatures; ask whether they are enabled for this sender address.',
+  'mail.excluded.archived': 'archived',
+  'mail.excluded.noEmail': 'no email address',
+  'mail.excluded.suppressed': 'address blocked (unsubscribed or undeliverable)',
+  'mail.excluded.duplicate': 'same address as another person',
   'mail.invitation.name': 'Invitation to an account',
   'mail.password_reset.name': 'Password reset',
   'mail.invitation.subject': 'Your account at {{organisation}}',
@@ -167,6 +185,15 @@ const en: Record<keyof typeof de, string> = {
 };
 
 const sl: Record<keyof typeof de, string> = {
+  'mail.dns.spfPresent': 'SPF za domeno {domain} je nastavljen ({record}). Preveri, ali vključuje tvoj poštni strežnik.',
+  'mail.dns.spfMissing': 'Za domeno {domain} ni zapisa SPF. Brez njega sporočila pogosto končajo med neželeno pošto.',
+  'mail.dns.dmarcPresent': 'DMARC za domeno {domain} je nastavljen.',
+  'mail.dns.dmarcMissing': 'Za domeno {domain} ni zapisa DMARC (_dmarc.{domain}). Večji ponudniki pošte ga zdaj zahtevajo.',
+  'mail.dns.dkim': 'Podpise DKIM nastavi ponudnik pošte; vprašaj ga, ali so omogočeni za ta naslov pošiljatelja.',
+  'mail.excluded.archived': 'arhivirana oseba',
+  'mail.excluded.noEmail': 'ni e-poštnega naslova',
+  'mail.excluded.suppressed': 'naslov je blokiran (odjava ali nedostavljiv naslov)',
+  'mail.excluded.duplicate': 'enak naslov kot pri drugi osebi',
   // Systemski naslovi (organizacije jih lahko nadomestijo s svojim besedilom; to besedilo se ne prevaja)
   'mail.invitation.name': 'Vabilo za račun',
   'mail.password_reset.name': 'Ponastavitev gesla',
