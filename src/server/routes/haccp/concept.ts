@@ -209,6 +209,6 @@ export const conceptRoutes: FastifyPluginAsyncZod = async (app) => {
     const v = await one(db, actor, req.params.id);
     const org = await db.selectFrom('organization').select(['name', 'street', 'postal_code', 'city', 'is_demo']).where('id', '=', actor.organizationId).executeTakeFirstOrThrow();
     const pdf = await renderConcept({ org: [org.name, org.street, [org.postal_code, org.city].filter(Boolean).join(' ')].filter((l): l is string => !!l), version: v, demo: config.demoMode || org.is_demo, lang });
-    return reply.header('content-type', 'application/pdf').header('content-disposition', `inline; filename="${lang === 'en' ? 'HACCP-plan' : 'HACCP-Konzept'}-Version-${v.version}.pdf"`).send(pdf);
+    return reply.header('content-type', 'application/pdf').header('content-disposition', `inline; filename="${lang === 'en' ? 'HACCP-plan' : lang === 'sl' ? 'HACCP-nacrt' : 'HACCP-Konzept'}-Version-${v.version}.pdf"`).send(pdf);
   });
 };

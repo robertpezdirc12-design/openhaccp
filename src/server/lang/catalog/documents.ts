@@ -1162,7 +1162,7 @@ const sl: Record<keyof typeof de, string> = {
   'label.staffRecord.ifsg_certificate': 'Potrdilo IfSG',
   'label.staffRecord.ifsg_instruction': 'Navodilo IfSG',
   'label.staffRecord.lmhv_training': 'Higiensko usposabljanje',
-  'label.staffRecord.other_training': 'Drug usposabljanje',
+  'label.staffRecord.other_training': 'Drugo usposabljanje',
   'label.allergen.gluten': 'Gluten vsebujoča žita',
   'label.allergen.crustaceans': 'Raki',
   'label.allergen.eggs': 'Jajca',

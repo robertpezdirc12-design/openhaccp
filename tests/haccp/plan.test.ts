@@ -36,6 +36,23 @@ const definition = (max = 7) => ({
   sourceUrl: 'https://eur-lex.europa.eu/legal-content/DE/TXT/?uri=CELEX:02004R0852-20210324',
 });
 
+describe('localized plan display', () => {
+  it('shows built-in names in Slovenian without changing stored or edited names', async () => {
+    const cookie = k.cookies.owner;
+    await ctx.app.inject({ method: 'PUT', url: '/api/v1/language', headers: { cookie }, payload: { language: 'sl' } });
+    const before = await ctx.db.selectFrom('check_template').select(['id', 'name']).where('id', '=', k.templates.chill).executeTakeFirstOrThrow();
+    const listed = (await k.as('owner').get('/plan/templates')).body.find((t: { id: string }) => t.id === before.id);
+    expect(listed.name).toBe(before.name);
+    expect(listed.displayName).not.toBe(before.name);
+    const profiles = (await k.as('owner').get('/plan/limit-profiles')).body;
+    expect(profiles.find((p: { key: string }) => p.key === 'meat').label).toBe('Meso');
+    expect((await k.as('owner').get('/plan/limit-profiles/meat/versions')).body[0].label).toBe('Meso');
+    await ctx.db.updateTable('check_template').set({ name: 'Moja kontrola' }).where('id', '=', before.id).execute();
+    const edited = (await k.as('owner').get('/plan/templates')).body.find((t: { id: string }) => t.id === before.id);
+    expect(edited.displayName).toBe('Moja kontrola');
+  });
+});
+
 describe('equipment', () => {
   it('creates a unit, assigns it to a template and makes a due for today', async () => {
     const res = await k.as('lead').post('/plan/equipment', { name: 'Kühlschrank Küche 2', kind: 'fridge', limitProfileKey: 'chilled', templateIds: [k.templates.chill] });

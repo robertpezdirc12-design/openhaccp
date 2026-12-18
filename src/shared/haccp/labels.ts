@@ -400,7 +400,7 @@ export const LABELS_SL = {
     ifsg_certificate: 'Potrdilo IfSG (zdravniško potrdilo)',
     ifsg_instruction: 'Navodilo IfSG (poučitev o zdravju)',
     lmhv_training: 'Higiensko usposabljanje',
-    other_training: 'Drug usposabljanje',
+    other_training: 'Drugo usposabljanje',
   },
   HAZARD_KIND: { biological: 'Biološka', chemical: 'Kemična', physical: 'Fizična', allergen: 'Alergen' },
   CLASSIFICATION: { PRP: 'Osnovni ukrep (PRP)', oPRP: 'Operativni osnovni ukrep (oPRP)', CCP: 'Kritična kontrolna točka (CCP)' },

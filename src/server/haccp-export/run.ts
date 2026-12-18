@@ -28,4 +28,4 @@ export async function inspectionPdf(db: Db, organizationId: string, scope: Expor
   });
 }
 
-export const pdfName = (number: string, lang: UiLang = 'de') => `${lang === 'en' ? 'Self-checks' : 'Eigenkontrollen'}-${number}.pdf`;
+export const pdfName = (number: string, lang: UiLang = 'de') => `${lang === 'en' ? 'Self-checks' : lang === 'sl' ? 'Samokontrole' : 'Eigenkontrollen'}-${number}.pdf`;

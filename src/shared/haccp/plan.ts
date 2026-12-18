@@ -68,6 +68,8 @@ export const template = z.object({
   id: z.uuid(),
   key: z.string(),
   name: z.string(),
+  /** Localized display-only name; name remains the editable stored value. */
+  displayName: z.string().optional(),
   category: z.enum(TEMPLATE_CATEGORIES),
   scope: z.enum(['organization', 'equipment']),
   equipmentKinds: z.array(z.string()),

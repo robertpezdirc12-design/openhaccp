@@ -214,7 +214,7 @@ function CreateSheet({ open, onClose, onCreated }: { open: boolean; onClose: () 
           <div className="field">
             <label htmlFor="sns-tpl">{tx('haccp.sns.checkDone')}</label>
             <select id="sns-tpl" className="select" value={tplId} onChange={(e) => setTemplateId(e.target.value)}>
-              {fitting.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+              {fitting.map((t) => <option key={t.id} value={t.id}>{t.displayName ?? t.name}</option>)}
             </select>
           </div>
         ))}

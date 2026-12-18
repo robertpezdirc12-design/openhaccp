@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { DEFAULT_PROFILES, profileLabel } from '../src/server/haccp/limits.ts';
+import { pdfName } from '../src/server/haccp-export/run.ts';
 import { PROBLEM_TEXTS } from '../src/server/lang/catalog/problems.ts';
 import { problemText } from '../src/server/http/problem.ts';
 import { en as packEn } from '../src/server/packs/i18n/en.ts';
@@ -10,6 +12,18 @@ import { translate } from '../src/web/i18n/index.ts';
 const holes = (s: string) => [...s.matchAll(/\{\w+\}/g)].map((m) => m[0]).sort();
 
 describe('Slovenian translations', () => {
+  it('translates only unchanged default profile labels and localizes PDF filenames', () => {
+    for (const p of DEFAULT_PROFILES) {
+      expect(profileLabel(p.key, p.label, 'sl')).not.toBe(p.label);
+      expect(profileLabel(p.key, 'Moje ime', 'sl')).toBe('Moje ime');
+      expect(profileLabel(p.key, p.label, 'en')).toBe(p.label);
+      expect(profileLabel(p.key, p.label, 'de')).toBe(p.label);
+    }
+    expect(pdfName('123', 'sl')).toBe('Samokontrole-123.pdf');
+    expect(pdfName('123', 'de')).toBe('Eigenkontrollen-123.pdf');
+    expect(pdfName('123', 'en')).toBe('Self-checks-123.pdf');
+  });
+
   it('covers capture texts and retains their placeholders', () => {
     expect(Object.keys(sl).sort()).toEqual(Object.keys(de).sort());
     for (const key of Object.keys(de) as (keyof typeof de)[]) {

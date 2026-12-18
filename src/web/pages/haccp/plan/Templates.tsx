@@ -59,7 +59,7 @@ export function TemplatesPage({ canWrite }: { canWrite: boolean }) {
             <li key={t.id}>
               <Link to={`/plan/vorlagen/${t.id}`}>
                 <span className="plan-row-main">
-                  <span className="plan-row-title">{t.name}</span>
+                  <span className="plan-row-title">{t.displayName ?? t.name}</span>
                   <span className="plan-row-meta">
                     {[label(lang, 'TEMPLATE_CATEGORY', t.category), scheduleLabel(t.schedule, lang), t.scope === 'equipment' ? tx(t.equipmentIds.length === 1 ? 'haccp.common.unit1' : 'haccp.common.unitN', { n: t.equipmentIds.length }) : null, ...where(t)].filter(Boolean).join(' · ')}
                   </span>
@@ -72,7 +72,7 @@ export function TemplatesPage({ canWrite }: { canWrite: boolean }) {
           ))}
         </ul>
       )}
-      <Sheet title={id === 'neu' ? tx('haccp.tpl.new') : (current?.name ?? tx('haccp.tpl.sheet'))} open={!!id} onClose={close} footer={id === 'neu' && canWrite ? <button form="tpl-new" className="btn btn-primary btn-block">{tx('haccp.tpl.saveTemplate')}</button> : undefined}>
+      <Sheet title={id === 'neu' ? tx('haccp.tpl.new') : (current?.displayName ?? current?.name ?? tx('haccp.tpl.sheet'))} open={!!id} onClose={close} footer={id === 'neu' && canWrite ? <button form="tpl-new" className="btn btn-primary btn-block">{tx('haccp.tpl.saveTemplate')}</button> : undefined}>
         {id === 'neu' ? canWrite && <NewTemplate onCreated={(tid) => navigate(`/plan/vorlagen/${tid}`)} /> : id && <TemplateSheet key={id} id={id} canWrite={canWrite} onArchived={close} onCopied={(tid) => navigate(`/plan/vorlagen/${tid}`)} />}
       </Sheet>
     </section>

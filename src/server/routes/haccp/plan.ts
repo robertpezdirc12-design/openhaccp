@@ -30,7 +30,8 @@ import { audit, diffOf } from '../../audit.ts';
 import { requireActor } from '../../auth/session.ts';
 import type { CheckTemplateTable, ClosedDayTable, Db, EquipmentTable, HaccpSettingsTable, LimitProfileTable } from '../../db.ts';
 import { orgDay, regenerateDue } from '../../haccp/due.ts';
-import { looserThanAllowed } from '../../haccp/limits.ts';
+import { looserThanAllowed, profileLabel } from '../../haccp/limits.ts';
+import { nameFor } from '../../haccp/forms.ts';
 import { assertIfMatch, setETag, versionOf } from '../../http/concurrency.ts';
 import { notFound, Problem } from '../../http/problem.ts';
 import { requirePermission, type Actor } from '../../policy.ts';
@@ -256,7 +257,7 @@ export const planRoutes: FastifyPluginAsyncZod = async (app) => {
     for (const r of rows) {
       const cur = out.get(r.key);
       if (cur) cur.versions++;
-      else out.set(r.key, { ...profileDto(r), versions: 1 });
+      else out.set(r.key, { ...profileDto(r), label: profileLabel(r.key, r.label, req.uiLang), versions: 1 });
     }
     return [...out.values()];
   });
@@ -266,7 +267,7 @@ export const planRoutes: FastifyPluginAsyncZod = async (app) => {
     requirePermission(actor, 'plan', 'read');
     const rows = await db.selectFrom('limit_profile').selectAll().where('organization_id', '=', actor.organizationId).where('key', '=', req.params.key).orderBy('version', 'desc').execute();
     if (!rows.length) throw notFound('Grenzwertprofil');
-    return rows.map(profileDto);
+    return rows.map((r) => ({ ...profileDto(r), label: profileLabel(r.key, r.label, req.uiLang) }));
   });
 
   app.post('/plan/limit-profiles/:key/versions', { schema: { tags, summary: 'Grenzwert ändern: neue Profilversion mit Begründung (gesetzliche Profile nur strenger)', params: keyParam, body: limitProfileChange, response: { 201: limitProfile } } }, async (req, reply) => {
@@ -288,7 +289,7 @@ export const planRoutes: FastifyPluginAsyncZod = async (app) => {
       return r;
     });
     reply.status(201);
-    return profileDto(row);
+    return { ...profileDto(row), label: profileLabel(row.key, row.label, req.uiLang) };
   });
 
   // ---------- Templates ----------
@@ -300,7 +301,7 @@ export const planRoutes: FastifyPluginAsyncZod = async (app) => {
     if (req.query.category) q = q.where('category', '=', req.query.category);
     const rows = await q.orderBy('position').orderBy('name').execute();
     const links = await assignments(db, actor.organizationId, { templateIds: rows.map((r) => r.id) });
-    return rows.map((r) => templateDto(r, links.filter((l) => l.template_id === r.id).map((l) => l.equipment_id)));
+    return rows.map((r) => ({ ...templateDto(r, links.filter((l) => l.template_id === r.id).map((l) => l.equipment_id)), displayName: req.uiLang === 'sl' ? nameFor(r, 'sl') : r.name }));
   });
 
   app.get('/plan/templates/:id', { schema: { tags, summary: 'Prüfvorlage mit Versionen und Geräten (ETag für If-Match)', params: idParam, response: { 200: templateDetail } } }, async (req, reply) => {
