@@ -1,19 +1,19 @@
 ## ADDED Requirements
 
-### Requirement: Vorfall melden
-Das System MUSS (SHALL) jeder Organisation die Vorlage „Vorfall melden“ (Kategorie Vorfall, bei Bedarf) mitliefern, mit Art (Fremdkörper, Schädlinge gesehen, Gerät ausgefallen, Ware verdorben oder verdächtig, Beschwerde eines Gastes, Sonstiges), Beschreibung als Pflichtfeld, Foto und Vorschlägen für Sofortmaßnahmen, und auf Heute und in der Erfassung eine Schaltfläche „Vorfall melden“ zeigen, auch an der Station und offline. Jede Meldung MUSS als Eintrag mit Abweichung gespeichert werden und eine Sofortmaßnahme verlangen; Nachkontrolle, Abschluss, Sofortmeldung und Eskalation folgen den Regeln für Abweichungen. Bestehende Organisationen MÜSSEN die Vorlage beim ersten Serverstart nach dem Update erhalten.
+### Requirement: Prijava dogodka
+Sistem MORA (SHALL) vsaki organizaciji priložiti predlogo »Prijavi dogodek« (kategorija dogodek, po potrebi) z vrsto (tujek, opaženi škodljivci, okvara naprave, pokvarjena ali sumljiva živila, pritožba gosta, drugo), obveznim opisom, fotografijo in predlogi takojšnjih ukrepov ter na strani Danes in v vnosu pokazati gumb »Prijavi dogodek«, tudi na postaji in brez povezave. Vsaka prijava se MORA shraniti kot vnos z odstopanjem in zahtevati takojšnji ukrep; naknadna kontrola, zaključek, takojšnje obvestilo in eskalacija sledijo pravilom za odstopanja. Obstoječe organizacije MORAJO predlogo dobiti ob prvem zagonu strežnika po posodobitvi.
 
-#### Scenario: Glassplitter in der Salatbar
-- **WHEN** eine Mitarbeiterin „Vorfall melden“ tippt, „Fremdkörper“, „Glassplitter in der Salatbar“, ein Foto und „Salatbar geleert und entsorgt“ erfasst
-- **THEN** gibt es einen Eintrag im Protokoll und eine offene Abweichung der Art Vorfall mit Foto und Maßnahme
+#### Scenario: Stekleni drobci v solatnem baru
+- **WHEN** zaposlena izbere »Prijavi dogodek«, vnese »Tujek«, »Stekleni drobci v solatnem baru«, fotografijo in »Solatni bar izpraznjen in živila zavržena«
+- **THEN** obstajata vnos v evidenci in odprto odstopanje vrste dogodek s fotografijo in ukrepom
 
-#### Scenario: Ohne Beschreibung
-- **WHEN** jemand einen Vorfall ohne Beschreibung speichert
-- **THEN** wird nichts gespeichert, und die Erfassung verlangt die Beschreibung
+#### Scenario: Brez opisa
+- **WHEN** nekdo shrani dogodek brez opisa
+- **THEN** se nič ne shrani in vnos zahteva opis
 
-### Requirement: Vorfälle in Abweichungen
-Das System MUSS (SHALL) unter Abweichungen nach Art filtern lassen (Kontrolle, Vorfall, alle), Vorfälle mit eigenem Kennzeichen zeigen und im Kontroll-PDF in einem eigenen Abschnitt mit Art, Beschreibung, Maßnahme, Nachkontrolle und Abschluss auflisten.
+### Requirement: Dogodki med odstopanji
+Sistem MORA (SHALL) pri odstopanjih omogočiti filtriranje po vrsti (kontrola, dogodek, vse), dogodke prikazati z lastno oznako in jih v PDF za pregled našteti v posebnem razdelku z vrsto, opisom, ukrepom, naknadno kontrolo in zaključkom.
 
-#### Scenario: Nur Vorfälle
-- **WHEN** die Küchenleitung unter Abweichungen „Vorfälle“ wählt
-- **THEN** zeigt die Liste nur Abweichungen aus Vorfallmeldungen, die offenen zuerst
+#### Scenario: Samo dogodki
+- **WHEN** vodja kuhinje med odstopanji izbere »Dogodki«
+- **THEN** seznam pokaže samo odstopanja iz prijav dogodkov, odprta najprej

@@ -1,26 +1,26 @@
 ## ADDED Requirements
 
-### Requirement: Kanonische Form 2
-Das System MUSS (SHALL) neue Einträge mit der kanonischen Form 2 verketten, die zusätzlich Standort, Bemerkung und Erfassungsart (online, offline mit Geräteerkennung, Erfassungszeit und Uhrabweichung, Fühler mit Quelle und Messwert) enthält, und die Form je Eintrag speichern. Die Kettenprüfung MUSS jeden Eintrag mit seiner eigenen Form nachrechnen, sodass Einträge aus `haccp-core` unverändert gültig bleiben. Namen DÜRFEN weiterhin nicht in die kanonische Form eingehen.
+### Requirement: Kanonična oblika 2
+Sistem MORA (SHALL) nove vnose povezati s kanonično obliko 2, ki dodatno vsebuje lokacijo, opombo in način vnosa (spletno, brez povezave z identifikacijo naprave, časom vnosa in odstopanjem ure, senzor z virom in meritvijo), ter obliko shraniti pri vsakem vnosu. Preverjanje verige MORA vsak vnos izračunati z njegovo obliko, tako da vnosi iz `haccp-core` ostanejo nespremenjeno veljavni. Imena še vedno NE SMEJO biti del kanonične oblike.
 
-#### Scenario: Gemischte Kette
-- **WHEN** eine Organisation 500 Einträge der Form 1 und danach 200 der Form 2 hat und jemand die Kette prüft
-- **THEN** meldet das System `ok: true` mit 700 Einträgen
+#### Scenario: Mešana veriga
+- **WHEN** ima organizacija 500 vnosov oblike 1 in nato 200 oblike 2 ter nekdo preveri verigo
+- **THEN** sistem vrne `ok: true` s 700 vnosi
 
-#### Scenario: Bemerkung manipuliert
-- **WHEN** ein Datenbank-Superuser bei abgeschalteten Triggern die Bemerkung eines Eintrags der Form 2 ändert
-- **THEN** meldet die Kettenprüfung `ok: false` mit der Nummer dieses Eintrags
+#### Scenario: Spremenjena opomba
+- **WHEN** superuporabnik baze ob izklopljenih sprožilnikih spremeni opombo vnosa oblike 2
+- **THEN** preverjanje verige vrne `ok: false` s številko tega vnosa
 
-### Requirement: Kennzeichen der Erfassungsart
-Das System MUSS (SHALL) in Protokoll, Detailansicht, CSV, XLSX, Eintrags-PDF und Kontroll-PDF neben „nachgetragen“ und „korrigiert“ die Kennzeichen „offline erfasst“, „Fühler“, „Gerätezeit weicht ab (±n min)“ und „Fälligkeit war schon erledigt“ zeigen und das Protokoll danach sowie nach Standort und Bereich filtern lassen.
+### Requirement: Oznake načina vnosa
+Sistem MORA (SHALL) v evidenci, podrobnostih, CSV, XLSX, PDF vnosa in PDF za pregled poleg »pozno vneseno« in »popravljeno« prikazati oznake »vneseno brez povezave«, »senzor«, »čas naprave odstopa (±n min)« in »zapadlost je bila že opravljena« ter omogočiti filtriranje evidence po njih, lokaciji in območju.
 
-#### Scenario: Nur Offline-Einträge
-- **WHEN** die Inhaber:in im Protokoll nach „offline erfasst“ filtert
-- **THEN** zeigt die Liste nur Einträge, die über die Warteschlange eines Geräts kamen, jeweils mit Mess- und Speicherzeit
+#### Scenario: Samo vnosi brez povezave
+- **WHEN** lastnik v evidenci filtrira po »vneseno brez povezave«
+- **THEN** seznam pokaže samo vnose iz čakalne vrste naprave, vsakega s časom meritve in shranitve
 
-### Requirement: Temperaturverlauf je Gerät
-Das System MUSS (SHALL) im Protokoll für ein Gerät und einen Zeitraum bis 92 Tage einen Temperaturverlauf zeigen: gültige Messwerte der Einträge (neueste der Korrekturkette), Fühlerwerte falls vorhanden, den Grenzbereich als Band, Abweichungen markiert und Lücken (versäumt, Ruhetag) sichtbar. Der Verlauf MUSS auch als Tabelle lesbar sein, Status nie nur über Farbe.
+### Requirement: Temperaturni potek po napravi
+Sistem MORA (SHALL) v evidenci za napravo in obdobje do 92 dni pokazati temperaturni potek: veljavne meritve vnosov (najnovejši v verigi popravkov), vrednosti senzorja, če obstajajo, območje omejitve kot pas, označena odstopanja in vidne vrzeli (zamujeno, dan zaprtja). Potek MORA biti berljiv tudi kot tabela, stanje nikoli samo z barvo.
 
-#### Scenario: Monatsverlauf Tiefkühler
-- **WHEN** die Küchenleitung für „Tiefkühler 1“ den November öffnet
-- **THEN** zeigt der Verlauf die täglichen Werte, das Band bis −18 °C, die eine Abweichung als markierten Punkt mit Text und die zwei Ruhetage als Lücke
+#### Scenario: Mesečni potek zamrzovalnika
+- **WHEN** vodja kuhinje za »Zamrzovalnik 1« odpre november
+- **THEN** potek pokaže dnevne vrednosti, pas do −18 °C, eno odstopanje kot označeno točko z besedilom in dva dneva zaprtja kot vrzel

@@ -1,8 +1,8 @@
 ## ADDED Requirements
 
-### Requirement: Gültigkeitsdatum von Dokumenten
-Das System MUSS (SHALL) für eine Datei in der Dokumentenablage ein Gültig-bis-Datum annehmen (für alle Fassungen der Datei, `document.validity_updated`), es in der Liste mit „läuft in n Tagen ab“ oder „abgelaufen“ als Text und Symbol zeigen und Zugänge mit der Art `document_expiry` (Vorgabe: Schreibrecht auf `documents`) 30 Tage vor dem Ablauf und am Ablauftag per E-Mail erinnern; ablaufende Dokumente MÜSSEN im Tagesbericht stehen.
+### Requirement: Datum veljavnosti dokumentov
+Sistem MORA (SHALL) za datoteko v dokumentni shrambi sprejeti datum veljavnosti do (za vse različice datoteke, `document.validity_updated`), ga na seznamu prikazati kot »poteče čez n dni« ali »poteklo« z besedilom in simbolom ter račune vrste `document_expiry` (privzeto pravica pisanja `documents`) po e-pošti opomniti 30 dni pred potekom in na dan poteka; dokumenti, ki potečejo, MORAJO biti v dnevnem poročilu.
 
-#### Scenario: Bericht der Schädlingsbekämpfung
-- **WHEN** die Inhaber:in den Prüfbericht des Schädlingsbekämpfers mit „gültig bis 31.03.2027“ ablegt
-- **THEN** erhält sie am 01.03.2027 und am 31.03.2027 je eine Erinnerung, und die Liste zeigt ab dem 01.04.2027 „abgelaufen“
+#### Scenario: Poročilo izvajalca zatiranja škodljivcev
+- **WHEN** lastnik shrani poročilo z »velja do 31. 3. 2027«
+- **THEN** 1. 3. 2027 in 31. 3. 2027 prejme opomnik, seznam pa od 1. 4. 2027 kaže »poteklo«

@@ -1,26 +1,26 @@
 ## ADDED Requirements
 
-### Requirement: Betriebsbegehung
-Das System MUSS (SHALL) Vorlagen der Kategorie Begehung mit dem Kennzeichen „Mängelliste“ erlauben und jeder Organisation eine Vorlage „Betriebsbegehung“ (monatlich, Abschnitte und etwa 25 Ja/Nein-Punkte zu Bau, Sauberkeit, Personalhygiene, Lagerung, Kennzeichnung, Abfall und Schädlingen nach VO (EG) 852/2004 Anhang II) mitliefern. Bei einer Begehung MUSS jeder nicht erfüllte Punkt einen Mangel ergeben; der Eintrag MUSS dann als Abweichung mit der Maßnahme „In die Mängelliste übernommen“ gespeichert werden, ohne eine Sofortmaßnahme zu verlangen und ohne einen Abweichungsdatensatz anzulegen.
+### Requirement: Ogled obrata
+Sistem MORA (SHALL) dovoliti predloge kategorije ogled z oznako »Seznam pomanjkljivosti« in vsaki organizaciji priložiti predlogo »Ogled obrata« (mesečno, razdelki in približno 25 točk da/ne o stavbi, čistoči, higieni osebja, shranjevanju, označevanju, odpadkih in škodljivcih po Prilogi II Uredbe (ES) št. 852/2004). Pri ogledu MORA vsaka neizpolnjena točka ustvariti pomanjkljivost; vnos se MORA shraniti kot odstopanje z ukrepom »Preneseno na seznam pomanjkljivosti«, brez zahteve po takojšnjem ukrepu in brez ustvarjanja zapisa odstopanja.
 
-#### Scenario: Begehung mit drei Mängeln
-- **WHEN** die Küchenleitung die Begehung mit drei „Nein“ speichert
-- **THEN** gibt es einen Eintrag im Protokoll und drei offene Mängel mit Frist in 7 Tagen, aber keine Abweichung
+#### Scenario: Ogled s tremi pomanjkljivostmi
+- **WHEN** vodja kuhinje shrani ogled s tremi odgovori »Ne«
+- **THEN** obstajajo vnos v evidenci in tri odprte pomanjkljivosti z rokom 7 dni, ne pa odstopanje
 
-### Requirement: Mängelliste
-Das System MUSS (SHALL) unter Abweichungen eine Mängelliste zeigen (offen zuerst, überfällige markiert), je Mangel Titel, Standort, Bereich, Begehung, verantwortliche Person (Freitext), Frist und Notiz, mit Schreibrecht auf `deviations` änderbar (`finding.updated`, If-Match) und mit einer Erledigungsnotiz von 3 bis 1000 Zeichen abschließbar (`finding.closed`). Mitarbeiter:innen DÜRFEN Mängel sehen, aber nicht ändern.
+### Requirement: Seznam pomanjkljivosti
+Sistem MORA (SHALL) pod Odstopanja pokazati seznam pomanjkljivosti (odprte najprej, zamujene označene), pri vsaki naslov, lokacijo, območje, ogled, odgovorno osebo (prosto besedilo), rok in opombo, ki jih je s pravico pisanja `deviations` mogoče spremeniti (`finding.updated`, If-Match), ter omogočiti zaključek z opombo od 3 do 1000 znakov (`finding.closed`). Zaposleni SMEJO pomanjkljivosti videti, ne pa spreminjati.
 
-#### Scenario: Mangel erledigt
-- **WHEN** die Küchenleitung beim Mangel „Fliesenfuge hinter dem Herd defekt“ „Fuge erneuert am 10.12.“ einträgt und abschließt
-- **THEN** ist der Mangel erledigt mit Zeit und Zugang und erscheint so im Kontroll-PDF
+#### Scenario: Odpravljena pomanjkljivost
+- **WHEN** vodja kuhinje pri pomanjkljivosti »Poškodovana fuga za štedilnikom« vnese »Fuga obnovljena 10. 12.« in jo zaključi
+- **THEN** je pomanjkljivost zaključena s časom in računom ter tako prikazana v PDF za pregled
 
-#### Scenario: Mitarbeiterin schließt Mangel
-- **WHEN** eine Mitarbeiter:in einen Mangel abschließen will
-- **THEN** antwortet die API mit 403 und nennt `deviations:write`
+#### Scenario: Zaposlena zaključi pomanjkljivost
+- **WHEN** zaposleni poskusi zaključiti pomanjkljivost
+- **THEN** API odgovori s 403 in navede `deviations:write`
 
-### Requirement: Mängel in Zahlen und Bericht
-Das System MUSS (SHALL) überfällige Mängel in der Zahl am Navigationseintrag Abweichungen mitzählen und im Kontroll-PDF einen Abschnitt mit den im Zeitraum entstandenen, erledigten und am Ende des Zeitraums offenen Mängeln zeigen.
+### Requirement: Pomanjkljivosti v številih in poročilu
+Sistem MORA (SHALL) zamujene pomanjkljivosti prišteti številu pri navigacijskem vnosu Odstopanja in v PDF za pregled prikazati razdelek s pomanjkljivostmi, nastalimi, zaključenimi in ob koncu obdobja odprtimi v izbranem obdobju.
 
-#### Scenario: Überfälliger Mangel
-- **WHEN** eine Abweichung und ein überfälliger Mangel offen sind
-- **THEN** zeigt der Eintrag Abweichungen die Zahl 2
+#### Scenario: Zamujena pomanjkljivost
+- **WHEN** sta odprta eno odstopanje in ena zamujena pomanjkljivost
+- **THEN** vnos Odstopanja pokaže število 2

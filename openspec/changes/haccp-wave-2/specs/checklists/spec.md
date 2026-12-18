@@ -1,26 +1,26 @@
 ## ADDED Requirements
 
-### Requirement: Freie Checklisten
-Das System MUSS (SHALL) Vorlagen der Kategorie Checkliste mit bis zu 60 Feldern erlauben, dazu die Feldtypen Abschnitt (Überschrift ohne Wert) und Hinweis (Text bis 1000 Zeichen, optional mit Bild, ohne Wert). Abschnitte und Hinweise DÜRFEN NICHT in den Werten eines Eintrags erscheinen; eine Vorlage MUSS mindestens ein Feld mit Wert haben. Checklisten nutzen dieselben Zeitpläne, Grenzwerte, Abweichungen und die Hash-Kette wie jede Vorlage.
+### Requirement: Prosti kontrolni seznami
+Sistem MORA (SHALL) dovoliti predloge kategorije kontrolni seznam z največ 60 polji in vrstama polj razdelek (naslov brez vrednosti) ter opomba (besedilo do 1000 znakov, neobvezna slika, brez vrednosti). Razdelki in opombe se NE SMEJO pojaviti med vrednostmi vnosa; predloga MORA imeti vsaj eno polje z vrednostjo. Kontrolni seznami uporabljajo enake urnike, omejitve, odstopanja in verigo zgoščenih vrednosti kot druge predloge.
 
-#### Scenario: Schließdienst-Checkliste
-- **WHEN** die Küchenleitung eine Checkliste „Schließdienst“ mit den Abschnitten „Küche“ und „Gastraum“ und 18 Ja/Nein-Punkten anlegt
-- **THEN** zeigt die Erfassung die Punkte unter den Abschnitten, und der Eintrag enthält nur die 18 Antworten
+#### Scenario: Kontrolni seznam ob zapiranju
+- **WHEN** vodja kuhinje ustvari seznam »Zapiranje« z razdelkoma »Kuhinja« in »Jedilnica« ter 18 točkami da/ne
+- **THEN** vnos pokaže točke pod razdelkoma, zapis pa vsebuje samo 18 odgovorov
 
-### Requirement: Antwort „trifft nicht zu“
-Das System MUSS (SHALL) für Felder, deren Vorlage es erlaubt, die Antwort „trifft nicht zu“ mit einer Begründung von 3 bis 200 Zeichen annehmen; solche Felder MÜSSEN als beantwortet gelten, DÜRFEN keine Abweichung auslösen und MÜSSEN in Protokoll, Eintrags-PDF und Kontroll-PDF mit Begründung erscheinen. Ohne Begründung MUSS die Antwort abgelehnt werden.
+### Requirement: Odgovor »ne velja«
+Sistem MORA (SHALL) za polja, pri katerih predloga to dovoljuje, sprejeti odgovor »ne velja« z razlogom od 3 do 200 znakov; taka polja MORAJO veljati za odgovorjena, NE SMEJO povzročiti odstopanja in se MORAJO z razlogom pojaviti v evidenci, PDF vnosa in PDF za pregled. Brez razloga MORA odgovor zavrniti.
 
-#### Scenario: Kein Frittieren heute
-- **WHEN** jemand beim Punkt „Fritteuse gereinigt“ „trifft nicht zu“ mit „Fritteuse heute nicht benutzt“ wählt
-- **THEN** ist der Eintrag in Ordnung, und das PDF zeigt „trifft nicht zu – Fritteuse heute nicht benutzt“
+#### Scenario: Danes ni cvrtja
+- **WHEN** nekdo pri »Cvrtnik očiščen« izbere »ne velja« z razlogom »Cvrtnik danes ni bil uporabljen«
+- **THEN** je vnos v redu in PDF pokaže »ne velja – Cvrtnik danes ni bil uporabljen«
 
-### Requirement: PDF je Eintrag
-Das System MUSS (SHALL) für jeden Eintrag mit Leserecht auf `checks` ein A4-PDF liefern mit Organisation, Standort, Vorlage und Version, Rechtsgrundlage, Mess- und Speicherzeit, ausführender Person (Initialen nach Anonymisierung), allen Feldern in Reihenfolge mit Abschnitten, Grenzwerten und Bewertung, „trifft nicht zu“ mit Grund, Bemerkung, Sofortmaßnahme, Fotos als Vorschaubild, Unterschrift, Mängeln, Kennzeichen (nachgetragen, korrigiert, offline, Fühler, Gerätezeit) sowie Laufnummer und Hash des Eintrags.
+### Requirement: PDF posameznega vnosa
+Sistem MORA (SHALL) za vsak vnos ob pravici branja `checks` ponuditi PDF A4 z organizacijo, lokacijo, predlogo in različico, pravno podlago, časom meritve in shranitve, izvajalcem (začetnicami po anonimizaciji), vsemi polji po vrsti z razdelki, omejitvami in oceno, odgovorom »ne velja« z razlogom, opombo, takojšnjim ukrepom, predogledi fotografij, podpisom, pomanjkljivostmi, oznakami (pozno vneseno, popravljeno, brez povezave, senzor, čas naprave) ter zaporedno številko in zgoščeno vrednostjo vnosa.
 
-#### Scenario: Begehung als PDF
-- **WHEN** die Inhaber:in die Begehung vom 3. Dezember als PDF öffnet
-- **THEN** enthält es alle Punkte mit Antworten, die drei Mängel und Laufnummer und Hash des Eintrags
+#### Scenario: Ogled kot PDF
+- **WHEN** lastnik odpre PDF ogleda s 3. decembra
+- **THEN** vsebuje vse točke z odgovori, tri pomanjkljivosti ter zaporedno številko in zgoščeno vrednost vnosa
 
-#### Scenario: Fremde Organisation
-- **WHEN** eine andere Organisation das PDF dieses Eintrags abruft
-- **THEN** antwortet das System mit 404
+#### Scenario: Druga organizacija
+- **WHEN** druga organizacija zahteva PDF tega vnosa
+- **THEN** sistem odgovori s 404
