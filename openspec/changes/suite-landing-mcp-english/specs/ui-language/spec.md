@@ -1,37 +1,37 @@
 ## ADDED Requirements
 
-### Requirement: Sprache der Oberfläche
-Das System MUSS (SHALL) die Oberfläche auf Deutsch (`de`) und Englisch (`en`) in einer Instanz anbieten. Die Sprache MUSS in dieser Reihenfolge bestimmt werden: die gespeicherte Wahl des angemeldeten Kontos, sonst die Wahl dieses Geräts (Cookie `ui_lang`), sonst die Vorgabe des Hosts (Hosts aus `EN_HOSTS` Englisch, alle anderen Deutsch). Die sieben Erfassungssprachen der Erfassungsmasken MÜSSEN unverändert bleiben.
+### Requirement: Jezik vmesnika
+Sistem MORA (SHALL) vmesnik v eni namestitvi ponuditi v nemščini (`de`) in angleščini (`en`). Jezik se MORA določiti po vrstnem redu: shranjena izbira prijavljenega računa, sicer izbira te naprave (piškotek `ui_lang`), sicer privzeti jezik gostitelja (gostitelji iz `EN_HOSTS` angleščina, vsi drugi nemščina). Sedem jezikov vnosnih zaslonov MORA ostati nespremenjenih.
 
-#### Scenario: Gespeicherte Wahl schlägt den Host
-- **WHEN** eine Nutzer:in, die Englisch gewählt hat, die App auf dem deutschen Host öffnet
-- **THEN** ist die Oberfläche englisch
+#### Scenario: Shranjena izbira preglasi gostitelja
+- **WHEN** uporabnik, ki je izbral angleščino, odpre aplikacijo na nemškem gostitelju
+- **THEN** je vmesnik v angleščini
 
-#### Scenario: Host-Vorgabe
-- **WHEN** ein Besucher ohne Wahl die Anmeldung auf einem Host aus `EN_HOSTS` öffnet
-- **THEN** ist die Anmeldung englisch
+#### Scenario: Privzeti jezik gostitelja
+- **WHEN** obiskovalec brez izbire odpre prijavo na gostitelju iz `EN_HOSTS`
+- **THEN** je prijava v angleščini
 
-### Requirement: Sprachumschalter
-Das System MUSS (SHALL) einen Sprachumschalter in der App-Leiste, im Menü „Mehr“ auf Telefonen und auf den Anmeldeseiten anbieten, der die jeweils andere Sprache in dieser Sprache nennt. Die Wahl MUSS für das Gerät gespeichert werden und, wenn jemand angemeldet ist, am Konto. In der öffentlichen Demo DARF die Wahl NICHT am geteilten Konto gespeichert werden.
+### Requirement: Preklop jezika
+Sistem MORA (SHALL) ponuditi preklop jezika v vrstici aplikacije, v meniju »Več« na telefonih in na prijavnih straneh, ki drugi jezik navede v tem jeziku. Izbira se MORA shraniti za napravo in, kadar je nekdo prijavljen, za račun. V javni predstavitvi se izbira NE SME shraniti za skupni račun.
 
-#### Scenario: Umschalten bei der Anmeldung
-- **WHEN** ein Besucher auf der Anmeldung „English“ wählt und die Seite neu lädt
-- **THEN** bleibt die Anmeldung englisch
+#### Scenario: Preklop pri prijavi
+- **WHEN** obiskovalec na prijavi izbere »English« in znova naloži stran
+- **THEN** ostane prijava v angleščini
 
-#### Scenario: Demo
-- **WHEN** ein Besucher im Demo-Konto auf Englisch umschaltet
-- **THEN** bleibt das Konto ohne gespeicherte Sprache, und der nächste Besucher sieht die Vorgabe seines Hosts
+#### Scenario: Predstavitev
+- **WHEN** obiskovalec v predstavitvenem računu preklopi na angleščino
+- **THEN** račun ostane brez shranjenega jezika in naslednji obiskovalec vidi privzeti jezik svojega gostitelja
 
-### Requirement: Textkataloge
-Jeder Text der Oberfläche, jede Systemmeldung der API, jede E-Mail, jedes PDF und jeder Export MUSS (SHALL) aus einem Textkatalog mit deutscher Quelle und englischer Fassung kommen. Ein fehlender englischer Text MUSS beim Bauen auffallen. Problemdokumente der API MÜSSEN in der Sprache der Anfrage antworten und `Content-Language` senden.
+### Requirement: Besedilni katalogi
+Vsako besedilo vmesnika, vsako sistemsko sporočilo API, vsako e-poštno sporočilo, vsak PDF in vsak izvoz MORA (SHALL) izvirati iz besedilnega kataloga z nemškim izvirnikom in angleško različico. Manjkajoče angleško besedilo MORA biti zaznano ob gradnji. Dokumenti o težavah API MORAJO odgovoriti v jeziku zahteve in poslati `Content-Language`.
 
-#### Scenario: Problem auf Englisch
-- **WHEN** ein nicht angemeldeter Aufruf mit englischer Sprache `/api/v1/auth/me` abfragt
-- **THEN** lautet der Titel des Problems „Please sign in.“
+#### Scenario: Težava v angleščini
+- **WHEN** neprijavljeni klic v angleščini zahteva `/api/v1/auth/me`
+- **THEN** je naslov težave »Please sign in.«
 
-### Requirement: Rechtsgrundlage bleibt europäisch und deutsch
-Die englische Fassung MUSS (SHALL) eine Übersetzung sein: Grenzwerte, Pflichten und Rechtsgrundlagen MÜSSEN dieselben bleiben und mit ihren Namen genannt werden (Verordnung (EG) Nr. 852/2004, LMHV, IfSG und andere). Die englische Fassung DARF NICHT an britisches oder US-Recht angepasst werden. Demodaten bleiben, wie sie angelegt sind.
+### Requirement: Pravna podlaga ostaja evropska in nemška
+Angleška različica MORA (SHALL) biti prevod: omejitve, obveznosti in pravne podlage MORAJO ostati enake in navedene z imeni (Uredba (ES) št. 852/2004, LMHV, IfSG in druge). Angleška različica se NE SME prilagoditi britanskemu ali ameriškemu pravu. Predstavitveni podatki ostanejo, kot so ustvarjeni.
 
-#### Scenario: Grenzwert auf Englisch
-- **WHEN** eine Nutzer:in mit englischer Oberfläche einen Grenzwert ansieht
-- **THEN** nennt die Quelle dieselbe europäische oder deutsche Vorschrift wie die deutsche Fassung
+#### Scenario: Omejitev v angleščini
+- **WHEN** uporabnik z angleškim vmesnikom pogleda omejitev
+- **THEN** vir navede isti evropski ali nemški predpis kot nemška različica
