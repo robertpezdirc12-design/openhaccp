@@ -1,51 +1,51 @@
 ## ADDED Requirements
 
-### Requirement: Einträge nur fortschreibbar
-Das System MUSS (SHALL) Einträge so speichern, dass die Datenbank jedes Ändern, Löschen und Leeren der Eintragstabelle für jede Rolle einschließlich der Anwendungsrolle ablehnt. Die API DARF keinen Endpunkt zum Ändern oder Löschen eines Eintrags anbieten. Grundlage ist die Pflicht, Aufzeichnungen aktuell und angemessen lange aufzubewahren (VO (EG) 852/2004 Art. 5 Abs. 4).
+### Requirement: Vnosi samo z dodajanjem
+Sistem MORA (SHALL) vnose shranjevati tako, da podatkovna baza zavrne vsako spreminjanje, brisanje in praznjenje tabele vnosov za vsako vlogo, vključno z aplikacijsko. API NE SME ponujati končne točke za spreminjanje ali brisanje vnosa. Podlaga je obveznost posodabljanja in ustrezno dolge hrambe evidenc (Uredba (ES) št. 852/2004, člen 5, odst. 4).
 
-#### Scenario: Eintrag in der Datenbank ändern
-- **WHEN** die Anwendungsrolle `update check_entry set values = …` ausführt
-- **THEN** lehnt die Datenbank mit „check_entry is append-only“ ab
+#### Scenario: Sprememba vnosa v podatkovni bazi
+- **WHEN** aplikacijska vloga izvede `update check_entry set values = …`
+- **THEN** podatkovna baza zahtevo zavrne z »check_entry is append-only«
 
-### Requirement: Korrektur als neuer Eintrag
-Das System MUSS (SHALL) eine Korrektur als neuen Eintrag mit Verweis auf den korrigierten Eintrag und einer Begründung von 3 bis 500 Zeichen speichern; der ursprüngliche Eintrag MUSS sichtbar bleiben, als „korrigiert“ gekennzeichnet sein und auf die Korrektur verweisen. Korrekturen bilden eine Kette ohne Verzweigung; gültig ist jeweils der neueste Eintrag der Kette. Eine Korrektur MUSS als `check.corrected` protokolliert werden.
+### Requirement: Popravek kot nov vnos
+Sistem MORA (SHALL) popravek shraniti kot nov vnos s sklicem na popravljeni vnos in razlogom od 3 do 500 znakov; prvotni vnos MORA ostati viden, označen kot »popravljeno« in se sklicevati na popravek. Popravki tvorijo verigo brez razvejitev; veljaven je vsakokrat najnovejši vnos verige. Popravek se MORA zabeležiti kot `check.corrected`.
 
-#### Scenario: Tippfehler korrigieren
-- **WHEN** jemand den Eintrag 45 °C an „Kühlschrank 1“ mit Begründung „Tippfehler, gemessen 4,5 °C“ auf 4,5 °C korrigiert
-- **THEN** zeigt das Protokoll beide Einträge, den ersten durchgestrichen mit Verweis, und Auswertungen zählen 4,5 °C
+#### Scenario: Popravek zatipka
+- **WHEN** nekdo vnos 45 °C na »Hladilniku 1« popravi na 4,5 °C z razlogom »Zatipek, izmerjeno 4,5 °C«
+- **THEN** evidenca pokaže oba vnosa, prvega prečrtanega s sklicem, analize pa štejejo 4,5 °C
 
-#### Scenario: Zweite Korrektur am Original
-- **WHEN** jemand einen schon korrigierten Eintrag noch einmal korrigieren will
-- **THEN** lehnt das System ab und verweist auf den neuesten Eintrag der Kette
+#### Scenario: Drugi popravek izvirnika
+- **WHEN** nekdo želi že popravljeni vnos znova popraviti
+- **THEN** sistem to zavrne in napoti na najnovejši vnos verige
 
-### Requirement: Hash-Kette
-Das System MUSS (SHALL) die Einträge einer Organisation fortlaufend nummerieren und jeden Eintrag mit SHA-256 über seine kanonische Form und den Hash des vorigen Eintrags verketten. Ein Prüfendpunkt MUSS die ganze Kette nachrechnen und melden, ob sie intakt ist, wie viele Einträge sie hat, den letzten Hash und bei einem Bruch die erste betroffene Nummer. Namen DÜRFEN NICHT in die kanonische Form eingehen, damit die Anonymisierung die Kette nicht bricht.
+### Requirement: Veriga zgoščenih vrednosti
+Sistem MORA (SHALL) vnose organizacije zaporedno oštevilčiti in vsak vnos povezati s SHA-256 prek njegove kanonične oblike in zgoščene vrednosti prejšnjega vnosa. Končna točka za preverjanje MORA ponovno izračunati celotno verigo in sporočiti, ali je neokrnjena, koliko vnosov ima, zadnjo zgoščeno vrednost in ob prekinitvi prvo prizadeto številko. Imena NE SMEJO biti del kanonične oblike, da anonimizacija ne prekine verige.
 
-#### Scenario: Kette intakt
-- **WHEN** eine Benutzer:in mit Leserecht auf `checks` die Kette prüft
-- **THEN** antwortet das System mit `ok: true`, der Anzahl und dem letzten Hash
+#### Scenario: Veriga neokrnjena
+- **WHEN** uporabnik s pravico branja `checks` preveri verigo
+- **THEN** sistem odgovori z `ok: true`, številom in zadnjo zgoščeno vrednostjo
 
-#### Scenario: Manipulation erkannt
-- **WHEN** ein Datenbank-Superuser bei abgeschalteten Triggern einen Messwert ändert und danach jemand die Kette prüft
-- **THEN** antwortet das System mit `ok: false` und der Nummer des geänderten Eintrags
+#### Scenario: Zaznana manipulacija
+- **WHEN** superuporabnik baze ob izklopljenih sprožilnikih spremeni meritev in nato nekdo preveri verigo
+- **THEN** sistem odgovori z `ok: false` in številko spremenjenega vnosa
 
-### Requirement: Nachgetragen
-Das System MUSS (SHALL) einen Eintrag als „nachgetragen“ kennzeichnen, wenn er nach dem Ende des Zeitfensters seiner Fälligkeit gespeichert wurde oder wenn zwischen Messzeit und Speicherzeit mehr als die eingestellte Spanne liegt (Vorgabe 60 Minuten, einstellbar von 5 bis 1440). Die Kennzeichnung MUSS in Protokoll, Detailansicht, CSV und Kontroll-PDF sichtbar sein und DARF nachträglich nicht entfernt werden können.
+### Requirement: Pozno vneseno
+Sistem MORA (SHALL) vnos označiti kot »pozno vneseno«, če je bil shranjen po koncu časovnega okna zapadlosti ali če je med časom meritve in shranitve več od nastavljenega razpona (privzeto 60 minut, nastavljivo od 5 do 1440). Oznaka MORA biti vidna v evidenci, podrobnostih, CSV in PDF za pregled in je NE SME biti mogoče naknadno odstraniti.
 
-#### Scenario: Am Abend nachgetragen
-- **WHEN** die Morgenmessung (Fenster bis 09:00) um 18:00 mit Messzeit 07:10 gespeichert wird
-- **THEN** ist die Fälligkeit erledigt, der Eintrag aber als „nachgetragen“ gekennzeichnet, mit beiden Zeiten
+#### Scenario: Pozni vnos zvečer
+- **WHEN** se jutranja meritev (okno do 09:00) s časom meritve 07:10 shrani ob 18:00
+- **THEN** je zapadlost opravljena, vnos pa označen kot »pozno vneseno« z obema časoma
 
-### Requirement: Protokoll durchsuchen
-Das System MUSS (SHALL) unter Protokoll Einträge nach Zeitraum, Vorlage, Gerät, Person, Ergebnis (in Ordnung oder Abweichung), „nachgetragen“ und „korrigiert“ filtern lassen, neueste zuerst und seitenweise; die Detailansicht MUSS Werte, angewandte Grenzwerte mit Quelle, beide Zeiten, ausführende Person, erfassenden Zugang, Vorlagenversion, Korrekturkette und Abweichung zeigen.
+### Requirement: Iskanje po evidenci
+Sistem MORA (SHALL) omogočiti filtriranje vnosov v evidenci po obdobju, predlogi, napravi, osebi, rezultatu (v redu ali odstopanje), »pozno vneseno« in »popravljeno«, najnovejši najprej in po straneh; podrobnosti MORAJO pokazati vrednosti, uporabljene omejitve z virom, oba časa, izvajalca, račun vnosa, različico predloge, verigo popravkov in odstopanje.
 
-#### Scenario: Nur Abweichungen eines Geräts
-- **WHEN** die Küchenleitung nach „Tiefkühler 1“ und „Abweichung“ für November filtert
-- **THEN** zeigt die Liste nur diese Einträge
+#### Scenario: Samo odstopanja naprave
+- **WHEN** vodja kuhinje filtrira po »Zamrzovalnik 1« in »Odstopanje« za november
+- **THEN** seznam pokaže samo te vnose
 
-### Requirement: Lücken erkennen
-Das System MUSS (SHALL) für einen Zeitraum je Tag und Vorlage zeigen, wie viele Fälligkeiten erledigt, nachgetragen, versäumt und übersprungen sind, und Ruhetage als solche ausweisen.
+### Requirement: Prepoznavanje vrzeli
+Sistem MORA (SHALL) za obdobje po dnevu in predlogi pokazati, koliko zapadlosti je opravljenih, pozno vnesenih, zamujenih in preskočenih, dneve zaprtja pa označiti kot take.
 
-#### Scenario: Lücke im Oktober
-- **WHEN** die Inhaber:in die Übersicht für Oktober öffnet und am 12. die Kühlmessung fehlt
-- **THEN** ist der 12. für diese Vorlage als versäumt markiert und verlinkt zum Nachtragen
+#### Scenario: Vrzel oktobra
+- **WHEN** lastnik odpre pregled za oktober in 12. manjka meritev hlajenja
+- **THEN** je 12. za to predlogo označen kot zamujen in ima povezavo za poznejši vnos

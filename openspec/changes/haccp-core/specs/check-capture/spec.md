@@ -1,43 +1,43 @@
 ## ADDED Requirements
 
-### Requirement: Heute
-Das System MUSS (SHALL) unter `/` die Ansicht Heute zeigen: je offener Fälligkeit eine Kachel mit Vorlage, Gerät, Zeitfenster und Grenzwert, darunter die heute erledigten und übersprungenen Fälligkeiten, die versäumten der letzten 7 Tage und „Neu erfassen“ für Vorlagen bei Bedarf. Für Benutzer:innen mit Schreibrecht auf `deviations` oder `staff` MUSS Heute außerdem offene Abweichungen und fällige Nachweise zählen und verlinken. Die Ansicht MUSS bei 390 px Breite ohne waagrechtes Scrollen bedienbar sein.
+### Requirement: Danes
+Sistem MORA (SHALL) pod `/` prikazati pogled Danes: za vsako odprto zapadlost ploščico s predlogo, napravo, časovnim oknom in omejitvijo, pod njimi danes opravljene in preskočene zapadlosti, zamujene v zadnjih 7 dneh ter »Nov vnos« za predloge po potrebi. Za uporabnike s pravico pisanja `deviations` ali `staff` MORA Danes dodatno šteti odprta odstopanja in zapadla dokazila ter povezovati nanje. Pogled MORA biti uporaben pri širini 390 px brez vodoravnega drsenja.
 
-#### Scenario: Morgenrunde
-- **WHEN** eine Mitarbeiter:in um 07:05 Heute öffnet
-- **THEN** sieht sie je Kühlgerät eine Kachel „Kühltemperatur“ mit „bis 09:00“ und dem Grenzwert
+#### Scenario: Jutranji obhod
+- **WHEN** zaposleni ob 07:05 odpre Danes
+- **THEN** vidi za vsako hladilno napravo ploščico »Temperatura hlajenja« z »do 09:00« in omejitvijo
 
-### Requirement: Schnelle Erfassung
-Das System MUSS (SHALL) eine Messung in einem Panel erfassen, das sich aus der Kachel öffnet, mit Zifferntastatur für Temperatur und Zahl, großen Ja/Nein-Schaltflächen, Uhrzeitfeldern mit „jetzt“ als Vorgabe und der Bewertung gegen den Grenzwert schon während der Eingabe. Eine Temperaturmessung im Grenzbereich MUSS mit höchstens drei Eingaben gespeichert werden können (Wert, Speichern, bei geteiltem Gerät Name und PIN zusätzlich). Nach dem Speichern MUSS die Kachel als erledigt erscheinen.
+### Requirement: Hiter vnos
+Sistem MORA (SHALL) omogočiti vnos meritve na plošči, ki se odpre iz ploščice, s številsko tipkovnico za temperaturo in število, velikima gumboma da/ne, časovnima poljema s privzeto vrednostjo »zdaj« in oceno glede na omejitev že med vnosom. Temperaturno meritev znotraj omejitve MORA biti mogoče shraniti z največ tremi vnosi (vrednost, Shrani, na skupni napravi dodatno ime in PIN). Po shranitvi MORA biti ploščica prikazana kot opravljena.
 
-#### Scenario: Messung im Grenzbereich
-- **WHEN** eine Mitarbeiter:in an der Kachel „Kühlschrank 1“ 4,5 eingibt und speichert
-- **THEN** ist die Fälligkeit erledigt, der Eintrag steht im Protokoll, und es gibt keine Abweichung
+#### Scenario: Meritev znotraj omejitve
+- **WHEN** zaposleni na ploščici »Hladilnik 1« vnese 4,5 in shrani
+- **THEN** je zapadlost opravljena, vnos je v evidenci in odstopanja ni
 
-### Requirement: Erfassung bei Bedarf
-Das System MUSS (SHALL) Einträge ohne Fälligkeit für Vorlagen mit Zeitplan „bei Bedarf“ erfassen lassen, etwa Wareneingang, Kerntemperatur je Charge oder Abkühlen; ein Auswahlfeld mit Quelle Lieferanten MUSS die aktiven Lieferanten anbieten und den Namen zum Zeitpunkt der Erfassung speichern.
+### Requirement: Vnos po potrebi
+Sistem MORA (SHALL) omogočiti vnose brez zapadlosti za predloge z urnikom »po potrebi«, na primer prejem blaga, temperaturo v sredici po seriji ali ohlajanje; izbirno polje z virom dobaviteljev MORA ponuditi aktivne dobavitelje in shraniti ime ob času vnosa.
 
-#### Scenario: Wareneingang
-- **WHEN** jemand unter „Neu erfassen“ Wareneingang wählt, „Frischdienst Nord“, 3 °C und „Verpackung unbeschädigt: Ja“ erfasst
-- **THEN** steht der Eintrag im Protokoll mit dem Lieferantennamen, auch wenn der Lieferant später umbenannt wird
+#### Scenario: Prejem blaga
+- **WHEN** nekdo pod »Nov vnos« izbere prejem blaga in vnese »Frischdienst Nord«, 3 °C in »Embalaža nepoškodovana: Da«
+- **THEN** je vnos v evidenci z imenom dobavitelja, tudi če se ta pozneje preimenuje
 
-### Requirement: Fotos und Unterschrift
-Das System MUSS (SHALL) Foto-Felder mit der Kamera des Geräts befüllen lassen (JPEG, PNG oder WebP, höchstens 10 MB) und Unterschrift-Felder mit dem vorhandenen Unterschriftsfeld; die Dateien MÜSSEN mit dem Eintrag verknüpft und nur für Berechtigte der Organisation abrufbar sein.
+### Requirement: Fotografije in podpis
+Sistem MORA (SHALL) omogočiti izpolnitev fotografskih polj s kamero naprave (JPEG, PNG ali WebP, največ 10 MB) in polj podpisa z obstoječim poljem za podpis; datoteke MORAJO biti povezane z vnosom in dostopne samo pooblaščenim osebam organizacije.
 
-#### Scenario: Lieferschein fotografieren
-- **WHEN** jemand beim Wareneingang ein Foto des Lieferscheins aufnimmt
-- **THEN** zeigt der Eintrag im Protokoll das Foto, und eine andere Organisation erhält dafür 404
+#### Scenario: Fotografiranje dobavnice
+- **WHEN** nekdo ob prejemu blaga fotografira dobavnico
+- **THEN** vnos v evidenci pokaže fotografijo, druga organizacija pa zanjo prejme 404
 
-### Requirement: Gerätezeit und Serverzeit
-Das System MUSS (SHALL) je Eintrag die Zeit der Messung vom Gerät (`performed_at`) und die Zeit der Speicherung vom Server (`recorded_at`) speichern. Eine Messzeit mehr als 5 Minuten nach der Serverzeit MUSS abgelehnt werden, eine Messzeit älter als 30 Tage ebenfalls.
+### Requirement: Čas naprave in čas strežnika
+Sistem MORA (SHALL) pri vsakem vnosu shraniti čas meritve naprave (`performed_at`) in čas shranitve strežnika (`recorded_at`). Čas meritve več kot 5 minut po času strežnika MORA zavrniti, prav tako čas meritve, starejši od 30 dni.
 
-#### Scenario: Uhr des Tablets geht vor
-- **WHEN** ein Tablet eine Messzeit 20 Minuten in der Zukunft sendet
-- **THEN** lehnt das System mit `performed-in-future` ab und bittet, die Uhr des Geräts zu prüfen
+#### Scenario: Ura tablice prehiteva
+- **WHEN** tablica pošlje čas meritve 20 minut v prihodnosti
+- **THEN** sistem zahtevo zavrne z `performed-in-future` in prosi za preverjanje ure naprave
 
-### Requirement: Kein doppelter Eintrag
-Das System MUSS (SHALL) eine erledigte Fälligkeit kein zweites Mal erfassen lassen und auf die Korrektur verweisen; eine wiederholte Anfrage mit demselben Idempotency-Key MUSS denselben Eintrag zurückgeben, statt einen zweiten anzulegen.
+### Requirement: Brez podvojenega vnosa
+Sistem MORA (SHALL) preprečiti drugi vnos opravljene zapadlosti in napotiti na popravek; ponovljena zahteva z istim ključem idempotentnosti MORA vrniti isti vnos, namesto da ustvari drugega.
 
-#### Scenario: Doppeltipp
-- **WHEN** eine Mitarbeiter:in zweimal schnell auf Speichern tippt
-- **THEN** gibt es genau einen Eintrag
+#### Scenario: Dvojni dotik
+- **WHEN** zaposleni dvakrat hitro izbere Shrani
+- **THEN** obstaja natanko en vnos
