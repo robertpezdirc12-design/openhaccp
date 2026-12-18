@@ -1,3 +1,5 @@
+import type { UiLang } from '../../shared/lang.ts';
+import { privacySectionsSl } from '../gdpr/export-sl.ts';
 import { msg } from '../lang/index.ts';
 import { face, PDF_COLOURS, registerBrandFonts } from '../pdf/brand.ts';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
@@ -23,7 +25,7 @@ const idParam = z.object({ id: z.uuid() });
 type Row = Record<string, unknown>;
 
 /** A plain, readable PDF of the export: one heading per section, one line per record. */
-function exportPdf(title: string, sections: [string, Row[]][]): Promise<Buffer> {
+function exportPdf(title: string, sections: [string, Row[]][], lang: UiLang): Promise<Buffer> {
   const doc = new PDFDocument({ size: 'A4', margin: 56, info: { Title: title } });
   registerBrandFonts(doc);
   const { ink, muted } = PDF_COLOURS;
@@ -31,10 +33,14 @@ function exportPdf(title: string, sections: [string, Row[]][]): Promise<Buffer> 
   doc.on('data', (c: Buffer) => chunks.push(c));
   const done = new Promise<Buffer>((resolve) => doc.on('end', () => resolve(Buffer.concat(chunks))));
   face(doc, 'bold', title).fontSize(15).fillColor(ink).text(title).moveDown(0.3);
-  doc.font('text').fontSize(9).fillColor(muted).text(`Erstellt am ${new Date().toLocaleString('de-DE', { timeZone: 'Europe/Berlin' })}. Die maschinenlesbare Fassung steht in daten.json.`).fillColor(ink).moveDown(0.8);
+  const notice = lang === 'sl' ? `Ustvarjeno ${new Date().toLocaleString('sl-SI', { timeZone: 'Europe/Berlin' })}. Strojno berljiva različica je v datoteki daten.json.` : `Erstellt am ${new Date().toLocaleString('de-DE', { timeZone: 'Europe/Berlin' })}. Die maschinenlesbare Fassung steht in daten.json.`;
+  face(doc, 'text', notice).fontSize(9).fillColor(muted).text(notice).fillColor(ink).moveDown(0.8);
   for (const [name, rows] of sections) {
     face(doc, 'bold', name).fontSize(11.5).text(name).moveDown(0.2);
-    if (!rows.length) doc.font('text').fontSize(9.5).fillColor(muted).text('Keine Einträge.').fillColor(ink);
+    if (!rows.length) {
+      const empty = lang === 'sl' ? 'Ni vnosov.' : 'Keine Einträge.';
+      face(doc, 'text', empty).fontSize(9.5).fillColor(muted).text(empty).fillColor(ink);
+    }
     for (const r of rows) {
       const line = Object.entries(r).filter(([, v]) => v !== null && v !== undefined && v !== '').map(([k, v]) => `${k}: ${typeof v === 'object' ? JSON.stringify(v) : String(v)}`).join(' · ');
       face(doc, 'text', line).fontSize(9.5).text(line, { paragraphGap: 3 });
@@ -221,7 +227,20 @@ export const privacyRoutes: FastifyPluginAsyncZod = async (app) => {
       used.add(name);
       attachments.push({ name: `dateien/${name}`, data: await getBlob(d.sha256) });
     }
-    const file = zip([{ name: 'daten.json', data: json }, { name: 'auskunft.pdf', data: await exportPdf(title, sections) }, ...attachments]);
+    // Keep the established JSON keys and attachment paths stable for consumers; translate the human-readable PDF.
+    const pdfSections = req.uiLang === 'sl' ? privacySectionsSl(sections) : sections;
+    if (req.uiLang === 'sl') {
+      const consentSection = pdfSections.find(([name]) => name === 'Soglasja');
+      const purpose = { newsletter: 'E-novice po e-pošti', photos: 'Fotografije na spletnem mestu in družbenih omrežjih', phone_list: 'Kontaktni podatki na telefonskem seznamu', other: 'Drugo' };
+      const source = { form: 'Spletna vloga', portal: 'Osebno prek spleta', paper: 'Na papirju', admin: 'Ustno, vnesla uprava' };
+      consentSection?.[1].forEach((row, i) => { const c = consents[i]!; row.Namen = c.label ?? purpose[c.purpose]; row.Vir = source[c.source]; });
+      const staffSection = pdfSections.find(([name]) => name === 'Dokazila');
+      staffSection?.[1].forEach((row, i) => { row.Vrsta = msg('sl', `label.staffRecord.${records[i]!.kind}`); });
+      const checksSection = pdfSections.find(([name]) => name === 'Kontrole');
+      checksSection?.[1].forEach((row, i) => { row.Rezultat = msg('sl', `label.outcome.${entries[i]!.outcome}`); });
+    }
+    const pdfTitle = req.uiLang === 'sl' ? `Izpis shranjenih podatkov: ${p.company_name ?? [p.first_name, p.last_name].filter(Boolean).join(' ')}` : title;
+    const file = zip([{ name: 'daten.json', data: json }, { name: 'auskunft.pdf', data: await exportPdf(pdfTitle, pdfSections, req.uiLang) }, ...attachments]);
     await audit(db, actor.organizationId, actor, { action: 'person.exported', entityType: 'person', entityId: p.id });
     return reply.header('content-type', 'application/zip').header('content-disposition', `attachment; filename="Auskunft-${p.id.slice(0, 8)}.zip"`).send(file);
   });

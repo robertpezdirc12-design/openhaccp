@@ -5,6 +5,8 @@ import { join } from 'node:path';
 import { inflateRawSync } from 'node:zlib';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { replayErasures } from '../src/server/gdpr/service.ts';
+import { privacySectionsSl } from '../src/server/gdpr/export-sl.ts';
+import { PDFDocument } from 'pdf-lib';
 import { ART15_NOT_EXPORTED, ART15_TABLES } from '../src/server/routes/privacy.ts';
 import { config } from '../src/server/config.ts';
 import { client, reset, setupOrganization, testApp, userWithRole } from './helpers.ts';
@@ -26,6 +28,39 @@ const person = async (lastName = 'Zahler') =>
   (await admin.post('/persons', { lastName, firstName: 'Paula', email: `${lastName.toLowerCase()}@example.org`, street: 'Weg 1', postalCode: '12345', city: 'Musterstadt' })).body;
 
 describe('privacy', () => {
+  it('translates the human-readable export without changing custom labels or data', async () => {
+    const original: [string, Record<string, unknown>[]][] = [
+      ['Stammdaten', [{ Vorname: 'ja', 'PIN gesetzt': 'ja', Notiz: 'In Ordnung' }]],
+      ['Weitere Angaben', [{ Vorname: 'ja', 'Kühlraum': 'Kalt' }]],
+      ['Kontrollen', [{ Kontrolle: 'In Ordnung', Nachgetragen: 'ja' }]],
+    ];
+    const translated = privacySectionsSl(original);
+    expect(translated).toEqual([
+      ['Osnovni podatki', [{ Ime: 'ja', 'PIN nastavljen': 'da', Opomba: 'In Ordnung' }]],
+      ['Dodatni podatki', [{ Vorname: 'ja', 'Kühlraum': 'Kalt' }]],
+      ['Kontrole', [{ Kontrola: 'In Ordnung', 'Vneseno pozno': 'da' }]],
+    ]);
+    expect(original[0]![1][0]!['PIN gesetzt']).toBe('ja');
+
+    const m = await person('Izvoz');
+    await ctx.app.inject({ method: 'PUT', url: '/api/v1/language', headers: { cookie }, payload: { language: 'sl' } });
+    const res = await ctx.app.inject({ url: `/api/v1/persons/${m.id}/export`, headers: { cookie } });
+    expect(res.statusCode).toBe(200);
+    const z = res.rawPayload;
+    const nameLen = z.readUInt16LE(26);
+    expect(z.subarray(30, 30 + nameLen).toString()).toBe('daten.json');
+    const firstEnd = 30 + nameLen + z.readUInt32LE(18);
+    const json = JSON.parse(inflateRawSync(z.subarray(30 + nameLen, firstEnd)).toString());
+    expect(json.Stammdaten[0].Nachname).toBe('Izvoz');
+    expect(z.readUInt32LE(firstEnd)).toBe(0x04034b50);
+    const pdfNameLen = z.readUInt16LE(firstEnd + 26);
+    expect(z.subarray(firstEnd + 30, firstEnd + 30 + pdfNameLen).toString()).toBe('auskunft.pdf');
+    const pdfStart = firstEnd + 30 + pdfNameLen;
+    const pdf = await PDFDocument.load(inflateRawSync(z.subarray(pdfStart, pdfStart + z.readUInt32LE(firstEnd + 18))));
+    expect(pdf.getTitle()).toBe('Izpis shranjenih podatkov: Paula Izvoz');
+    expect(pdf.getPageCount()).toBeGreaterThan(0);
+  });
+
   it('localises anonymisation blockers while preserving the entered hold reason', async () => {
     const m = await person('Jezik');
     await admin.put(`/persons/${m.id}/legal-hold`, { reason: 'Pravni postopek' });
