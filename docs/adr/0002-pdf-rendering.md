@@ -1,17 +1,17 @@
-# ADR 0002: PDF-Erzeugung mit pdfkit statt Typst
+# ADR 0002: Ustvarjanje PDF z pdfkit namesto Typst
 
-Datum: 2026-10-24. Status: angenommen.
+Datum: 24. 10. 2026. Status: sprejeto.
 
-## Kontext
+## Kontekst
 
-Deliverable A wählt die Typst-CLI für jedes PDF (Rechnungen, Belege, Briefe). Das bringt ein natives Binary und Schriften ins Image und eine Vorlagensprache, die Mitwirkende erst lernen müssen.
+Deliverable A za vsak PDF (račune, potrdila in pisma) izbere orodje Typst CLI. To v sliko doda izvorno binarno datoteko in pisave ter predlogovni jezik, ki se ga morajo sodelavci naučiti.
 
-## Entscheidung
+## Odločitev
 
-PDFs werden im Prozess mit `pdfkit` erzeugt (gepflegt, reines JavaScript), der EPC-QR-Code wird mit `lean-qr` gezeichnet (keine Abhängigkeiten). Eingebettet werden die TTF-Dateien von Source Sans 3 aus dem Paket `source-sans` (SIL OFL), damit jeder Name aus Latin Extended korrekt dargestellt wird. Das Layout folgt DIN 5008 Form B (Anschriftfeld bei 45 mm).
+PDF ustvarjamo v procesu s knjižnico `pdfkit` (vzdrževani čisti JavaScript), kodo EPC QR pa rišemo z `lean-qr` (brez odvisnosti). Vdelamo datoteke TTF pisave Source Sans 3 iz paketa `source-sans` (SIL OFL), da so imena z znaki Latin Extended pravilno prikazana. Postavitev sledi DIN 5008, oblika B (polje naslova pri 45 mm).
 
-`pdf-lib` wurde verworfen: kein Release seit 2022. `qrcode` wurde verworfen: letztes Release liegt mehr als 90 Tage zurück.
+`pdf-lib` smo zavrnili, ker od leta 2022 ni nove izdaje; `qrcode` pa zato, ker je od zadnje izdaje minilo več kot 90 dni.
 
-## Konsequenzen
+## Posledice
 
-Dokumente sind Code (`src/server/invoices/pdf.ts`). Falls die Vorlagen für viele Dokumentarten unhandlich werden, Typst für den Brief-Slice neu prüfen. Ausgestellte Dokumente werden einmal gespeichert; ein Wechsel des Renderers verändert also nie ein bestehendes PDF.
+Dokumenti so koda (`src/server/invoices/pdf.ts`). Če postanejo predloge za številne vrste dokumentov nepregledne, ponovno preverimo Typst za pisma. Izdani dokumenti se shranijo enkrat, zato menjava izrisovalnika obstoječih PDF ne spremeni.

@@ -1,22 +1,22 @@
-# Mitmachen bei OpenHACCP
+# Sodelovanje pri OpenHACCP
 
-Sicherheitslücken bitte **nicht** als Issue melden, sondern wie in [SECURITY.md](SECURITY.md) beschrieben.
+Varnostnih ranljivosti **ne** prijavljaj javno; upoštevaj [SECURITY.md](SECURITY.md).
 
-## Du nutzt OpenHACCP in einer Küche
+## Uporaba v kuhinji
 
-Schreib ein [Issue](https://github.com/krautdawg/openhaccp/issues/new/choose): was nicht klappt, was fehlt oder was Dein Amt anders sehen will. Du musst nichts programmieren können. Hilfreich sind auch Korrekturen an den Übersetzungen fürs Erfassen (Türkisch, Polnisch, Rumänisch, Ukrainisch, Arabisch), denn sie sind noch nicht von Muttersprachler:innen geprüft.
+Odpri [zahtevek](https://github.com/krautdawg/openhaccp/issues/new/choose) in opiši, kaj ne deluje, kaj manjka ali kaj zahteva pristojni organ. Programiranje ni potrebno. Dobrodošli so tudi popravki prevodov, ki jih materni govorci še niso pregledali.
 
-Bitte poste keine echten Namen, Nachweise oder Zugangsdaten, auch nicht in Screenshots.
+Ne objavljaj resničnih imen, dokazil ali poverilnic, niti na posnetkih zaslona.
 
-## Du willst Code beitragen
+## Prispevanje kode
 
-Voraussetzungen: Node 24 und Docker. Einrichtung und Prüfbefehle stehen im README unter [Lokal starten](README.md#lokal-starten) und [Prüfen](README.md#prüfen), die Regeln im Code in [AGENTS.md](AGENTS.md).
+Potrebuješ Node 24 in Docker. Nastavitev in preverjanje sta opisana v [README](README.md#lokalni-zagon), pravila pa v [AGENTS.md](AGENTS.md).
 
-1. Beschreib größere Änderungen zuerst in einem Issue.
-2. Ändert sich das Verhalten, leg einen OpenSpec-Change an: `npx @fission-ai/openspec new change <name>`. Reine Doku- und Tippfehlerkorrekturen brauchen keinen.
-3. Halte den Pull Request klein und bei einem Thema. `npm run typecheck`, `npm run lint` und `npm test` müssen durchlaufen, bei geänderten Abläufen in der Oberfläche auch `npm run test:e2e`.
-4. Ein neuer oder geänderter Grenzwert braucht eine Quelle (Verordnung, DIN-Norm oder Merkblatt einer Behörde).
+1. Večje spremembe najprej opiši v zahtevku.
+2. Za spremembo vedenja ustvari spremembo OpenSpec: `npx @fission-ai/openspec new change <name>`. Popravki dokumentacije in tipkarskih napak tega ne potrebujejo.
+3. Zahtevek za združitev naj bo majhen in obravnava eno temo. Uspešno morajo prestati `npm run typecheck`, `npm run lint` in `npm test`; ob spremembah uporabniških tokov še `npm run test:e2e`.
+4. Nova ali spremenjena omejitev potrebuje vir (predpis, standard DIN ali navodilo pristojnega organa).
 
-## Lizenz
+## Licenca
 
-OpenHACCP steht unter der [AGPL-3.0](LICENSE). Mit Deinem Beitrag stimmst Du zu, dass er unter dieser Lizenz veröffentlicht wird.
+OpenHACCP uporablja [AGPL-3.0](LICENSE). S prispevkom soglašaš z objavo pod to licenco.

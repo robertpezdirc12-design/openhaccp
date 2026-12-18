@@ -27,4 +27,16 @@ const en: Record<keyof typeof de, string> = {
   'legal.privacyPolicy': 'privacy policy',
 };
 
-export const core = { de, en };
+const sl: Record<keyof typeof de, string> = {
+  'problem.unauthorized.title': 'Prijavi se.',
+  'legal.operatedBy': '{brand} upravlja {operator}.',
+  'legal.nav': 'Pravno',
+  'legal.imprint': 'Pravna obvestila',
+  'legal.privacy': 'Zasebnost',
+  'legal.source': 'Izvorna koda (AGPL-3.0)',
+  'legal.sourceArchive': 'Izvorna koda te različice',
+  'legal.interestNote': 'Tvoje sporočilo uporabimo samo za odgovor in obvestilo o zagonu. Nobene e-novice. Več v {link}.',
+  'legal.privacyPolicy': 'politiki zasebnosti',
+};
+
+export const core = { de, en, sl };

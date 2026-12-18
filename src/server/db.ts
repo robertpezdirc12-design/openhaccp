@@ -71,7 +71,7 @@ export interface AppUserTable {
   passkey_count: Generated<number>;
   overview_layout: Generated<unknown>;
   /** suite-landing-mcp-english: chosen interface language, null = none (the request decides). */
-  ui_language: Generated<'de' | 'en' | null>;
+  ui_language: Generated<'de' | 'en' | 'sl' | null>;
   person_id: string | null;
 }
 

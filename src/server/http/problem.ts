@@ -50,25 +50,27 @@ export const CONSTRAINT_MESSAGES: Record<string, string> = {
   ledger_period_locked: 'Dieser Zeitraum ist abgeschlossen (GoBD). Buchungen und Zahlungen mit diesem Datum sind gesperrt.',
 };
 
-const EXACT = new Map(PROBLEM_TEXTS);
+const EXACT = new Map(PROBLEM_TEXTS.map(([de, en]) => [de, en]));
+const SL = new Map(PROBLEM_TEXTS.map(([de, , sl]) => [de, sl]));
 const escapeRe = (s: string) => s.replace(/[.*+?^$()|[\]\\]/g, '\\$&');
-// Texts with {placeholders}: the German as a pattern, the parts it captured are filled into the English.
-const PATTERNS = PROBLEM_TEXTS.filter(([de]) => /\{\w+\}/.test(de)).map(([de, en]) => {
+// Texts with {placeholders}: the German as a pattern, the parts it captured are filled into the target language.
+const PATTERNS = PROBLEM_TEXTS.filter(([de]) => /\{\w+\}/.test(de)).map(([de, en, sl]) => {
   const names = [...de.matchAll(/\{(\w+)\}/g)].map((m) => m[1]!);
   const re = new RegExp(`^${de.split(/\{\w+\}/).map(escapeRe).join('(.+?)')}$`, 's');
-  return { re, names, en };
+  return { re, names, en, sl };
 });
 
 /** A German problem text in the language asked for; texts not in the list stay German (user data, unknown). */
 export function problemText(lang: UiLang, text: string): string {
   if (lang === 'de') return text;
-  const exact = EXACT.get(text);
+  const dict = lang === 'sl' ? SL : EXACT;
+  const exact = dict.get(text);
   if (exact !== undefined) return exact;
   for (const p of PATTERNS) {
     const m = p.re.exec(text);
     if (!m) continue;
-    const vars = Object.fromEntries(p.names.map((n, i) => [n, EXACT.get(m[i + 1]!) ?? m[i + 1]!]));
-    return p.en.replace(/\{(\w+)\}/g, (all, n: string) => vars[n] ?? all);
+    const vars = Object.fromEntries(p.names.map((n, i) => [n, dict.get(m[i + 1]!) ?? m[i + 1]!]));
+    return (lang === 'sl' ? p.sl : p.en).replace(/\{(\w+)\}/g, (all, n: string) => vars[n] ?? all);
   }
   return text;
 }
@@ -77,9 +79,9 @@ export function sendProblem(reply: FastifyReply, p: Problem, instance?: string) 
   // English requests get the catalog text of this problem code where there is one (suite-landing-mcp-english §4),
   // else the translation of the German text from catalog/problems.ts. Type URIs and field keys never change.
   const lang = reply.request?.uiLang ?? 'de';
-  const title = (lang === 'en' && msgIf('en', `problem.${p.type}.title`)) || problemText(lang, p.message);
-  const detail = (lang === 'en' && p.detail !== undefined && msgIf('en', `problem.${p.type}.detail`)) || (p.detail === undefined ? undefined : problemText(lang, p.detail));
-  const extra = lang === 'en' && Array.isArray(p.extra?.errors)
+  const title = (lang !== 'de' && msgIf(lang, `problem.${p.type}.title`)) || problemText(lang, p.message);
+  const detail = (lang !== 'de' && p.detail !== undefined && msgIf(lang, `problem.${p.type}.detail`)) || (p.detail === undefined ? undefined : problemText(lang, p.detail));
+  const extra = lang !== 'de' && Array.isArray(p.extra?.errors)
     ? { ...p.extra, errors: (p.extra.errors as { message?: unknown }[]).map((e) => (typeof e?.message === 'string' ? { ...e, message: problemText(lang, e.message) } : e)) }
     : p.extra;
   return reply

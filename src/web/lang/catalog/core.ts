@@ -27,4 +27,16 @@ const en: Record<keyof typeof de, string> = {
   'legal.sourceArchive': 'Source code of this version',
 };
 
-export const core = { de, en };
+const sl: Record<keyof typeof de, string> = {
+  'lang.switch.label': 'Jezik: {name}. Preklopi na {other}',
+  'auth.signIn.title': 'Prijava',
+  'shell.signOut': 'Odjava',
+  'legal.operatedBy': '{brand} upravlja {operator}.',
+  'legal.nav': 'Pravno',
+  'legal.imprint': 'Pravna obvestila',
+  'legal.privacy': 'Zasebnost',
+  'legal.source': 'Izvorna koda (AGPL-3.0)',
+  'legal.sourceArchive': 'Izvorna koda te različice',
+};
+
+export const core = { de, en, sl };

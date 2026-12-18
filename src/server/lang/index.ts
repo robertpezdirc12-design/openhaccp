@@ -13,6 +13,7 @@ import { server } from './catalog/server.ts';
 
 const DE = { ...core.de, ...server.de, ...agents.de };
 const EN: Record<string, string> = { ...core.en, ...server.en, ...agents.en };
+const SL: Record<string, string> = { ...core.sl, ...server.sl, ...agents.sl };
 export type MsgKey = keyof typeof DE;
 
 /** The default language of a host name (port ignored). */
@@ -32,13 +33,13 @@ export function resolveLang(req: Pick<FastifyRequest, 'cookies' | 'hostname'>, p
   return isUiLang(preference) ? preference : requestLang(req);
 }
 
-/** The text of a key in a language, German when the English is missing; `{name}` placeholders filled from vars. */
+/** The text of a key in a language, German when the translation is missing; `{name}` placeholders filled from vars. */
 export function msg(lang: UiLang, key: MsgKey, vars?: Record<string, string | number>) {
-  const text = (lang === 'en' ? EN[key] : undefined) ?? DE[key] ?? key;
+  const text = (lang === 'en' ? EN[key] : lang === 'sl' ? SL[key] : undefined) ?? DE[key] ?? key;
   return vars ? text.replace(/\{(\w+)\}/g, (m, k: string) => (k in vars ? String(vars[k]) : m)) : text;
 }
 
 /** Like msg for keys built at runtime (problem codes); undefined when the key is in no catalog. */
 export function msgIf(lang: UiLang, key: string): string | undefined {
-  return (lang === 'en' ? EN[key] : undefined) ?? (DE as Record<string, string>)[key];
+  return (lang === 'en' ? EN[key] : lang === 'sl' ? SL[key] : undefined) ?? (DE as Record<string, string>)[key];
 }

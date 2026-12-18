@@ -13,11 +13,11 @@ export const textsIn = (lang: UiLang) => (key: MsgKey, vars?: Record<string, str
 
 /** A label of src/shared/haccp/labels.ts: the German from the map, English from `label.<group>.<key>`. */
 export function labelIn<M extends Record<string | number, string>>(lang: UiLang, group: string, map: M, key: keyof M): string {
-  return (lang === 'en' && msgIf('en', `label.${group}.${String(key)}`)) || map[key]!;
+  return (lang !== 'de' && msgIf(lang, `label.${group}.${String(key)}`)) || map[key]!;
 }
 
 const num = (lang: UiLang, v: number, decimals: number) =>
-  v.toLocaleString(lang === 'en' ? 'en-GB' : 'de-DE', { minimumFractionDigits: decimals, maximumFractionDigits: decimals, useGrouping: false }).replace('-', '−');
+  v.toLocaleString(lang === 'en' ? 'en-GB' : lang === 'sl' ? 'sl-SI' : 'de-DE', { minimumFractionDigits: decimals, maximumFractionDigits: decimals, useGrouping: false }).replace('-', '−');
 
 export function limitTextIn(lang: UiLang, l: { min: number | null; max: number | null; unit?: string | null }) {
   if (lang === 'de') return limitText(l);

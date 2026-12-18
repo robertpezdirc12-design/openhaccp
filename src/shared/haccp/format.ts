@@ -3,11 +3,11 @@ import { label } from './labels.ts';
 import { scheduleText, type Schedule } from './schedule.ts';
 
 /**
- * Value formatting shared by the web app, CSV and PDFs, unit always shown. `lang` is the UI language (de or en,
+ * Value formatting shared by the web app, CSV and PDFs, unit always shown. `lang` is the UI language (de, en or sl,
  * suite-landing-mcp-english D15); German (decimal comma) when absent.
  */
-export type FormatLang = 'de' | 'en';
-const num = (v: number, decimals = 1, lang: FormatLang = 'de') => v.toLocaleString(lang === 'en' ? 'en-GB' : 'de-DE', { minimumFractionDigits: decimals, maximumFractionDigits: decimals, useGrouping: false });
+export type FormatLang = 'de' | 'en' | 'sl';
+const num = (v: number, decimals = 1, lang: FormatLang = 'de') => v.toLocaleString(lang === 'en' ? 'en-GB' : lang === 'sl' ? 'sl-SI' : 'de-DE', { minimumFractionDigits: decimals, maximumFractionDigits: decimals, useGrouping: false });
 
 /** 5.2 → "5,2 °C" ("5.2 °C" in English); −18 → "−18,0 °C" (a real minus sign). */
 export const formatTemp = (v: number, lang: FormatLang = 'de') => `${num(v, 1, lang).replace('-', '−')} °C`;
@@ -16,8 +16,9 @@ export const formatNumber = (v: number, unit?: string | null, decimals = 1, lang
 const W = {
   de: { to: 'bis', max: 'höchstens', min: 'mindestens', minutes: 'Min.', minutesLong: 'Minuten', yes: 'Ja', no: 'Nein', photo: 'Foto', signature: 'Unterschrift', na: 'trifft nicht zu', expected: 'erwartet', anonymised: 'anonymisiert' },
   en: { to: 'to', max: 'max.', min: 'min.', minutes: 'min', minutesLong: 'minutes', yes: 'Yes', no: 'No', photo: 'Photo', signature: 'Signature', na: 'not applicable', expected: 'expected', anonymised: 'anonymised' },
+  sl: { to: 'do', max: 'največ', min: 'najmanj', minutes: 'min', minutesLong: 'minut', yes: 'Da', no: 'Ne', photo: 'Fotografija', signature: 'Podpis', na: 'ne ustreza', expected: 'pričakovano', anonymised: 'anonimizirano' },
 } as const;
-const w = (lang?: FormatLang) => W[lang === 'en' ? 'en' : 'de'];
+const w = (lang?: FormatLang) => W[lang === 'en' ? 'en' : lang === 'sl' ? 'sl' : 'de'];
 
 /** "höchstens 7 °C", "mindestens 65 °C", "2 bis 7 °C"; in English "max. 7.0 °C", "2.0 to 7.0 °C". */
 export function limitText(l: { min: number | null; max: number | null; unit?: string | null }, lang: FormatLang = 'de') {
@@ -71,16 +72,17 @@ export const naText = (v: { reason: string }, lang: FormatLang = 'de') => `${w(l
 export function captureMarks(capture: { mode?: string; agent?: string; clockSkewMs?: number; dueConflict?: string } | null | undefined, lang: FormatLang = 'de'): string[] {
   if (!capture) return [];
   const en = lang === 'en';
+  const sl = lang === 'sl';
   const marks: string[] = [];
-  if (capture.mode === 'offline') marks.push(en ? 'recorded offline' : 'offline erfasst');
-  if (capture.mode === 'sensor') marks.push(en ? 'sensor' : 'Fühler');
-  if (capture.agent) marks.push(`${en ? 'recorded by assistant' : 'per Assistent erfasst'} (${capture.agent})`);
+  if (capture.mode === 'offline') marks.push(en ? 'recorded offline' : sl ? 'vneta brez povezave' : 'offline erfasst');
+  if (capture.mode === 'sensor') marks.push(en ? 'sensor' : sl ? 'senzor' : 'Fühler');
+  if (capture.agent) marks.push(`${en ? 'recorded by assistant' : sl ? 'vneta prek pomočnika' : 'per Assistent erfasst'} (${capture.agent})`);
   if (typeof capture.clockSkewMs === 'number' && Math.abs(capture.clockSkewMs) > CLOCK_SKEW_MARK_MS) {
     const skew = `${capture.clockSkewMs > 0 ? '+' : '−'}${Math.round(Math.abs(capture.clockSkewMs) / 60_000)} min`;
-    marks.push(en ? `device clock off (${skew})` : `Gerätezeit weicht ab (${skew})`);
+    marks.push(en ? `device clock off (${skew})` : sl ? `ura naprave odmika (${skew})` : `Gerätezeit weicht ab (${skew})`);
   }
-  if (capture.dueConflict === 'done') marks.push(en ? 'check was already done' : 'Fälligkeit war schon erledigt');
-  if (capture.dueConflict === 'skipped') marks.push(en ? 'check had been skipped' : 'Fälligkeit war übersprungen');
+  if (capture.dueConflict === 'done') marks.push(en ? 'check was already done' : sl ? 'zapadlost je bila že opravljena' : 'Fälligkeit war schon erledigt');
+  if (capture.dueConflict === 'skipped') marks.push(en ? 'check had been skipped' : sl ? 'zapadlost je bila preskočena' : 'Fälligkeit war übersprungen');
   return marks;
 }
 /** Above two minutes the device clock counts as off. */
@@ -106,8 +108,20 @@ export function personLabel(p: { first_name: string | null; last_name: string | 
 /** "Erika Mustermann" → "EM", used when a person has no initials set. */
 export const initialsOf = (first: string | null, last: string | null) => `${first?.[0] ?? ''}${last?.[0] ?? ''}`.toUpperCase() || '?';
 
-/** Legal citations in English keep the law's name and swap the German abbreviations: "VO (EG) 852/2004 Art. 5 Abs. 4" → "Regulation (EC) 852/2004 Art. 5(4)". */
+/** Legal citations keep the law's name and swap the German abbreviations: "VO (EG) 852/2004 Art. 5 Abs. 4" → "Regulation (EC) 852/2004 Art. 5(4)" in English, "Uredba (ES) 852/2004 čl. 5(4)" in Slovenian. */
 export function basisText(basis: string, lang: FormatLang = 'de') {
+  if (lang === 'sl')
+    return basis
+      .replace(/\bVO \(EG\)/g, 'Uredba (ES)')
+      .replace(/\bVO \(EU\)/g, 'Uredba (EU)')
+      .replace(/ Abs\. (\d+)/g, '($1)')
+      .replace(/\bAnhang\b/g, 'Priloga')
+      .replace(/\bmit Anlage\b/g, 's Prilogo')
+      .replace(/\bAnlage\b/g, 'Priloga')
+      .replace(/\bKap\. /g, 'pogl. ')
+      .replace(/\bTeil\b/g, 'del')
+      .replace(/\bNr\. /g, 'št. ')
+      .replace(/\bseit\b/g, 'od');
   if (lang !== 'en') return basis;
   return basis
     .replace(/\bVO \(EG\)/g, 'Regulation (EC)')
@@ -122,29 +136,30 @@ export function basisText(basis: string, lang: FormatLang = 'de') {
     .replace(/\bseit\b/g, 'since');
 }
 
-/** A schedule in words in the UI language: German from scheduleText, English here ("daily 07:00 and 15:00"). */
+/** A schedule in words in the UI language: German from scheduleText, English and Slovenian here ("daily 07:00 and 15:00"). */
 export function scheduleLabel(s: Schedule, lang: FormatLang = 'de'): string {
-  if (lang !== 'en') return scheduleText(s);
-  const days = (d: number[]) => [...d].sort().map((n) => label('en', 'WEEKDAY_SHORT', n as 1)).join(', ');
-  const nth = (n: number) => `${n}${n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : 'th'}`;
+  if (lang !== 'en' && lang !== 'sl') return scheduleText(s);
+  const L = lang;
+  const days = (d: number[]) => [...d].sort().map((n) => label(L, 'WEEKDAY_SHORT', n as 1)).join(', ');
+  const nthEn = (n: number) => `${n}${n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : 'th'}`;
   switch (s.kind) {
     case 'daily':
-      return 'daily';
+      return L === 'sl' ? 'dnevno' : 'daily';
     case 'weekdays':
       return days(s.days);
     case 'weekly':
-      return `weekly, ${label('en', 'WEEKDAY', s.weekday as 1)}`;
+      return L === 'sl' ? `tedensko, ${label(L, 'WEEKDAY', s.weekday as 1)}` : `weekly, ${label(L, 'WEEKDAY', s.weekday as 1)}`;
     case 'monthly':
-      return `monthly on the ${nth(s.day)}`;
+      return L === 'sl' ? `mesečno ${s.day}.` : `monthly on the ${nthEn(s.day)}`;
     case 'times': {
-      const t = s.times.length > 1 ? `${s.times.slice(0, -1).join(', ')} and ${s.times.at(-1)}` : s.times[0]!;
-      return s.days ? `${days(s.days)}, ${t}` : `daily ${t}`;
+      const t = s.times.length > 1 ? `${s.times.slice(0, -1).join(', ')}${L === 'sl' ? ' in ' : ' and '}${s.times.at(-1)}` : s.times[0]!;
+      return s.days ? `${days(s.days)}, ${t}` : `${L === 'sl' ? 'dnevno' : 'daily'} ${t}`;
     }
     case 'on_demand':
-      return 'when needed';
+      return L === 'sl' ? 'po potrebi' : 'when needed';
     case 'every_n_days':
-      return `every ${s.n} days from ${formatDate(s.anchor, 'en')}`;
+      return L === 'sl' ? `vsakih ${s.n} dni od ${formatDate(s.anchor, L)}` : `every ${s.n} days from ${formatDate(s.anchor, L)}`;
     case 'months':
-      return `every ${s.every} months on the ${nth(s.day)}`;
+      return L === 'sl' ? `vsakih ${s.every} mesecev ${s.day}.` : `every ${s.every} months on the ${nthEn(s.day)}`;
   }
 }
