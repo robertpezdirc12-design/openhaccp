@@ -14,9 +14,9 @@ Das System MUSS (SHALL) in der Leiste Heute, Protokoll und Abweichungen zeigen, 
 ### Requirement: Untere Leiste auf Telefonen
 Das System MUSS (SHALL) unter 861 px statt der Seitenleiste eine untere Leiste mit Heute, Protokoll, Abweichungen und Mehr zeigen; Mehr öffnet ein Panel mit allen übrigen Einträgen, sodass jede Route der Leiste erreichbar bleibt.
 
-#### Scenario: Team auf dem Telefon
+#### Scenario: Dokumente auf dem Telefon
 - **WHEN** eine Person auf einem 390 px breiten Bildschirm „Mehr“ tippt
-- **THEN** listet ein Panel unter anderem Plan, Team, Allergene, Export und Einstellungen
+- **THEN** listet ein Panel unter anderem Plan, Team, Allergene, Export, Dokumente und Einstellungen
 
 ### Requirement: Übersicht als Liste offener Arbeit
 Das System MUSS (SHALL) die Startseite Heute für Benutzer:innen mit Schreibrecht auf `plan`, `deviations` oder `staff` mit „Jetzt dran“ beginnen: je Art offener Arbeit eine Zeile mit dem, was wartet, warum, und einem Link dorthin, wo es erledigt wird (offene Abweichungen, fällige Nachweise, versäumte Kontrollen, verbleibende Einrichtungsschritte); darunter folgen die Fälligkeiten. Wartet nichts, MUSS die Liste das sagen.
