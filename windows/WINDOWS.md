@@ -1,20 +1,13 @@
-# OpenHACCP za Windows brez Dockerja
+# OpenHACCP za Windows x64
 
-Ta paket je prenosni program za **Windows x64**: `OpenHACCP.exe` zažene priloženi Node.js in aplikacijo v brskalniku. EXE ni samostojen: najprej razširi **celoten ZIP**. Docker in ločena namestitev Node.js nista potrebna; **PostgreSQL je treba namestiti in zagnati posebej**. Izdaja ni digitalno podpisana.
+`OpenHACCP.exe` ob prvem zagonu sam razširi program, Node.js in PostgreSQL ter ustvari lokalno podatkovno zbirko in naključne ključe. Ločena namestitev Dockerja, Node.js ali PostgreSQL ni potrebna. Izdaja ni digitalno podpisana.
 
-1. Namesti PostgreSQL (18 je preverjena različica) in ustvari prazno zbirko `openhaccp` ter lastnega uporabnika z geslom in pravicami do nje. Podatkovne zbirke ne izpostavljaj javnemu omrežju.
-2. V mapi `%LOCALAPPDATA%\OpenHACCP` ustvari `config.env`: kopiraj `config.env.example` iz ZIP-a in spremeni `DATABASE_URL`. Posebne znake v uporabniškem imenu in geslu URL-kodiraj. Datoteka vsebuje skrivnosti: dostop do mape omeji na zaupanja vredne uporabnike Windows.
-3. V PowerShell ustvari ključ s kriptografskim generatorjem:
+1. Prenesi `OpenHACCP.exe` in ga zaženi v svojem običajnem uporabniškem računu Windows. Prvi zagon lahko traja nekaj minut. Potrebnega je dovolj prostega prostora za program in podatke.
+2. Ko okno izpiše naslov, odpri http://localhost:3400/app/ in ustvari organizacijo ter skrbnika.
+3. Okno pusti odprto; za varno ustavitev pritisni **Ctrl+C** in počakaj, da se zbirka ustavi. Drugi zagon uporablja iste podatke.
 
-   ```powershell
-   $b = New-Object byte[] 32
-   [System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b)
-   [Convert]::ToBase64String($b)
-   ```
+Program in zbirka poslušata samo na tem računalniku; dostop s telefona ni omogočen. Vrati 3400 in 55441 morata biti prosti. Za pošiljanje e-pošte je še vedno potreben ustrezen zunanji poštni strežnik. Za omrežno uporabo potrebuješ ločeno varno strežniško namestitev s HTTPS.
 
-   Rezultat brez presledkov vstavi kot `DATA_KEY=...`. Ključ varno shrani skupaj z varnostno kopijo; po začetku uporabe ga ne spreminjaj. Izgubljen ključ pomeni izgubo dostopa do šifriranih podatkov.
-4. Zaženi `OpenHACCP.exe`, počakaj na zagon in odpri http://localhost:3400/app/. Ob prvem obisku ustvari organizacijo in skrbnika. Aplikacija se ustavi s Ctrl+C ali zaprtjem okna. Migracije se izvedejo samodejno.
+Podatki so v `%LOCALAPPDATA%\OpenHACCP`: `postgres` je podatkovna zbirka, `files` so priložene datoteke, `secrets.json` pa vsebuje geslo zbirke in ključ za šifriranje. Dostop do mape omeji na zaupanja vredne uporabnike Windows. **Ključa ne spreminjaj ali briši**; brez njega šifriranih podatkov ni mogoče obnoviti.
 
-Aplikacija posluša **samo na tem računalniku** (`127.0.0.1`), zato s telefonov in drugih računalnikov ni dostopna. Za uporabo v omrežju potrebuješ ločeno, varno strežniško namestitev s HTTPS. Za e-pošto nastavi lasten SMTP; brez tega pošiljanje sporočil ne bo delovalo. Passkey in zunanje povezave potrebujejo ustrezno konfiguracijo izvora.
-
-**Varnostna kopija:** redno kopiraj zbirko PostgreSQL (npr. `pg_dump`), mapo `%LOCALAPPDATA%\OpenHACCP\files` in konfiguracijo/ključ, ter preizkusi obnovo. Pred posodobitvijo ustavi aplikacijo in naredi kopijo; razširi novo izdajo v novo mapo. Podatkovne mape ne briši. Ne vračaj stare različice čez migrirano zbirko brez preverjene obnove. Več: `docs/operations.md` v izvornem repozitoriju.
+**Varnostna kopija:** ustavi aplikacijo in kopiraj celotno mapo `%LOCALAPPDATA%\OpenHACCP` na varno mesto; redno preizkusi obnovo. Varnostna kopija vsebuje občutljive podatke in ključe. Pred posodobitvijo jo vedno ustvari. Nova izdaja se razširi v ločeno mapo `versions`, podatki pa ostanejo na mestu. Ne vračaj stare različice čez migrirano zbirko brez preverjene obnove. Če je prvi zagon prekinjen ali manjka `secrets.json`, program podatkov ne briše samodejno; preveri stanje in po potrebi obnovi kopijo.

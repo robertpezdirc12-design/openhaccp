@@ -36,23 +36,26 @@ jobs:
           if (!(Test-Path $nodeLicense)) { throw 'Node.js license is missing' }
           Copy-Item $nodeLicense "$out/runtime/LICENSE"
           Copy-Item -Recurse src, migrations, dist, node_modules $out
-          Copy-Item package.json, LICENSE, NOTICE, windows/WINDOWS.md, windows/config.env.example $out
+          Copy-Item package.json, LICENSE, NOTICE, windows/WINDOWS.md $out
+          if (!(Test-Path "$out/node_modules/@embedded-postgres/windows-x64/native/bin/initdb.exe")) { throw 'PostgreSQL binaries are missing' }
           & git archive --format=tar.gz "--output=$out/source/source.tar.gz" HEAD
           if ($LASTEXITCODE -ne 0) { throw 'git archive failed' }
           (git rev-parse HEAD) | Set-Content -NoNewline "$out/source/GIT_SHA"
-          & "$env:WINDIR/Microsoft.NET/Framework64/v4.0.30319/csc.exe" /nologo /target:exe "/out:$out/OpenHACCP.exe" windows/Launcher.cs
+          $payload = Join-Path $env:RUNNER_TEMP 'openhaccp-payload.zip'
+          Compress-Archive -Path "$out/*" -DestinationPath $payload
+          & "$env:WINDIR/Microsoft.NET/Framework64/v4.0.30319/csc.exe" /nologo /target:exe /reference:System.IO.Compression.FileSystem.dll "/resource:$payload,payload.zip" /out:OpenHACCP.exe windows/Launcher.cs
           if ($LASTEXITCODE -ne 0) { throw 'launcher compilation failed' }
-          & "$out/OpenHACCP.exe" --help
+          & ./OpenHACCP.exe --help
           if ($LASTEXITCODE -ne 0) { throw 'launcher smoke test failed' }
-          Compress-Archive -Path "$out/*" -DestinationPath OpenHACCP-windows-x64.zip
-          $hash = (Get-FileHash -Algorithm SHA256 OpenHACCP-windows-x64.zip).Hash.ToLowerInvariant()
-          "$hash  OpenHACCP-windows-x64.zip" | Set-Content -Encoding ascii OpenHACCP-windows-x64.zip.sha256
+          ./windows/smoke.ps1
+          $hash = (Get-FileHash -Algorithm SHA256 OpenHACCP.exe).Hash.ToLowerInvariant()
+          "$hash  OpenHACCP.exe" | Set-Content -Encoding ascii OpenHACCP.exe.sha256
       - uses: actions/upload-artifact@v4
         with:
           name: OpenHACCP-windows-x64
           path: |
-            OpenHACCP-windows-x64.zip
-            OpenHACCP-windows-x64.zip.sha256
+            OpenHACCP.exe
+            OpenHACCP.exe.sha256
           if-no-files-found: error
 
   release:
@@ -69,4 +72,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           TAG: ${{ github.ref_name }}
-        run: gh release create "$TAG" OpenHACCP-windows-x64.zip OpenHACCP-windows-x64.zip.sha256 --title "$TAG" --generate-notes
+        run: gh release create "$TAG" OpenHACCP.exe OpenHACCP.exe.sha256 --title "$TAG" --generate-notes

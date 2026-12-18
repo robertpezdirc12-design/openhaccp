@@ -69,7 +69,7 @@ Node 24 neposredno izvaja TypeScript, Fastify 5 in zod, Kysely in pg s PostgreSQ
 
 ## Windows brez Dockerja
 
-Za Windows x64 je pripravljena pot za prenosni ZIP z zaganjalnikom `OpenHACCP.exe` in priloženim Node.js. PostgreSQL mora biti nameščen posebej. Paket zgradi GitHub Actions (**Windows x64**); zagon in varnostne kopije so opisani v [windows/WINDOWS.md](windows/WINDOWS.md). EXE ni samostojen in zahteva celotno vsebino ZIP-a. Zagon je privzeto omejen na lokalni računalnik.
+Za Windows x64 je pripravljen postopek za izdelavo `OpenHACCP.exe`, ki ob prvem zagonu sam pripravi priložena Node.js in PostgreSQL. Docker in ločene namestitve niso potrebni. Paket zgradi GitHub Actions (**Windows x64**); zagon in varnostne kopije so opisani v [windows/WINDOWS.md](windows/WINDOWS.md). Dostop je omejen na lokalni računalnik.
 
 ## Lokalni zagon
 
