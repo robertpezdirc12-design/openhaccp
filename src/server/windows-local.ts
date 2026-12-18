@@ -68,15 +68,32 @@ try {
   const env = { ...process.env, NODE_ENV: 'production', HOST: '127.0.0.1', PORT: '3400', PUBLIC_URL: 'http://localhost:3400',
     DATABASE_URL: connectionString, DATA_KEY: secrets.dataKey, FILES_DIR: join(root, 'files'), COOKIE_SECURE: 'false', DEMO_MODE: 'false', MULTI_TENANT: 'false' };
   console.log('Zaganjam OpenHACCP. Odpri http://localhost:3400/app/');
-  child = spawn(process.execPath, ['src/server/index.ts'], { env, stdio: 'inherit', windowsHide: true });
-  const stop = () => { child?.kill(); };
+  child = spawn(process.execPath, ['src/server/index.ts'], { env, stdio: ['inherit', 'pipe', 'inherit'], windowsHide: true });
+  let opened = false;
+  let startupLog = '';
+  child.stdout?.on('data', (chunk: Buffer) => {
+    process.stdout.write(chunk);
+    if (!opened) {
+      startupLog = (startupLog + chunk.toString()).slice(-4096);
+      if (startupLog.includes('Server listening at')) {
+        opened = true;
+        if (process.env.OPENHACCP_NO_BROWSER !== '1') {
+          const browser = spawn('rundll32.exe', ['url.dll,FileProtocolHandler', 'http://localhost:3400/app/'], { detached: true, stdio: 'ignore', windowsHide: true });
+          browser.on('error', () => console.error('Brskalnika ni bilo mogoče odpreti; odpri http://localhost:3400/app/ ročno.'));
+          browser.unref();
+        }
+      }
+    }
+  });
+  let stopping = false;
+  const stop = () => { stopping = true; child?.kill(); };
   process.once('SIGINT', stop);
   process.once('SIGTERM', stop);
   const code = await new Promise<number>((done, reject) => {
     child!.once('error', reject);
     child!.once('exit', (status) => done(status ?? 1));
   });
-  process.exitCode = code;
+  process.exitCode = stopping ? 0 : code;
 } finally {
   console.log('Ustavljam lokalno podatkovno zbirko.');
   await run(pgctl, [...args, '-m', 'fast', '-w', 'stop'], { windowsHide: true, timeout: 60_000 });
