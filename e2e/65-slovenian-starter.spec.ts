@@ -9,6 +9,7 @@ test('Slovenian accommodation guide and starter remain separate and resumable', 
   try {
     // No records are removed: a previous pack is deliberately preserved by the install.
     await page.goto('/app/einrichtung');
+    await expect(page.locator('.onb-step')).toBeVisible();
     // Start at the business step even when earlier specs completed onboarding.
     const back = page.getByRole('button', { name: 'Nazaj', exact: true });
     if (await back.isVisible()) await back.click();
