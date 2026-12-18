@@ -1,22 +1,22 @@
 ## ADDED Requirements
 
-### Requirement: Bemerkung zum Eintrag
-Das System MUSS (SHALL) zu jedem Eintrag eine freie Bemerkung bis 1000 Zeichen annehmen, die Teil der Hash-Kette ist und in Protokoll, Eintrags-PDF, Kontroll-PDF, CSV und XLSX erscheint; die Bemerkung DARF eine verlangte Sofortmaßnahme nicht ersetzen.
+### Requirement: Opomba k vnosu
+Sistem MORA (SHALL) pri vsakem vnosu sprejeti prosto opombo do 1000 znakov, ki je del verige zgoščenih vrednosti in se pojavi v evidenci, PDF vnosa, PDF za pregled, CSV in XLSX; opomba NE SME nadomestiti zahtevanega takojšnjega ukrepa.
 
-#### Scenario: Bemerkung zur Lieferung
-- **WHEN** jemand beim Wareneingang die Bemerkung „Fahrer 20 Minuten zu spät“ erfasst
-- **THEN** zeigt das Protokoll die Bemerkung am Eintrag
+#### Scenario: Opomba o dobavi
+- **WHEN** nekdo pri prejemu blaga vnese opombo »Voznik je zamudil 20 minut«
+- **THEN** evidenca pokaže opombo pri vnosu
 
-### Requirement: Foto bei Abweichung
-Das System MUSS (SHALL) für Vorlagen mit dem Kennzeichen „Foto bei Abweichung“ einen Eintrag mit Abweichung nur mit einem Foto zur Sofortmaßnahme speichern und sonst mit `photo-required` ablehnen; das Foto MUSS Teil der Sofortmaßnahme und damit der Hash-Kette sein.
+### Requirement: Fotografija ob odstopanju
+Sistem MORA (SHALL) pri predlogah z oznako »Fotografija ob odstopanju« vnos z odstopanjem shraniti samo s fotografijo pri takojšnjem ukrepu, sicer pa ga zavrniti s `photo-required`; fotografija MORA biti del takojšnjega ukrepa in s tem verige zgoščenih vrednosti.
 
-#### Scenario: Wareneingang beschädigt
-- **WHEN** bei einer Vorlage mit Foto bei Abweichung „Verpackung unbeschädigt: Nein“ ohne Foto gespeichert wird
-- **THEN** wird nichts gespeichert, und die Erfassung verlangt ein Foto
+#### Scenario: Poškodovano prejeto blago
+- **WHEN** se pri predlogi s fotografijo ob odstopanju shrani »Embalaža nepoškodovana: Ne« brez fotografije
+- **THEN** se nič ne shrani in vnos zahteva fotografijo
 
-### Requirement: Sammelerfassung einer Runde
-Das System MUSS (SHALL) für eine Vorlage mit mindestens zwei offenen Fälligkeiten verschiedener Geräte eine Seite anbieten, auf der alle Geräte mit je einem Eingabefeld und Bewertung während der Eingabe untereinander stehen; Person und PIN MÜSSEN an der Station nur einmal je Runde eingegeben werden, und jede Zeile MUSS ein eigener Eintrag werden. Eine Zeile mit Abweichung MUSS ihre Sofortmaßnahme in derselben Zeile verlangen, ohne die anderen Zeilen zu blockieren.
+### Requirement: Skupinski vnos obhoda
+Sistem MORA (SHALL) za predlogo z vsaj dvema odprtima zapadlostma različnih naprav ponuditi stran z vsemi napravami, vsako z vnosnim poljem in oceno med vnosom; na postaji se oseba in PIN MORATA vnesti samo enkrat na obhod, vsaka vrstica pa MORA postati ločen vnos. Vrstica z odstopanjem MORA zahtevati svoj takojšnji ukrep v isti vrstici, ne da bi blokirala druge.
 
-#### Scenario: Zehn Kühlgeräte
-- **WHEN** eine Köchin in der Runde „Kühltemperatur“ zehn Werte eingibt und speichert
-- **THEN** gibt es zehn Einträge mit ihr als ausführender Person, und Heute zeigt die zehn Fälligkeiten als erledigt
+#### Scenario: Deset hladilnih naprav
+- **WHEN** kuharica v obhodu »Temperatura hlajenja« vnese in shrani deset vrednosti
+- **THEN** obstaja deset vnosov z njo kot izvajalko in Danes kaže deset opravljenih zapadlosti

@@ -10,6 +10,8 @@ import { entriesCsv, entriesXlsx } from '../../haccp-export/csv.ts';
 import { loadBlankForm, renderBlankForm } from '../../pdf/blank-form.ts';
 import { inspectionPdf, pdfName } from '../../haccp-export/run.ts';
 import { msg } from '../../lang/index.ts';
+import { nameFor } from '../../haccp/forms.ts';
+import type { UiLang } from '../../../shared/lang.ts';
 import { orgTimeZone } from '../../haccp/due.ts';
 import { notFound, Problem } from '../../http/problem.ts';
 import { requirePermission } from '../../policy.ts';
@@ -57,13 +59,13 @@ export const exportRoutes: FastifyPluginAsyncZod = async (app) => {
   const siteNames = async (organizationId: string) => new Map((await db.selectFrom('site').select(['id', 'name']).where('organization_id', '=', organizationId).execute()).map((x) => [x.id, x.name]));
 
   /** Query of CSV and XLSX: range, templates and site checked; the rows and the audit are the same for both. */
-  async function entryRows(actor: { organizationId: string }, q: { from: string; to: string; templateIds?: string; siteId?: string }) {
+  async function entryRows(actor: { organizationId: string }, q: { from: string; to: string; templateIds?: string; siteId?: string }, lang: UiLang) {
     if (q.to < q.from || (Date.parse(q.to) - Date.parse(q.from)) / 86_400_000 + 1 > 366) throw new Problem(422, 'range-too-long', 'Höchstens 366 Tage, Ende nicht vor dem Beginn.');
     const templateIds = q.templateIds ? q.templateIds.split(',').filter(Boolean) : undefined;
     if (templateIds?.some((id) => !z.uuid().safeParse(id).success)) throw new Problem(422, 'unknown-template', 'Unbekannte Kontrolle.');
     await checkTemplates(actor.organizationId, templateIds);
     await checkSite(actor.organizationId, q.siteId);
-    const rows = await allRows(db, actor.organizationId, { from: q.from, to: q.to, templateIds, siteId: q.siteId });
+    const rows = await allRows(db, actor.organizationId, { from: q.from, to: q.to, templateIds, siteId: q.siteId }, lang === 'sl' ? 'sl' : 'de');
     return { rows, templateIds, timeZone: await orgTimeZone(db, actor.organizationId) };
   }
 
@@ -108,8 +110,8 @@ export const exportRoutes: FastifyPluginAsyncZod = async (app) => {
   app.get('/exports/templates', { schema: { tags, summary: 'Kontrollen, die ein Export enthalten kann', response: { 200: exportTemplateList } } }, async (req) => {
     const actor = requireActor(req);
     requirePermission(actor, 'exports', 'read');
-    const rows = await db.selectFrom('check_template').select(['id', 'name', 'category', 'archived_at']).where('organization_id', '=', actor.organizationId).orderBy('archived_at', (o) => o.nullsFirst()).orderBy('position').orderBy('name').execute();
-    return rows.map((t) => ({ id: t.id, name: t.name, category: t.category, archived: !!t.archived_at }));
+    const rows = await db.selectFrom('check_template').select(['id', 'name', 'key', 'pack_key', 'category', 'archived_at']).where('organization_id', '=', actor.organizationId).orderBy('archived_at', (o) => o.nullsFirst()).orderBy('position').orderBy('name').execute();
+    return rows.map((t) => ({ id: t.id, name: req.uiLang === 'sl' ? nameFor(t, 'sl') : t.name, category: t.category, archived: !!t.archived_at }));
   });
 
   app.post('/exports/inspection.pdf', { schema: { tags, summary: 'Kontroll-PDF für einen Zeitraum (höchstens 366 Tage)', body: inspectionExportRequest } }, async (req, reply) => {
@@ -127,8 +129,8 @@ export const exportRoutes: FastifyPluginAsyncZod = async (app) => {
     const actor = requireActor(req);
     requirePermission(actor, 'exports', 'read');
     const q = req.query;
-    const { rows, templateIds, timeZone } = await entryRows(actor, q);
     const lang = q.language ?? req.uiLang;
+    const { rows, templateIds, timeZone } = await entryRows(actor, q, lang);
     const csv = entriesCsv(rows, timeZone, lang);
     await audit(db, actor.organizationId, actor, { action: 'export.csv', entityType: 'export', diff: { from: q.from, to: q.to, templateIds: templateIds ?? null, siteId: q.siteId ?? null, rows: rows.length } });
     return reply.header('content-type', 'text/csv; charset=utf-8').header('content-disposition', `attachment; filename="${msg(lang, 'csv.file', { from: q.from, to: q.to })}.csv"`).send(csv);
@@ -138,8 +140,8 @@ export const exportRoutes: FastifyPluginAsyncZod = async (app) => {
     const actor = requireActor(req);
     requirePermission(actor, 'exports', 'read');
     const q = req.query;
-    const { rows, templateIds, timeZone } = await entryRows(actor, q);
     const lang = q.language ?? req.uiLang;
+    const { rows, templateIds, timeZone } = await entryRows(actor, q, lang);
     const xlsx = entriesXlsx(rows, timeZone, lang);
     await audit(db, actor.organizationId, actor, { action: 'export.csv', entityType: 'export', diff: { format: 'xlsx', from: q.from, to: q.to, templateIds: templateIds ?? null, siteId: q.siteId ?? null, rows: rows.length } });
     return reply.header('content-type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet').header('content-disposition', `attachment; filename="${msg(lang, 'csv.file', { from: q.from, to: q.to })}.xlsx"`).send(xlsx);

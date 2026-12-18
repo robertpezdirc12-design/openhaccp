@@ -1,227 +1,228 @@
 # auth Specification
 
 ## Purpose
-Anmeldung der Zugänge einer Organisation: Passwort, Sitzungen, zweiter Faktor (TOTP oder Passkey), erneute Bestätigung für kritische Aktionen, Einladungen, Passwort vergessen und Ersteinrichtung.
+Prijava računov organizacije: geslo, seje, drugi faktor (TOTP ali dostopni ključ), ponovna potrditev kritičnih dejanj, povabila, pozabljeno geslo in začetna nastavitev.
+
 ## Requirements
-### Requirement: Passwort-Anmeldung
-Das System MUSS (SHALL) Passwörter mit 12 bis 128 Zeichen akzeptieren, sie als Argon2id-Hashes speichern und jedes Passwort ablehnen, das in der mitgelieferten Liste kompromittierter Passwörter steht; eine Online-Prüfung per k-Anonymität MUSS optional und standardmäßig ausgeschaltet sein.
+### Requirement: Prijava z geslom
+Sistem MORA (SHALL) sprejemati gesla z 12 do 128 znaki, jih shranjevati kot zgoščene vrednosti Argon2id in zavrniti vsako geslo s priloženega seznama razkritih gesel; spletno preverjanje s k-anonimnostjo MORA biti neobvezno in privzeto izklopljeno.
 
-#### Scenario: Kurzes Passwort abgelehnt
-- **WHEN** eine Benutzer:in ein Passwort mit 11 Zeichen setzt
-- **THEN** lehnt das System es mit einer Meldung ab, die das Minimum von 12 Zeichen nennt
+#### Scenario: Kratko geslo je zavrnjeno
+- **WHEN** uporabnik nastavi geslo z 11 znaki
+- **THEN** ga sistem zavrne s sporočilom o najmanj 12 znakih
 
-#### Scenario: Kompromittiertes Passwort abgelehnt
-- **WHEN** eine Benutzer:in ein Passwort setzt, das in der mitgelieferten Liste kompromittierter Passwörter steht
-- **THEN** lehnt das System es ab und bittet um ein anderes
+#### Scenario: Razkrito geslo je zavrnjeno
+- **WHEN** uporabnik nastavi geslo s priloženega seznama razkritih gesel
+- **THEN** ga sistem zavrne in zahteva drugo
 
-### Requirement: Anmeldung ohne Mandantencode
-Das System MUSS (SHALL) Benutzer:innen nur mit E-Mail und Zugangsdaten anmelden und DARF NICHT nach einem Organisationscode fragen.
+### Requirement: Prijava brez kode organizacije
+Sistem MORA (SHALL) uporabnike prijavljati samo z e-pošto in poverilnicami ter NE SME zahtevati kode organizacije.
 
-#### Scenario: Schlichtes Anmeldeformular
-- **WHEN** eine Benutzer:in die Anmeldeseite öffnet
-- **THEN** fragt das Formular nur nach E-Mail und Passwort (oder einem Einmalcode), nicht nach einem Organisationscode
+#### Scenario: Preprost prijavni obrazec
+- **WHEN** uporabnik odpre prijavno stran
+- **THEN** obrazec zahteva samo e-pošto in geslo (ali enkratno kodo), ne kode organizacije
 
-### Requirement: Zweiter Faktor für Admins und geschützte Module
-Das System MUSS (SHALL) Admins und Zugänge mit Schreibrecht auf ein Modul in `MFA_MODULES` zur Einrichtung eines zweiten Faktors (TOTP oder Passkey) auffordern; schreibende Aktionen in einem solchen Modul MÜSSEN ohne eingerichteten Faktor bei jeder Anfrage abgelehnt werden, kritische Aktionen sind ohne Faktor gar nicht möglich, und die Erst-Einrichtung MUSS zehn gehashte Einmal-Wiederherstellungscodes ausgeben. Im Chassis ist `MFA_MODULES` leer; ein Produkt trägt dort seine sensiblen Module ein.
+### Requirement: Drugi faktor za skrbnike in zaščitene module
+Sistem MORA (SHALL) skrbnike in račune s pravico pisanja modula v `MFA_MODULES` pozvati k nastavitvi drugega faktorja (TOTP ali dostopni ključ); zapisovalna dejanja takega modula se MORAJO pri vsaki zahtevi zavrniti brez nastavljenega faktorja, kritična dejanja brez njega niso mogoča, začetna nastavitev pa MORA izdati deset zgoščenih enkratnih obnovitvenih kod. V osnovi je `MFA_MODULES` prazen; izdelek doda občutljive module.
 
-#### Scenario: Geschütztes Modul ohne zweiten Faktor
-- **WHEN** ein Produkt ein Modul in `MFA_MODULES` einträgt und eine Benutzer:in mit Schreibrecht darauf keinen zweiten Faktor eingerichtet hat
-- **THEN** werden schreibende Aktionen in diesem Modul mit 403 abgelehnt, bis der Faktor eingerichtet ist
+#### Scenario: Zaščiteni modul brez drugega faktorja
+- **WHEN** izdelek doda modul v `MFA_MODULES` in uporabnik s pravico pisanja nima nastavljenega drugega faktorja
+- **THEN** so zapisovalna dejanja modula zavrnjena s 403 do nastavitve faktorja
 
-#### Scenario: TOTP bei der Anmeldung geprüft
-- **WHEN** eine Benutzer:in mit eingerichtetem TOTP ein korrektes Passwort eingibt
-- **THEN** wird die Sitzung erst nach einem gültigen TOTP-Code oder Wiederherstellungscode angelegt
+#### Scenario: TOTP preverjen pri prijavi
+- **WHEN** uporabnik z nastavljenim TOTP vnese pravilno geslo
+- **THEN** se seja ustvari šele po veljavni kodi TOTP ali obnovitveni kodi
 
-#### Scenario: Wiederherstellungscode nur einmal nutzbar
-- **WHEN** ein Wiederherstellungscode einmal benutzt wurde
-- **THEN** schlägt eine erneute Nutzung fehl
+#### Scenario: Obnovitvena koda je enkratna
+- **WHEN** je obnovitvena koda enkrat uporabljena
+- **THEN** ponovna uporaba ne uspe
 
-#### Scenario: Passkey erfüllt die Pflicht
-- **WHEN** eine Benutzer:in nur einen Passkey (kein TOTP) eingerichtet hat
-- **THEN** gilt der zweite Faktor als eingerichtet
+#### Scenario: Dostopni ključ izpolni zahtevo
+- **WHEN** ima uporabnik nastavljen samo dostopni ključ in ne TOTP
+- **THEN** se drugi faktor šteje za nastavljenega
 
-#### Scenario: Anmeldung über das Organisations-Konto mit Passkey als einzigem Faktor
-- **WHEN** ein Zugang, dessen einziger zweiter Faktor ein Passkey ist, sich über das Organisations-Konto (OIDC) anmeldet
-- **THEN** wird die Sitzung erst nach dem zweiten Faktor angelegt, genauso wie nach einem Passwort
+#### Scenario: Prijava prek računa organizacije z dostopnim ključem kot edinim faktorjem
+- **WHEN** se račun, katerega edini drugi faktor je dostopni ključ, prijavi prek računa organizacije (OIDC)
+- **THEN** se seja ustvari šele po drugem faktorju, enako kot po geslu
 
-### Requirement: Erneute TOTP-Bestätigung (Step-up) für kritische Aktionen
-Das System MUSS (SHALL) eine Bestätigung des zweiten Faktors (frischer TOTP-Code, Passkey oder Wiederherstellungscode) aus den letzten 10 Minuten verlangen, bevor Zugänge angelegt, eingeladen oder geändert, ein zweiter Faktor zurückgesetzt, Rollen angelegt, geändert oder gelöscht, API-Schlüssel angelegt, die Anmeldung über den Identitätsanbieter geändert oder der Gesamtexport ausgeführt wird. Ohne eingerichteten zweiten Faktor sind diese Aktionen nicht möglich.
+### Requirement: Ponovna potrditev drugega faktorja za kritična dejanja
+Sistem MORA (SHALL) pred ustvarjanjem, vabljenjem ali spreminjanjem računov, ponastavitvijo faktorja, ustvarjanjem, spreminjanjem ali brisanjem vlog, ustvarjanjem ključev API, spreminjanjem prijave prek ponudnika identitete ali celotnim izvozom zahtevati potrditev drugega faktorja (sveža koda TOTP, dostopni ključ ali obnovitvena koda) iz zadnjih 10 minut. Brez nastavljenega faktorja ta dejanja niso mogoča.
 
-#### Scenario: Veralteter zweiter Faktor
-- **WHEN** ein Admin, dessen letzte TOTP-Prüfung 25 Minuten zurückliegt, eine Rolle ändert
-- **THEN** fragt das System vor dem Anwenden der Änderung nach einem frischen Code
+#### Scenario: Zastareli drugi faktor
+- **WHEN** skrbnik, katerega zadnje preverjanje TOTP je bilo pred 25 minutami, spremeni vlogo
+- **THEN** sistem pred spremembo zahteva svežo kodo
 
-#### Scenario: Step-up per Passkey
-- **WHEN** eine Benutzer:in eine kritische Aktion per Passkey bestätigt
-- **THEN** gilt der zweite Faktor als frisch bestätigt und die Aktion wird ausgeführt
+#### Scenario: Ponovna potrditev z dostopnim ključem
+- **WHEN** uporabnik kritično dejanje potrdi z dostopnim ključem
+- **THEN** se drugi faktor šteje kot sveže potrjen in dejanje se izvede
 
-### Requirement: Ratenbegrenzung und Sperre
-Das System MUSS (SHALL) Authentifizierungs-Endpunkte je Konto und je IP ratenbegrenzen und nach 5 Fehlversuchen eine progressive Sperre anwenden, ohne Captcha von Drittanbietern. Eine ratenbegrenzte Antwort MUSS in Sekunden oder Minuten angeben, wie lange zu warten ist.
+### Requirement: Omejevanje hitrosti in zaklep
+Sistem MORA (SHALL) omejevati hitrost avtentikacijskih točk po računu in IP ter po 5 neuspehih uporabiti postopni zaklep brez CAPTCHA tretjih oseb. Odgovor o omejitvi MORA v sekundah ali minutah navesti čakalni čas.
 
-#### Scenario: Progressive Verzögerung
-- **WHEN** ein Konto 5 fehlgeschlagene Anmeldungen in Folge hat
-- **THEN** werden weitere Versuche mit zunehmenden Wartezeiten verzögert
+#### Scenario: Postopna zakasnitev
+- **WHEN** ima račun 5 zaporednih neuspelih prijav
+- **THEN** se nadaljnji poskusi zakasnijo z naraščajočim čakanjem
 
-### Requirement: Sitzungen
-Das System MUSS (SHALL) Sitzungen in der Datenbank halten, die aktiven Sitzungen einer Benutzer:in mit einer Aktion „Andere Sitzungen abmelden“ auflisten und Sitzungen nach 8 Stunden Inaktivität beenden; Sitzungscookies MÜSSEN `HttpOnly`, `Secure` und `SameSite=Lax` sein, mit CSRF-Schutz für zustandsändernde Anfragen.
+### Requirement: Seje
+Sistem MORA (SHALL) hraniti seje v bazi, našteti aktivne seje uporabnika z možnostjo »Odjavi druge seje« in končati seje po 8 urah nedejavnosti; piškotki seje MORAJO biti `HttpOnly`, `Secure` in `SameSite=Lax`, z zaščito CSRF pri zahtevah, ki spreminjajo stanje.
 
-#### Scenario: Leerlauf-Timeout
-- **WHEN** eine Sitzung länger als 8 Stunden inaktiv war
-- **THEN** verlangt die nächste Anfrage eine neue Anmeldung
+#### Scenario: Časovna omejitev nedejavnosti
+- **WHEN** seja miruje več kot 8 ur
+- **THEN** naslednja zahteva zahteva ponovno prijavo
 
-#### Scenario: Andernorts abmelden
-- **WHEN** eine Benutzer:in „Andere Sitzungen abmelden“ wählt
-- **THEN** wird jede andere Sitzung dieser Benutzer:in sofort ungültig
+#### Scenario: Odjava drugod
+- **WHEN** uporabnik izbere »Odjavi druge seje«
+- **THEN** vse druge njegove seje takoj postanejo neveljavne
 
-### Requirement: Einladungen
-Das System MUSS (SHALL) neue Zugänge per E-Mail mit einer Einmal-Einladung einladen, mit der die eingeladene Person ihr Passwort setzt; Einladungen MÜSSEN ablaufen und können erneut versendet werden.
+### Requirement: Povabila
+Sistem MORA (SHALL) nove račune po e-pošti povabiti z enkratnim povabilom, prek katerega oseba nastavi geslo; povabila MORAJO poteči in jih je mogoče ponovno poslati.
 
-#### Scenario: Einladung eines Zugangs
-- **WHEN** ein Admin einen Zugang anlegt
-- **THEN** erhält die Person eine E-Mail mit einem Link, über den sie ihr Passwort setzt und angemeldet wird
+#### Scenario: Povabilo računa
+- **WHEN** skrbnik ustvari račun
+- **THEN** oseba prejme e-pošto s povezavo za nastavitev gesla in prijavo
 
-#### Scenario: Benutzte Einladung
-- **WHEN** ein bereits benutzter Einladungslink erneut geöffnet wird
-- **THEN** lehnt das System ihn ab und bietet die normale Anmeldung an
+#### Scenario: Uporabljeno povabilo
+- **WHEN** se že uporabljena povezava ponovno odpre
+- **THEN** jo sistem zavrne in ponudi običajno prijavo
 
-### Requirement: Authentifizierungsereignisse werden auditiert
-Das System MUSS (SHALL) Anmeldungen, Abmeldungen, fehlgeschlagene Anmeldungen, Sperren, die Einrichtung des zweiten Faktors (TOTP wie Passkey), das Entfernen eines Passkeys und die Nutzung von Wiederherstellungscodes ins Audit-Protokoll schreiben.
+### Requirement: Avtentikacijski dogodki se revidirajo
+Sistem MORA (SHALL) v revizijski dnevnik zapisati prijave, odjave, neuspele prijave, zaklepe, nastavitev drugega faktorja (TOTP in dostopni ključ), odstranitev dostopnega ključa in uporabo obnovitvenih kod.
 
-#### Scenario: Fehlgeschlagene Anmeldung protokolliert
-- **WHEN** eine Anmeldung fehlschlägt
-- **THEN** erfasst ein Audit-Ereignis das Konto, die gehashte IP und die Zeit, ohne das versuchte Passwort
+#### Scenario: Neuspela prijava je zabeležena
+- **WHEN** prijava ne uspe
+- **THEN** revizijski dogodek zabeleži račun, zgoščeni IP in čas, brez poskušenega gesla
 
-#### Scenario: Passkey-Einrichtung protokolliert
-- **WHEN** eine Benutzer:in einen Passkey registriert oder entfernt
-- **THEN** erfasst ein Audit-Ereignis das Konto und die Zeit
+#### Scenario: Nastavitev dostopnega ključa je zabeležena
+- **WHEN** uporabnik registrira ali odstrani dostopni ključ
+- **THEN** revizijski dogodek zabeleži račun in čas
 
-### Requirement: Ersteinrichtung
-Das System MUSS (SHALL) der ersten Besucher:in einer leeren Installation erlauben, in einem Schritt die Organisation (Name) und das erste Admin-Konto (Name, E-Mail, Passwort mit mindestens 12 Zeichen) anzulegen, sie anzumelden und jede weitere Einrichtung abzulehnen, sobald eine Organisation existiert.
+### Requirement: Začetna nastavitev
+Sistem MORA (SHALL) prvemu obiskovalcu prazne namestitve omogočiti, da v enem koraku ustvari organizacijo (ime) in prvi skrbniški račun (ime, e-pošta, geslo z vsaj 12 znaki), ga prijaviti in zavrniti nadaljnje nastavitve, ko organizacija obstaja.
 
-#### Scenario: Einrichtung legt Organisation und Admin an
-- **WHEN** eine Besucher:in das Einrichtungsformular auf einer leeren Installation absendet
-- **THEN** existieren die Organisation und ein aktives Admin-Konto, die Besucher:in ist angemeldet, und ein Audit-Ereignis `organization.setup` wird geschrieben
+#### Scenario: Nastavitev ustvari organizacijo in skrbnika
+- **WHEN** obiskovalec odda nastavitveni obrazec na prazni namestitvi
+- **THEN** obstajata organizacija in aktivni skrbniški račun, obiskovalec je prijavljen in zabeleži se `organization.setup`
 
-#### Scenario: Einrichtung nur einmal
-- **WHEN** jemand den Einrichtungs-Endpunkt aufruft, nachdem eine Organisation existiert
-- **THEN** antwortet die API mit 409 und einem Problem-Dokument, und nichts wird angelegt
+#### Scenario: Nastavitev samo enkrat
+- **WHEN** nekdo pokliče nastavitveno točko, ko organizacija že obstaja
+- **THEN** API odgovori s 409 in dokumentom o napaki, nič pa se ne ustvari
 
-### Requirement: Schutz vor TOTP-Wiederverwendung
-Das System MUSS (SHALL) jeden TOTP-Zeitschritt höchstens einmal je Benutzer:in akzeptieren, damit ein beobachteter Code nicht wiederverwendet werden kann.
+### Requirement: Zaščita pred ponovno uporabo TOTP
+Sistem MORA (SHALL) vsak časovni korak TOTP sprejeti največ enkrat na uporabnika, da opazovane kode ni mogoče ponovno uporabiti.
 
-#### Scenario: Derselbe Code zweimal
-- **WHEN** ein Code zur Anmeldung benutzt wurde und derselbe Code innerhalb seiner 30 Sekunden erneut eingegeben wird
-- **THEN** wird der zweite Versuch abgelehnt
+#### Scenario: Ista koda dvakrat
+- **WHEN** je bila koda uporabljena za prijavo in je ponovno vnesena znotraj svojih 30 sekund
+- **THEN** je drugi poskus zavrnjen
 
-### Requirement: Zurücksetzen eines zweiten Faktors durch einen Admin
-Das System MUSS (SHALL) einem Admin (mit erneuter Bestätigung (Step-up)) erlauben, den zweiten Faktor einer anderen Benutzer:in zurückzusetzen, deren Sitzungen zu beenden und ein Audit-Ereignis zu schreiben; Benutzer:innen setzen ihren eigenen Faktor über die Einrichtung zurück.
+### Requirement: Skrbniška ponastavitev drugega faktorja
+Sistem MORA (SHALL) skrbniku s ponovno potrditvijo omogočiti ponastavitev drugega faktorja drugega uporabnika, končati njegove seje in zapisati revizijski dogodek; uporabnik lastni faktor ponastavi prek nastavitve.
 
-#### Scenario: Verlorenes Handy
-- **WHEN** ein Admin den zweiten Faktor einer Mitarbeiterin zurücksetzt, die ihr Handy verloren hat
-- **THEN** enden die Sitzungen der Mitarbeiterin, und die nächste Anmeldung fordert sie auf, TOTP erneut einzurichten
+#### Scenario: Izgubljeni telefon
+- **WHEN** skrbnik ponastavi drugi faktor zaposlene, ki je izgubila telefon
+- **THEN** se njene seje končajo in naslednja prijava zahteva ponovno nastavitev TOTP
 
-### Requirement: MFA des Identitätsanbieters als zweiter Faktor
-Das System MUSS (SHALL), wenn der Betrieb es einschaltet (standardmäßig aus), eine OIDC-Anmeldung als zweiten Faktor anerkennen, deren ID-Token MFA belegt: `amr` enthält einen vom Betrieb als MFA genannten Wert (Standard `mfa`) oder `acr` einen genannten Wert. Eine Kombination anderer `amr`-Werte DARF NICHT als MFA gelten, denn `amr` nennt Methoden, keine Anzahl von Faktoren (RFC 8176). Eine solche Sitzung MUSS für die Pflicht zum zweiten Faktor als abgesichert gelten, ihre letzte Bestätigung ist `auth_time` des Tokens. Für kritische Aktionen MUSS eine ältere Bestätigung durch eine neue Anmeldung beim Anbieter (`prompt=login`, `max_age=0`) erneuert werden können, die nur für dieselbe Person mit MFA-Nachweis und einer Anmeldezeit der letzten fünf Minuten zählt. Ohne Nachweis MUSS TOTP wie bisher verlangt werden; Passwort-Anmeldungen ändern sich nicht. Startet der Server mit ausgeschalteter Einstellung, MUSS er alle Sitzungen löschen, die sich auf den Nachweis des Anbieters gestützt haben.
+### Requirement: MFA ponudnika identitete kot drugi faktor
+Sistem MORA (SHALL) ob vklopu s strani obrata (privzeto izklopljeno) priznati prijavo OIDC kot drugi faktor, če žeton ID dokazuje MFA: `amr` vsebuje vrednost, ki jo obrat določi kot MFA (privzeto `mfa`), ali `acr` vsebuje določeno vrednost. Kombinacija drugih vrednosti `amr` NE SME veljati za MFA, ker `amr` navaja metode, ne števila faktorjev (RFC 8176). Taka seja MORA veljati za potrjeno z drugim faktorjem; zadnja potrditev je `auth_time` žetona. Za kritična dejanja MORA biti starejšo potrditev mogoče obnoviti s prijavo pri ponudniku (`prompt=login`, `max_age=0`), veljavno samo za isto osebo z dokazom MFA in časom prijave zadnjih petih minut. Brez dokaza MORA biti kot doslej zahtevan TOTP; prijave z geslom se ne spremenijo. Če strežnik začne z izklopljeno nastavitvijo, MORA izbrisati vse seje, ki so temeljile na dokazu ponudnika.
 
-#### Scenario: Token belegt MFA
-- **WHEN** die Einstellung an ist und sich ein Admin ohne TOTP über OIDC mit `amr` = `mfa` anmeldet
-- **THEN** erhält er eine Sitzung, die als mit zweitem Faktor bestätigt gilt, ohne TOTP-Schritt
+#### Scenario: Žeton dokazuje MFA
+- **WHEN** je nastavitev vklopljena in se skrbnik brez TOTP prijavi prek OIDC z `amr` = `mfa`
+- **THEN** dobi sejo, potrjeno z drugim faktorjem, brez koraka TOTP
 
-#### Scenario: Kein Nachweis
-- **WHEN** das ID-Token keinen konfigurierten `amr`- oder `acr`-Wert trägt, etwa eine passwortlose SMS-Anmeldung mit `amr` = `otp` und `sms`
-- **THEN** verlangt das System TOTP wie bisher
+#### Scenario: Brez dokaza
+- **WHEN** žeton ID nima nastavljene vrednosti `amr` ali `acr`, na primer prijava SMS brez gesla z `amr` = `otp` in `sms`
+- **THEN** sistem kot prej zahteva TOTP
 
-#### Scenario: Vertrauen beim Neustart ausgeschaltet
-- **WHEN** der Server mit ausgeschalteter Einstellung startet und noch Sitzungen mit Nachweis des Anbieters bestehen, auch ungenutzte
-- **THEN** löscht er sie, sodass sie auch nach einem späteren Wiedereinschalten nicht mehr gelten
+#### Scenario: Zaupanje ob ponovnem zagonu izklopljeno
+- **WHEN** se strežnik zažene z izklopljeno nastavitvijo in še obstajajo seje z dokazom ponudnika, tudi neuporabljene
+- **THEN** jih izbriše, tako da ne veljajo niti po poznejšem vklopu
 
-#### Scenario: Step-up beim Anbieter
-- **WHEN** die Anmeldezeit einer solchen Sitzung älter als zehn Minuten ist und die Person eine kritische Aktion ausführt
-- **THEN** fordert das System eine neue Anmeldung beim Anbieter, und eine Anmeldung einer anderen Person oder mit veralteter `auth_time` bestätigt nicht
+#### Scenario: Ponovna potrditev pri ponudniku
+- **WHEN** je čas prijave take seje starejši od desetih minut in oseba izvede kritično dejanje
+- **THEN** sistem zahteva novo prijavo pri ponudniku, prijava druge osebe ali zastareli `auth_time` pa ne potrdita dejanja
 
-### Requirement: Anmeldung und zweiter Faktor mit Passkey
-Das System MUSS (SHALL) Passkeys (WebAuthn/FIDO2) als zweiten Faktor unterstützen: angemeldete Benutzer:innen MÜSSEN Passkeys registrieren, benennen und entfernen können, und eine passwortlose Anmeldung per Passkey MUSS als mit zweitem Faktor bestätigt gelten. Registrierung und Anmeldung MÜSSEN User-Verification verlangen, die Challenge MUSS kurzlebig und einmalig sein, und RP-ID und Herkunft MÜSSEN gegen den Request-Host geprüft werden.
+### Requirement: Prijava in drugi faktor z dostopnim ključem
+Sistem MORA (SHALL) podpirati dostopne ključe (WebAuthn/FIDO2) kot drugi faktor: prijavljeni uporabniki MORAJO imeti možnost registracije, poimenovanja in odstranitve ključev; prijava brez gesla z dostopnim ključem MORA veljati kot potrjena z drugim faktorjem. Registracija in prijava MORATA zahtevati preverjanje uporabnika, izziv MORA biti kratkotrajen in enkraten, RP-ID in izvor pa MORATA biti preverjena glede na gostitelja zahteve.
 
-#### Scenario: Passkey registrieren
-- **WHEN** eine angemeldete Benutzer:in ohne zweiten Faktor einen Passkey registriert und mit ihrem Passwort bestätigt
-- **THEN** wird der öffentliche Schlüssel gespeichert, der Zugang gilt als mit zweitem Faktor eingerichtet und es werden zehn Wiederherstellungscodes ausgegeben
+#### Scenario: Registracija dostopnega ključa
+- **WHEN** prijavljeni uporabnik brez drugega faktorja registrira dostopni ključ in potrdi z geslom
+- **THEN** se javni ključ shrani, drugi faktor šteje za nastavljen in izda se deset obnovitvenih kod
 
-#### Scenario: Passwortlose Anmeldung
-- **WHEN** eine Benutzer:in mit registriertem Passkey „Mit Passkey anmelden" wählt und die User-Verification besteht
-- **THEN** wird die Sitzung angelegt und als zweiter Faktor bestätigt, ohne Passwort oder TOTP-Code
+#### Scenario: Prijava brez gesla
+- **WHEN** uporabnik z registriranim ključem izbere »Prijava z dostopnim ključem« in opravi preverjanje uporabnika
+- **THEN** se seja ustvari in potrdi z drugim faktorjem brez gesla ali kode TOTP
 
-#### Scenario: Passkey als zweiter Faktor nach dem Passwort
-- **WHEN** eine Benutzer:in mit zweitem Faktor das Passwort eingibt und danach einen Passkey statt eines TOTP-Codes verwendet
-- **THEN** wird die Sitzung angelegt und als zweiter Faktor bestätigt
+#### Scenario: Dostopni ključ kot drugi faktor po geslu
+- **WHEN** uporabnik z drugim faktorjem vnese geslo in nato uporabi dostopni ključ namesto kode TOTP
+- **THEN** se seja ustvari in potrdi z drugim faktorjem
 
-#### Scenario: Abgelaufene oder fremde Challenge abgelehnt
-- **WHEN** eine Passkey-Antwort mit abgelaufener, bereits benutzter oder nicht zum Request-Host passender Challenge eintrifft
-- **THEN** lehnt das System die Anmeldung ab und legt keine Sitzung an
+#### Scenario: Zavrnjen potekel ali tuj izziv
+- **WHEN** prispe odgovor dostopnega ključa s poteklim, že uporabljenim ali gostitelju neustreznim izzivom
+- **THEN** sistem prijavo zavrne in ne ustvari seje
 
-#### Scenario: Letzten Passkey entfernen
-- **WHEN** eine Benutzer:in ihren einzigen Passkey entfernt und kein TOTP eingerichtet ist
-- **THEN** gilt der Zugang nicht mehr als mit zweitem Faktor eingerichtet, und kritische Aktionen sind erst nach neuer Einrichtung wieder möglich
+#### Scenario: Odstranitev zadnjega dostopnega ključa
+- **WHEN** uporabnik odstrani svoj edini dostopni ključ in nima TOTP
+- **THEN** drugi faktor računa ni več nastavljen, kritična dejanja pa so mogoča šele po novi nastavitvi
 
-#### Scenario: Zweiten Faktor eines Zugangs zurücksetzen
-- **WHEN** eine verwaltende Person den zweiten Faktor eines Zugangs zurücksetzt, dessen einziger Faktor ein Passkey ist
-- **THEN** werden auch die Passkeys dieses Zugangs entfernt, sodass er nicht an das verlorene Gerät gebunden bleibt, und die Person richtet einen neuen zweiten Faktor ein
+#### Scenario: Ponastavitev drugega faktorja računa
+- **WHEN** upravljavec ponastavi drugi faktor računa, katerega edini faktor je dostopni ključ
+- **THEN** se odstranijo tudi dostopni ključi računa, da ni vezan na izgubljeno napravo, oseba pa nastavi nov drugi faktor
 
-### Requirement: Wiederherstellungscodes gelten für jeden zweiten Faktor
-Das System MUSS (SHALL) Wiederherstellungscodes unabhängig von der Art des zweiten Faktors einlösbar halten: Ein Zugang, dessen einziger zweiter Faktor ein Passkey ist, MUSS sich mit einem seiner Codes anmelden und kritische Aktionen bestätigen können. Ein sechsstelliger Code MUSS ohne eingerichtetes TOTP abgelehnt werden.
+### Requirement: Obnovitvene kode veljajo za vsak drugi faktor
+Sistem MORA (SHALL) omogočiti uporabo obnovitvenih kod ne glede na vrsto drugega faktorja: račun, katerega edini drugi faktor je dostopni ključ, se MORA s kodo lahko prijaviti in potrditi kritična dejanja. Šestmestno kodo MORA zavrniti brez nastavljenega TOTP.
 
-#### Scenario: Anmeldung mit Wiederherstellungscode ohne TOTP
-- **WHEN** ein Zugang mit Passkey, aber ohne TOTP, nach dem Passwort einen seiner Wiederherstellungscodes eingibt
-- **THEN** wird die Sitzung angelegt und gilt als mit zweitem Faktor bestätigt
+#### Scenario: Prijava z obnovitveno kodo brez TOTP
+- **WHEN** račun z dostopnim ključem, vendar brez TOTP, po geslu vnese obnovitveno kodo
+- **THEN** se seja ustvari in šteje kot potrjena z drugim faktorjem
 
-#### Scenario: Sechsstelliger Code ohne Authenticator-App
-- **WHEN** derselbe Zugang einen sechsstelligen Code eingibt
-- **THEN** wird er abgelehnt, weil kein TOTP eingerichtet ist
+#### Scenario: Šestmestna koda brez aplikacije za avtentikacijo
+- **WHEN** isti račun vnese šestmestno kodo
+- **THEN** je zavrnjena, ker TOTP ni nastavljen
 
-#### Scenario: Kritische Aktion mit Wiederherstellungscode bestätigen
-- **WHEN** ein Zugang mit Passkey, aber ohne TOTP, eine kritische Aktion bestätigen muss und den Passkey nicht zur Hand hat
-- **THEN** gilt ein Wiederherstellungscode als frische Bestätigung des zweiten Faktors
+#### Scenario: Potrditev kritičnega dejanja z obnovitveno kodo
+- **WHEN** mora račun z dostopnim ključem, vendar brez TOTP, potrditi kritično dejanje in ključa nima pri sebi
+- **THEN** obnovitvena koda velja kot sveža potrditev drugega faktorja
 
-#### Scenario: Code eines anderen Zugangs
-- **WHEN** ein Wiederherstellungscode eines anderen Zugangs eingegeben wird
-- **THEN** wird er abgelehnt
+#### Scenario: Koda drugega računa
+- **WHEN** je vnesena obnovitvena koda drugega računa
+- **THEN** je zavrnjena
 
-### Requirement: Passwort vergessen
-Das System MUSS (SHALL) auf der Anmeldeseite „Passwort vergessen?“ anbieten. Eine Anfrage mit einer E-Mail-Adresse MUSS immer gleich beantwortet werden, egal ob es dazu einen Zugang gibt. Für einen aktiven Zugang mit Passwort MUSS das System einen Einmal-Link per E-Mail schicken, der 60 Minuten gilt; gespeichert wird nur ein Hash des Tokens. Je Zugang DARF höchstens ein Link in fünf Minuten verschickt werden, und der Endpunkt MUSS je IP ratenbegrenzt sein. Mit dem Link setzt die Person ein neues Passwort nach denselben Regeln wie bei Einrichtung und Einladung; danach MÜSSEN alle Sitzungen des Zugangs enden, es entsteht keine neue Sitzung, und die nächste Anmeldung verlangt weiterhin den zweiten Faktor, falls eingerichtet. Eine Anmeldung, die mit dem alten Passwort begonnen wurde und noch auf den zweiten Faktor wartet, MUSS danach ungültig sein. Anforderung und Zurücksetzen MÜSSEN auditiert werden.
+### Requirement: Pozabljeno geslo
+Sistem MORA (SHALL) na prijavni strani ponuditi »Pozabljeno geslo?«. Na zahtevo z e-poštnim naslovom MORA odgovoriti enako, ne glede na obstoj računa. Za aktivni račun z geslom MORA poslati enkratno povezavo, veljavno 60 minut; shrani samo zgoščeno vrednost žetona. Na račun SME poslati največ eno povezavo v petih minutah, končna točka pa MORA omejevati hitrost po IP. S povezavo oseba nastavi novo geslo po istih pravilih kot pri nastavitvi in povabilu; nato se MORAJO končati vse seje računa, nova seja ne nastane, naslednja prijava pa še vedno zahteva drugi faktor, če je nastavljen. Prijava s starim geslom, ki še čaka na drugi faktor, MORA postati neveljavna. Zahteva in ponastavitev se MORATA revidirati.
 
-#### Scenario: Unbekannte Adresse
-- **WHEN** jemand für eine Adresse ohne Zugang einen Link anfordert
-- **THEN** antwortet das System genauso wie für eine bekannte Adresse und verschickt nichts
+#### Scenario: Neznani naslov
+- **WHEN** nekdo zahteva povezavo za naslov brez računa
+- **THEN** sistem odgovori enako kot za znani naslov in ničesar ne pošlje
 
-#### Scenario: Passwort zurückgesetzt
-- **WHEN** ein Admin mit zweitem Faktor über den Link ein neues Passwort setzt
-- **THEN** enden alle seine Sitzungen, das alte Passwort gilt nicht mehr, und die Anmeldung mit dem neuen Passwort fragt nach dem Code aus der App
+#### Scenario: Geslo ponastavljeno
+- **WHEN** skrbnik z drugim faktorjem po povezavi nastavi novo geslo
+- **THEN** se vse njegove seje končajo, staro geslo ne velja več in prijava z novim zahteva kodo iz aplikacije
 
-#### Scenario: Link nur einmal und nur 60 Minuten
-- **WHEN** ein benutzter oder älter als 60 Minuten gewordener Link geöffnet wird
-- **THEN** lehnt das System ihn ab und bietet an, einen neuen anzufordern
+#### Scenario: Povezava enkratna in samo 60 minut
+- **WHEN** se odpre uporabljena povezava ali povezava, starejša od 60 minut
+- **THEN** jo sistem zavrne in ponudi zahtevo za novo
 
-#### Scenario: Angefangene Anmeldung mit altem Passwort
-- **WHEN** jemand mit dem alten Passwort bis zur Code-Abfrage kommt und das Passwort danach zurückgesetzt wird
-- **THEN** wird der Code für diese Anmeldung abgelehnt, und die Anmeldung muss mit dem neuen Passwort neu beginnen
+#### Scenario: Začeta prijava s starim geslom
+- **WHEN** nekdo s starim geslom pride do zahteve za kodo, nato pa se geslo ponastavi
+- **THEN** je koda za to prijavo zavrnjena in prijavo je treba začeti z novim geslom
 
-### Requirement: Passwort ändern
-Das System MUSS (SHALL) angemeldeten Personen erlauben, unter Einstellungen → Sicherheit ihr Passwort mit dem bisherigen Passwort zu ändern; alle anderen Sitzungen MÜSSEN dabei enden, und die Änderung MUSS auditiert werden. Wurde das Passwort inzwischen zurückgesetzt oder die Sitzung beendet, MUSS die Änderung abgelehnt werden. In der öffentlichen Demo MÜSSEN Ändern und Zurücksetzen gesperrt sein.
+### Requirement: Sprememba gesla
+Sistem MORA (SHALL) prijavljenim osebam omogočiti spremembo gesla pod Nastavitve → Varnost z dosedanjim geslom; vse druge seje se MORAJO končati, sprememba pa MORA biti revidirana. Če je geslo medtem ponastavljeno ali seja končana, MORA biti sprememba zavrnjena. V javni predstavitvi MORATA biti sprememba in ponastavitev blokirani.
 
-#### Scenario: Falsches bisheriges Passwort
-- **WHEN** jemand beim Ändern ein falsches bisheriges Passwort eingibt
-- **THEN** lehnt das System die Änderung mit einem Hinweis am Feld ab
+#### Scenario: Napačno dosedanje geslo
+- **WHEN** nekdo pri spremembi vnese napačno dosedanje geslo
+- **THEN** sistem spremembo zavrne z obvestilom ob polju
 
-#### Scenario: Demo
-- **WHEN** jemand in der öffentlichen Demo das Passwort ändern will
-- **THEN** lehnt das System das mit 403 ab
+#### Scenario: Predstavitev
+- **WHEN** nekdo v javni predstavitvi želi spremeniti geslo
+- **THEN** sistem to zavrne s 403
 
-### Requirement: Hinweis auf fehlenden zweiten Faktor
-Das System MUSS (SHALL) auf Seiten, deren Aktionen eine erneute TOTP-Bestätigung verlangen (Zugänge, Rollen, API-Schlüssel, Gesamtexport), einer Person ohne eingerichteten zweiten Faktor vorab einen Hinweis mit Link zu Einstellungen → Sicherheit zeigen; auf Zugänge und Rollen MÜSSEN die ändernden Aktionen bis dahin gesperrt sein. Die Einrichtungsschritte der Übersicht MÜSSEN „Zweiten Faktor einrichten“ als ersten Schritt nennen, solange er für die Person fehlt. Der Hinweis nach dem Anlegen eines Zugangs MUSS sagen, ob der Einladungslink per E-Mail verschickt wurde.
+### Requirement: Opozorilo o manjkajočem drugem faktorju
+Sistem MORA (SHALL) na straneh z dejanji, ki zahtevajo ponovno potrditev drugega faktorja (računi, vloge, ključi API, celotni izvoz), osebi brez faktorja predhodno pokazati opozorilo s povezavo na Nastavitve → Varnost; zapisovalna dejanja pri računih in vlogah MORAJO biti do takrat blokirana. Koraki nastavitve pregleda MORAJO kot prvi korak navajati »Nastavi drugi faktor«, dokler ta manjka. Obvestilo po ustvarjanju računa MORA povedati, ali je bila povezava povabila poslana po e-pošti.
 
-#### Scenario: Erster Admin ohne zweiten Faktor
-- **WHEN** der Admin direkt nach der Ersteinrichtung Einstellungen → Zugänge öffnet
-- **THEN** ist „Zugang anlegen“ gesperrt, ein Hinweis verlinkt Einstellungen → Sicherheit, und die Übersicht nennt „Zweiten Faktor einrichten“ als nächsten Schritt
+#### Scenario: Prvi skrbnik brez drugega faktorja
+- **WHEN** skrbnik takoj po začetni nastavitvi odpre Nastavitve → Računi
+- **THEN** je »Ustvari račun« blokirano, obvestilo povezuje na Nastavitve → Varnost in pregled navede »Nastavi drugi faktor« kot naslednji korak
 
-#### Scenario: Einladung verschickt
-- **WHEN** ein Admin einen Zugang anlegt und die Einladungs-E-Mail verschickt wurde
-- **THEN** sagt der Hinweis, dass der Link per E-Mail unterwegs ist, und zeigt ihn einmal zum Weitergeben, falls die E-Mail nicht ankommt
+#### Scenario: Povabilo poslano
+- **WHEN** skrbnik ustvari račun in je e-pošta povabila poslana
+- **THEN** obvestilo pove, da je povezava na poti, in jo enkrat pokaže za posredovanje, če e-pošta ne prispe

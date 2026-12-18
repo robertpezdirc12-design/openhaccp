@@ -27,7 +27,7 @@ export const chainText = (c: ExportData['chain'], lang: UiLang = 'de') => {
 export function inspectionDoc(d: ExportData, m: InspectionMeta): TableDoc {
   const lang = m.lang ?? 'de';
   const t = textsIn(lang);
-  const period = t('pdf.period', { from: formatDate(d.scope.from), to: formatDate(d.scope.to) });
+  const period = t('pdf.period', { from: formatDate(d.scope.from, lang === 'sl' ? 'sl' : 'de'), to: formatDate(d.scope.to, lang === 'sl' ? 'sl' : 'de') });
   const chainKey = t('insp.chain');
   const cover: TableSection = {
     heading: t('insp.cover'),
@@ -169,7 +169,7 @@ export function inspectionDoc(d: ExportData, m: InspectionMeta): TableDoc {
       heading: t('insp.staff'),
       note: t('insp.staff.note'),
       columns: [{ key: 'name', label: t('insp.col.name'), width: 0.25 }, ...kinds.map((k) => ({ key: k, label: labelIn(lang, 'staffRecord', STAFF_RECORD_KIND, k) }))],
-      rows: d.staff.map((p) => ({ name: p.name, ...Object.fromEntries(kinds.map((k) => { const r = p.records.find((x) => x.kind === k); return [k, r ? `${t(`insp.state.${r.state}`)}${r.doneOn ? t('insp.staff.from', { date: formatDate(r.doneOn) }) : ''}${r.nextDueOn ? t('insp.staff.next', { date: formatDate(r.nextDueOn) }) : ''}` : '']; })) })),
+      rows: d.staff.map((p) => ({ name: p.name, ...Object.fromEntries(kinds.map((k) => { const r = p.records.find((x) => x.kind === k); return [k, r ? `${t(`insp.state.${r.state}`)}${r.doneOn ? t('insp.staff.from', { date: formatDate(r.doneOn, lang === 'sl' ? 'sl' : 'de') }) : ''}${r.nextDueOn ? t('insp.staff.next', { date: formatDate(r.nextDueOn, lang === 'sl' ? 'sl' : 'de') }) : ''}` : '']; })) })),
       empty: t('insp.empty.staff'),
     });
   }

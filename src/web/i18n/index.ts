@@ -5,6 +5,7 @@ import { de, type Catalog, type Key } from './de.ts';
 import { en } from './en.ts';
 import { pl } from './pl.ts';
 import { ro } from './ro.ts';
+import { sl } from './sl.ts';
 import { tr } from './tr.ts';
 import { uk } from './uk.ts';
 
@@ -15,7 +16,7 @@ import { uk } from './uk.ts';
  */
 
 export type { Key, Lang };
-export const CATALOGS: Record<Lang, Catalog> = { de, en, tr, pl, ro, uk, ar };
+export const CATALOGS: Record<Lang, Catalog> = { de, en, sl, tr, pl, ro, uk, ar };
 
 /** The text of a key in a language, German when missing; `{name}` placeholders are filled from vars. */
 export function translate(lang: Lang, key: Key, vars?: Record<string, string | number>) {

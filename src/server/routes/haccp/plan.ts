@@ -30,7 +30,9 @@ import { audit, diffOf } from '../../audit.ts';
 import { requireActor } from '../../auth/session.ts';
 import type { CheckTemplateTable, ClosedDayTable, Db, EquipmentTable, HaccpSettingsTable, LimitProfileTable } from '../../db.ts';
 import { orgDay, regenerateDue } from '../../haccp/due.ts';
-import { looserThanAllowed } from '../../haccp/limits.ts';
+import { looserThanAllowed, profileLabel } from '../../haccp/limits.ts';
+import { nameFor, textsFor } from '../../haccp/forms.ts';
+import type { UiLang } from '../../../shared/lang.ts';
 import { assertIfMatch, setETag, versionOf } from '../../http/concurrency.ts';
 import { notFound, Problem } from '../../http/problem.ts';
 import { requirePermission, type Actor } from '../../policy.ts';
@@ -125,13 +127,13 @@ export const planRoutes: FastifyPluginAsyncZod = async (app) => {
     return equipmentDto(r, (await assignments(db, actor.organizationId, { equipmentIds: [id] })).map((a) => a.template_id));
   }
 
-  async function templateOut(actor: Actor, id: string) {
+  async function templateOut(actor: Actor, id: string, lang: UiLang) {
     const r = await db.selectFrom('check_template').selectAll().where('id', '=', id).where('organization_id', '=', actor.organizationId).executeTakeFirst();
     if (!r) throw notFound('Vorlage');
     const versions = await db.selectFrom('check_template_version').selectAll().where('template_id', '=', id).orderBy('version', 'desc').execute();
     return {
-      template: templateDto(r, (await assignments(db, actor.organizationId, { templateIds: [id] })).map((a) => a.equipment_id)),
-      versions: versions.map((v) => ({ id: v.id, version: v.version, definition: v.definition as TemplateDefinition, changeNote: v.change_note, createdAt: v.created_at.toISOString() })),
+      template: { ...templateDto(r, (await assignments(db, actor.organizationId, { templateIds: [id] })).map((a) => a.equipment_id)), ...(lang === 'sl' ? { displayName: nameFor(r, 'sl') } : {}) },
+      versions: versions.map((v) => ({ id: v.id, version: v.version, definition: v.definition as TemplateDefinition, ...(lang === 'sl' ? { texts: textsFor(r, v.definition as TemplateDefinition, 'sl') } : {}), changeNote: v.change_note, createdAt: v.created_at.toISOString() })),
     };
   }
 
@@ -256,7 +258,7 @@ export const planRoutes: FastifyPluginAsyncZod = async (app) => {
     for (const r of rows) {
       const cur = out.get(r.key);
       if (cur) cur.versions++;
-      else out.set(r.key, { ...profileDto(r), versions: 1 });
+      else out.set(r.key, { ...profileDto(r), label: profileLabel(r.key, r.label, req.uiLang), versions: 1 });
     }
     return [...out.values()];
   });
@@ -266,7 +268,7 @@ export const planRoutes: FastifyPluginAsyncZod = async (app) => {
     requirePermission(actor, 'plan', 'read');
     const rows = await db.selectFrom('limit_profile').selectAll().where('organization_id', '=', actor.organizationId).where('key', '=', req.params.key).orderBy('version', 'desc').execute();
     if (!rows.length) throw notFound('Grenzwertprofil');
-    return rows.map(profileDto);
+    return rows.map((r) => ({ ...profileDto(r), label: profileLabel(r.key, r.label, req.uiLang) }));
   });
 
   app.post('/plan/limit-profiles/:key/versions', { schema: { tags, summary: 'Grenzwert ändern: neue Profilversion mit Begründung (gesetzliche Profile nur strenger)', params: keyParam, body: limitProfileChange, response: { 201: limitProfile } } }, async (req, reply) => {
@@ -288,7 +290,7 @@ export const planRoutes: FastifyPluginAsyncZod = async (app) => {
       return r;
     });
     reply.status(201);
-    return profileDto(row);
+    return { ...profileDto(row), label: profileLabel(row.key, row.label, req.uiLang) };
   });
 
   // ---------- Templates ----------
@@ -300,13 +302,13 @@ export const planRoutes: FastifyPluginAsyncZod = async (app) => {
     if (req.query.category) q = q.where('category', '=', req.query.category);
     const rows = await q.orderBy('position').orderBy('name').execute();
     const links = await assignments(db, actor.organizationId, { templateIds: rows.map((r) => r.id) });
-    return rows.map((r) => templateDto(r, links.filter((l) => l.template_id === r.id).map((l) => l.equipment_id)));
+    return rows.map((r) => ({ ...templateDto(r, links.filter((l) => l.template_id === r.id).map((l) => l.equipment_id)), displayName: req.uiLang === 'sl' ? nameFor(r, 'sl') : r.name }));
   });
 
   app.get('/plan/templates/:id', { schema: { tags, summary: 'Prüfvorlage mit Versionen und Geräten (ETag für If-Match)', params: idParam, response: { 200: templateDetail } } }, async (req, reply) => {
     const actor = requireActor(req);
     requirePermission(actor, 'plan', 'read');
-    const out = await templateOut(actor, req.params.id);
+    const out = await templateOut(actor, req.params.id, req.uiLang);
     setETag(reply, out.template.version);
     return out;
   });
@@ -339,7 +341,7 @@ export const planRoutes: FastifyPluginAsyncZod = async (app) => {
     });
     if (b.schedule.kind !== 'on_demand') await regenerateDue(db, org, { templateId: id });
     reply.status(201);
-    return templateOut(actor, id);
+    return templateOut(actor, id, req.uiLang);
   });
 
   app.patch('/plan/templates/:id', { schema: { tags, summary: 'Prüfvorlage ändern: Name, Zeitplan, aktiv, Reihenfolge, Geräte, Aufbewahrung (If-Match)', params: idParam, body: templatePatch, response: { 200: templateDetail } } }, async (req) => {
@@ -388,7 +390,7 @@ export const planRoutes: FastifyPluginAsyncZod = async (app) => {
       return scheduleChanged || assignChanged || siteChanged || (b.active !== undefined && b.active !== before.active);
     });
     if (regenerate) await regenerateDue(db, org, { templateId: req.params.id });
-    return templateOut(actor, req.params.id);
+    return templateOut(actor, req.params.id, req.uiLang);
   });
 
   app.post('/plan/templates/:id/versions', { schema: { tags, summary: 'Neue Version der Felder, Grenzwerte und Maßnahmen mit Änderungsnotiz', params: idParam, body: templateVersionCreate, response: { 201: templateDetail } } }, async (req, reply) => {
@@ -407,7 +409,7 @@ export const planRoutes: FastifyPluginAsyncZod = async (app) => {
       await audit(tx, org, actor, { action: 'template.version_created', entityType: 'template', entityId: t.id, diff: { version: [t.current_version, version], changeNote: [null, req.body.changeNote] } });
     });
     reply.status(201);
-    return templateOut(actor, req.params.id);
+    return templateOut(actor, req.params.id, req.uiLang);
   });
 
   app.post('/plan/templates/:id/archive', { schema: { tags, summary: 'Prüfvorlage archivieren', params: idParam, body: none, response: { 200: templateDetail } } }, async (req) => {
@@ -423,7 +425,7 @@ export const planRoutes: FastifyPluginAsyncZod = async (app) => {
       return true;
     });
     if (archived) await regenerateDue(db, org, { templateId: req.params.id });
-    return templateOut(actor, req.params.id);
+    return templateOut(actor, req.params.id, req.uiLang);
   });
 
   app.post('/plan/templates/:id/copy', { schema: { tags, summary: 'Prüfvorlage kopieren: neuer Name, Version 1 mit der aktuellen Definition, ohne Geräte und Paketbezug', params: idParam, body: templateCopy, response: { 201: templateDetail } } }, async (req, reply) => {
@@ -453,7 +455,7 @@ export const planRoutes: FastifyPluginAsyncZod = async (app) => {
     });
     await regenerateDue(db, org, { templateId: id });
     reply.status(201);
-    return templateOut(actor, id);
+    return templateOut(actor, id, req.uiLang);
   });
 
   // ---------- Closed days ----------

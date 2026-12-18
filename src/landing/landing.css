@@ -33,11 +33,12 @@ p { margin: 0; }
 /* ---------- The rail: header and hero on petrol ---------- */
 .lp-rail { background: var(--rail); color: var(--rail-ink); }
 .lp-rail :focus-visible { outline-color: var(--focus-on-dark); }
-.lp-bar { display: flex; align-items: center; justify-content: space-between; gap: var(--s-4); min-height: 64px; padding-block: var(--s-2); }
+.lp-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-4); min-height: 64px; padding-block: var(--s-2); }
 .lp-brand { display: flex; align-items: center; gap: var(--s-3); text-decoration: none; min-height: 48px; }
 .lp-brand img { width: 36px; height: 36px; }
 .lp-brand b { display: block; font-family: var(--font-display); font-stretch: var(--display-stretch); font-size: var(--text-lg); line-height: 1.1; }
 .lp-brand small { display: block; color: var(--rail-ink-muted); font-size: var(--text-xs); line-height: 1.2; }
+.lp-languages { display: flex; flex-wrap: wrap; gap: var(--s-2); }
 .lp-lang { display: inline-flex; align-items: center; min-height: 48px; padding: 0 var(--s-3); border: 1.5px solid var(--rail-line); border-radius: var(--radius-control); font-weight: 700; font-size: var(--text-sm); text-decoration: none; }
 .lp-lang:hover { background: var(--rail-hover); }
 

@@ -1,55 +1,55 @@
 ## ADDED Requirements
 
-### Requirement: Prüfvorlagen mit unveränderlichen Versionen
-Das System MUSS (SHALL) Prüfvorlagen mit Name, Kategorie, Geltungsbereich (Betrieb oder je Gerät), Zeitplan und Aufbewahrungsdauer führen. Die Felder, Regeln, Grenzwerte und Maßnahmenvorschläge einer Vorlage MÜSSEN in nummerierten Versionen stehen, die nach dem Speichern weder geändert noch gelöscht werden können; jede Änderung daran MUSS eine neue Version mit Änderungsnotiz anlegen und als `template.version_created` im Audit-Protokoll stehen. Jeder Eintrag MUSS auf die Version verweisen, mit der er erfasst wurde.
+### Requirement: Kontrolne predloge z nespremenljivimi različicami
+Sistem MORA (SHALL) voditi kontrolne predloge z imenom, kategorijo, področjem veljavnosti (obrat ali po napravi), urnikom in trajanjem hrambe. Polja, pravila, omejitve in predlogi ukrepov predloge MORAJO biti v oštevilčenih različicah, ki jih po shranitvi ni mogoče spremeniti ali izbrisati; vsaka sprememba MORA ustvariti novo različico z opombo o spremembi in biti v revizijskem dnevniku kot `template.version_created`. Vsak vnos se MORA sklicevati na različico, s katero je bil vnesen.
 
-#### Scenario: Neue Version beim Ändern eines Grenzwerts
-- **WHEN** die Küchenleitung den Höchstwert eines Temperaturfelds der Vorlage „Abkühlen“ von 7 °C auf 5 °C ändert und eine Notiz angibt
-- **THEN** hat die Vorlage Version 2, Einträge von gestern verweisen weiter auf Version 1 und zeigen 7 °C, und das Audit-Protokoll enthält `template.version_created`
+#### Scenario: Nova različica ob spremembi omejitve
+- **WHEN** vodja kuhinje spremeni največjo vrednost temperaturnega polja predloge »Ohlajanje« s 7 °C na 5 °C in navede opombo
+- **THEN** ima predloga različico 2, včerajšnji vnosi se še sklicujejo na različico 1 in kažejo 7 °C, revizijski dnevnik pa vsebuje `template.version_created`
 
-#### Scenario: Version in der Datenbank unveränderlich
-- **WHEN** die Anwendungsrolle versucht, eine gespeicherte Vorlagenversion zu ändern oder zu löschen
-- **THEN** lehnt die Datenbank ab
+#### Scenario: Nespremenljiva različica v bazi
+- **WHEN** aplikacijska vloga poskusi spremeniti ali izbrisati shranjeno različico predloge
+- **THEN** podatkovna baza to zavrne
 
-### Requirement: Feldtypen
-Das System MUSS (SHALL) in Vorlagen genau diese Feldtypen anbieten: Temperatur (°C mit Mindest- und/oder Höchstwert), Zahl (Einheit, Mindest- und/oder Höchstwert), Ja/Nein (erwartete Antwort), Auswahl (Optionen, je Option ob sie als Abweichung zählt; oder die Lieferantenliste als Quelle), Text, Uhrzeit, Datum, Foto und Unterschrift. Eine Vorlage MUSS 1 bis 20 Felder mit eindeutigen Schlüsseln haben; Pflichtfelder MÜSSEN beim Erfassen ausgefüllt sein.
+### Requirement: Vrste polj
+Sistem MORA (SHALL) v predlogah ponuditi natanko te vrste polj: temperatura (°C z najmanjšo in/ali največjo vrednostjo), število (enota, najmanjša in/ali največja vrednost), da/ne (pričakovani odgovor), izbira (možnosti, pri vsaki ali šteje kot odstopanje; ali seznam dobaviteljev kot vir), besedilo, ura, datum, fotografija in podpis. Predloga MORA imeti od 1 do 20 polj z enoličnimi ključi; obvezna polja MORAJO biti ob vnosu izpolnjena.
 
-#### Scenario: Ja/Nein mit erwarteter Antwort
-- **WHEN** ein Feld „Verpackung unbeschädigt“ die erwartete Antwort Ja hat und jemand Nein erfasst
-- **THEN** bewertet das System den Eintrag als Abweichung
+#### Scenario: Da/ne s pričakovanim odgovorom
+- **WHEN** ima polje »Embalaža nepoškodovana« pričakovani odgovor Da in nekdo vnese Ne
+- **THEN** sistem vnos oceni kot odstopanje
 
-#### Scenario: Auswahl mit Abweichungsoption
-- **WHEN** im Feld „Befund“ der Schädlingskontrolle die Option „Kot gefunden“ als Abweichung markiert ist und gewählt wird
-- **THEN** bewertet das System den Eintrag als Abweichung
+#### Scenario: Izbira z možnostjo odstopanja
+- **WHEN** je v polju »Ugotovitev« kontrole škodljivcev možnost »Najdeni iztrebki« označena kot odstopanje in izbrana
+- **THEN** sistem vnos oceni kot odstopanje
 
-### Requirement: Regel höchste Dauer
-Das System MUSS (SHALL) als einzige Regel über Einzelfeldgrenzen hinaus „höchste Dauer zwischen zwei Uhrzeitfeldern“ in Minuten unterstützen; liegt die zweite Uhrzeit vor der ersten, MUSS sie als Uhrzeit des Folgetags gelten. Eine Vorlage DARF höchstens drei solcher Regeln haben.
+### Requirement: Pravilo največjega trajanja
+Sistem MORA (SHALL) kot edino pravilo poleg omejitev posameznih polj podpirati »največje trajanje med dvema časovnima poljema« v minutah; če je druga ura pred prvo, MORA veljati za uro naslednjega dne. Predloga SME imeti največ tri taka pravila.
 
-#### Scenario: Abkühlen dauert zu lange
-- **WHEN** die Vorlage „Abkühlen“ die Regel 120 Minuten zwischen Beginn und Ende hat und jemand Beginn 13:10 und Ende 15:25 erfasst
-- **THEN** bewertet das System den Eintrag mit 135 Minuten als Abweichung
+#### Scenario: Ohlajanje traja predolgo
+- **WHEN** ima predloga »Ohlajanje« pravilo 120 minut med začetkom in koncem in nekdo vnese začetek 13:10 ter konec 15:25
+- **THEN** sistem vnos s 135 minutami oceni kot odstopanje
 
-#### Scenario: Über Mitternacht
-- **WHEN** Beginn 23:30 und Ende 01:00 erfasst werden
-- **THEN** rechnet das System mit 90 Minuten
+#### Scenario: Prek polnoči
+- **WHEN** sta vnesena začetek 23:30 in konec 01:00
+- **THEN** sistem izračuna 90 minut
 
-### Requirement: Rechtsgrundlage und Quelle an Vorlage und Grenzwert
-Das System MUSS (SHALL) für jede Vorlage eine Rechtsgrundlage und eine https-Quelle verlangen und für jeden direkt in der Vorlage gesetzten Grenzwert ebenfalls; beides MUSS bei der Erfassung, im Protokoll und im Kontroll-PDF neben dem Grenzwert erscheinen. Eine Vorlage ohne Rechtsgrundlage oder Quelle MUSS abgelehnt werden.
+### Requirement: Pravna podlaga in vir pri predlogi in omejitvi
+Sistem MORA (SHALL) za vsako predlogo zahtevati pravno podlago in vir https ter enako za vsako omejitev, nastavljeno neposredno v predlogi; oboje MORA biti pri vnosu, v evidenci in PDF za pregled prikazano poleg omejitve. Predlogo brez pravne podlage ali vira MORA zavrniti.
 
-#### Scenario: Grenzwert ohne Quelle
-- **WHEN** jemand eine Vorlage mit einem Höchstwert von 7 °C ohne Quelle speichert
-- **THEN** lehnt das System mit einem Problem-Dokument ab, das das Feld nennt
+#### Scenario: Omejitev brez vira
+- **WHEN** nekdo shrani predlogo z največjo vrednostjo 7 °C brez vira
+- **THEN** sistem zahtevo zavrne z dokumentom o težavi, ki navede polje
 
-### Requirement: Maßnahmenvorschläge
-Das System MUSS (SHALL) je Vorlagenversion bis zu 12 Vorschläge für Sofortmaßnahmen führen, die beim Erfassen einer Abweichung zur Auswahl stehen.
+### Requirement: Predlogi ukrepov
+Sistem MORA (SHALL) za vsako različico predloge voditi do 12 predlogov takojšnjih ukrepov, ki so ob vnosu odstopanja na voljo za izbiro.
 
-#### Scenario: Vorschläge bei Abweichung
-- **WHEN** jemand an einem Kühlgerät 9 °C erfasst
-- **THEN** bietet die Erfassung die Vorschläge der Vorlage und ein Freitextfeld an
+#### Scenario: Predlogi ob odstopanju
+- **WHEN** nekdo na hladilni napravi vnese 9 °C
+- **THEN** vnos ponudi predloge predloge in polje za prosto besedilo
 
-### Requirement: Vorlagen verwalten
-Das System MUSS (SHALL) Benutzer:innen mit Schreibrecht auf `plan` Vorlagen anlegen, umbenennen, sortieren, aktivieren, deaktivieren und archivieren lassen; Vorlagen mit Einträgen DÜRFEN NICHT gelöscht werden. Deaktivierte und archivierte Vorlagen MÜSSEN keine neuen Fälligkeiten erzeugen, ihre Einträge bleiben sichtbar.
+### Requirement: Upravljanje predlog
+Sistem MORA (SHALL) uporabnikom s pravico pisanja `plan` omogočiti ustvarjanje, preimenovanje, razvrščanje, aktiviranje, deaktiviranje in arhiviranje predlog; predlog z vnosi se NE SME izbrisati. Deaktivirane in arhivirane predloge NE SMEJO ustvarjati novih zapadlosti, njihovi vnosi pa ostanejo vidni.
 
-#### Scenario: Vorlage archivieren
-- **WHEN** die Inhaber:in die Vorlage „Frittierfett“ archiviert, nachdem die Fritteuse abgeschafft wurde
-- **THEN** entstehen ab dann keine Fälligkeiten mehr, und alte Einträge stehen weiter im Protokoll und im PDF
+#### Scenario: Arhiviranje predloge
+- **WHEN** lastnik arhivira predlogo »Maščoba za cvrtje«, potem ko cvrtnika ni več
+- **THEN** odtlej ne nastajajo več zapadlosti, stari vnosi pa ostanejo v evidenci in PDF

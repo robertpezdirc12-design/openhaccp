@@ -1,41 +1,41 @@
 ## ADDED Requirements
 
-### Requirement: Mitarbeitende als erweiterte Personen
-Das System MUSS (SHALL) Mitarbeitende als Personen führen, erweitert um Küchenrolle (zum Beispiel Inhaber:in, Küchenleitung, Koch/Köchin, Service, Hilfskraft, Auszubildende:r, Fahrer:in), Initialen, aktiv/inaktiv, Beschäftigt von/bis, PIN und ein Feld für die bevorzugte Sprache (für eine spätere Änderung). Ein Zugang KANN mit genau einer Person verknüpft werden. Änderungen MÜSSEN als `staff.updated` protokolliert werden.
+### Requirement: Zaposleni kot razširjene osebe
+Sistem MORA (SHALL) zaposlene voditi kot osebe, razširjene z vlogo v kuhinji (na primer lastnik, vodja kuhinje, kuhar, strežno osebje, pomočnik, vajenec, voznik), začetnicami, statusom aktivno/neaktivno, zaposlitvijo od/do, kodo PIN in poljem za želeni jezik (za poznejšo spremembo). Račun JE LAHKO povezan z natanko eno osebo. Spremembe se MORAJO beležiti kot `staff.updated`.
 
-#### Scenario: Neue Aushilfe
-- **WHEN** die Küchenleitung „Jonas Becker“ als Hilfskraft anlegt und eine PIN setzt
-- **THEN** erscheint Jonas an der Station und im Team mit fehlenden Nachweisen markiert
+#### Scenario: Novi pomočnik
+- **WHEN** vodja kuhinje ustvari »Jonas Becker« kot pomočnika in nastavi PIN
+- **THEN** se Jonas prikaže na postaji in v ekipi z označenimi manjkajočimi dokazili
 
-### Requirement: Nachweise IfSG und LMHV
-Das System MUSS (SHALL) je Person Nachweise der Arten IfSG-Bescheinigung des Gesundheitsamts (IfSG § 43 Abs. 1), IfSG-Belehrung durch den Arbeitgeber (IfSG § 43 Abs. 4), Hygieneschulung (LMHV § 4 mit Anlage 1) und sonstige Schulung führen, jeweils mit Datum, nächstem Fälligkeitsdatum, Aussteller oder Anbieter, Themen, Dauer, Datei (PDF oder Bild) und Unterschrift; eine Befreiung nach LMHV § 4 Abs. 2 MUSS als Kennzeichen erfassbar sein.
+### Requirement: Dokazila IfSG in LMHV
+Sistem MORA (SHALL) za vsako osebo voditi dokazila vrst potrdilo zdravstvenega urada IfSG (IfSG § 43 odst. 1), poučitev IfSG s strani delodajalca (IfSG § 43 odst. 4), higiensko usposabljanje (LMHV § 4 s Prilogo 1) in drugo usposabljanje, vsako z datumom, naslednjim datumom zapadlosti, izdajateljem ali ponudnikom, temami, trajanjem, datoteko (PDF ali slika) in podpisom; oprostitev po LMHV § 4 odst. 2 MORA biti mogoče označiti.
 
-#### Scenario: Belehrung erfassen
-- **WHEN** die Küchenleitung eine IfSG-Belehrung vom 15.12.2026 mit Unterschrift der Mitarbeiterin speichert
-- **THEN** zeigt der Nachweis als nächstes Fälligkeitsdatum den 15.12.2028
+#### Scenario: Vnos poučitve
+- **WHEN** vodja kuhinje shrani poučitev IfSG z dne 15. 12. 2026 s podpisom zaposlene
+- **THEN** dokazilo kot naslednji datum zapadlosti pokaže 15. 12. 2028
 
-### Requirement: Fälligkeiten der Nachweise
-Das System MUSS (SHALL) die nächste IfSG-Belehrung standardmäßig 24 Monate nach der letzten fällig setzen (IfSG § 43 Abs. 4: alle zwei Jahre) und einstellbar 12 Monate zulassen (strengere örtliche Praxis); eine Auffrischung der Hygieneschulung DARF nur fällig werden, wenn die Organisation einen Abstand eingestellt hat (LMHV § 4 nennt keinen festen Abstand). Eine IfSG-Bescheinigung, die bei Beschäftigungsbeginn älter als drei Monate war, MUSS als Warnung erscheinen (IfSG § 43 Abs. 1). Fällige und in 30 Tagen fällige Nachweise sowie fehlende Nachweise aktiver Mitarbeitender MÜSSEN im Team, auf Heute (für `staff`-Leserechte) und in der Navigation gezählt werden.
+### Requirement: Zapadlosti dokazil
+Sistem MORA (SHALL) naslednjo poučitev IfSG privzeto določiti 24 mesecev po zadnji (IfSG § 43 odst. 4: vsaki dve leti) in omogočiti nastavitev na 12 mesecev (strožja lokalna praksa); obnovitveno higiensko usposabljanje SME zapasti samo, če je organizacija nastavila interval (LMHV § 4 ne določa fiksnega intervala). Potrdilo IfSG, ki je bilo ob začetku zaposlitve starejše od treh mesecev, MORA biti prikazano kot opozorilo (IfSG § 43 odst. 1). Zapadla dokazila, dokazila, ki zapadejo v 30 dneh, in manjkajoča dokazila aktivnih zaposlenih se MORAJO šteti v Ekipi, na strani Danes (za pravice branja `staff`) in v navigaciji.
 
-#### Scenario: Belehrung läuft ab
-- **WHEN** die letzte Belehrung einer aktiven Mitarbeiterin vor 23,5 Monaten war
-- **THEN** zeigen Team und Heute „Belehrung fällig in 15 Tagen“
+#### Scenario: Poučitev kmalu zapade
+- **WHEN** je bila zadnja poučitev aktivne zaposlene pred 23,5 meseca
+- **THEN** Ekipa in Danes pokažeta »Poučitev zapade čez 15 dni«
 
-#### Scenario: Jährliche Belehrung eingestellt
-- **WHEN** die Inhaber:in den Abstand auf 12 Monate stellt
-- **THEN** gilt für alle Mitarbeitenden sofort ein Abstand von 12 Monaten ab ihrer letzten Belehrung, und wer länger als 12 Monate nicht belehrt wurde, erscheint als fällig
+#### Scenario: Nastavljena letna poučitev
+- **WHEN** lastnik nastavi interval na 12 mesecev
+- **THEN** za vse zaposlene takoj velja interval 12 mesecev od zadnje poučitve, tisti, ki niso bili poučeni več kot 12 mesecev, pa so označeni kot zapadli
 
-#### Scenario: Alte Bescheinigung
-- **WHEN** eine Bescheinigung vom 01.01. für eine Beschäftigung ab dem 15.05. erfasst wird
-- **THEN** warnt das System, dass sie bei Beschäftigungsbeginn älter als drei Monate war
+#### Scenario: Staro potrdilo
+- **WHEN** je potrdilo z dne 1. 1. vneseno za zaposlitev od 15. 5.
+- **THEN** sistem opozori, da je bilo ob začetku zaposlitve starejše od treh mesecev
 
-### Requirement: Datenschutz der Mitarbeitenden
-Das System MUSS (SHALL) Nachweise, Dateien, Küchenrolle, Initialen, Sprache, verknüpften Zugang und die ausgeführten Einträge in den Auskunftsexport nach Art. 15 DSGVO aufnehmen. Die Anonymisierung einer Person MUSS Nachweise und deren Dateien (außer unter Löschsperre), PIN, Sprache, Rolle und Beschäftigungsdaten löschen, den Namen durch „Anonymisiert“ ersetzen, die Initialen behalten und die Einträge unverändert lassen (Aufzeichnungspflicht nach VO (EG) 852/2004 Art. 5 Abs. 4); Einträge zeigen danach „<Initialen> (anonymisiert)“, und die Hash-Kette bleibt intakt.
+### Requirement: Varstvo podatkov zaposlenih
+Sistem MORA (SHALL) dokazila, datoteke, vlogo v kuhinji, začetnice, jezik, povezani račun in izvedene vnose vključiti v izvoz podatkov po členu 15 GDPR. Anonimizacija osebe MORA izbrisati dokazila in njihove datoteke (razen ob blokadi izbrisa), PIN, jezik, vlogo in podatke o zaposlitvi, ime zamenjati z »Anonimizirano«, ohraniti začetnice in vnose pustiti nespremenjene (obveznost evidentiranja po členu 5, odst. 4 Uredbe (ES) št. 852/2004); vnosi nato kažejo »<začetnice> (anonimizirano)«, veriga zgoščenih vrednosti pa ostane neokrnjena.
 
-#### Scenario: Ausgeschiedener Koch wird anonymisiert
-- **WHEN** die Inhaber:in Tobias Klein (Initialen TK) anonymisiert
-- **THEN** zeigen seine 300 Einträge „TK (anonymisiert)“, seine Nachweise sind gelöscht, und die Kettenprüfung meldet `ok: true`
+#### Scenario: Anonimizacija nekdanjega kuharja
+- **WHEN** lastnik anonimizira Tobiasa Kleina (začetnici TK)
+- **THEN** njegovih 300 vnosov kaže »TK (anonimizirano)«, dokazila so izbrisana, preverjanje verige pa vrne `ok: true`
 
-#### Scenario: Auskunft
-- **WHEN** ein Admin die Auskunft für eine Mitarbeiterin erstellt
-- **THEN** enthält das ZIP ihre Nachweise mit Dateien und die Liste ihrer Einträge
+#### Scenario: Izvoz podatkov
+- **WHEN** skrbnik ustvari izvoz podatkov za zaposleno
+- **THEN** ZIP vsebuje njena dokazila z datotekami in seznam njenih vnosov

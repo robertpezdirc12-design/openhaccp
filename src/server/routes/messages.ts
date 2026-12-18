@@ -1,4 +1,5 @@
 import { msg } from '../lang/index.ts';
+import type { UiLang } from '../../shared/lang.ts';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { sql } from 'kysely';
 import { z } from 'zod';
@@ -47,24 +48,28 @@ const messageDto = z.object({
 });
 const deliveryDto = z.object({ id: z.uuid(), personId: z.uuid(), name: z.string(), email: z.string(), status: z.enum(['queued', 'sending', 'sent', 'failed', 'bounced', 'skipped']), error: z.string().nullable(), sentAt: z.string().nullable() });
 
-/** Plain-language hints about the sender domain's SPF and DMARC records (DKIM needs the provider's selector, so only a reminder). */
-async function dnsHints(address: string) {
+/** Localised advice based on the DNS records found for the sender domain. */
+export function mailDnsHints(domain: string, spf: string | undefined, dmarc: string | undefined, lang: UiLang): string[] {
+  return [
+    spf ? msg(lang, 'mail.dns.spfPresent', { domain, record: spf.slice(0, 80) }) : msg(lang, 'mail.dns.spfMissing', { domain }),
+    msg(lang, dmarc ? 'mail.dns.dmarcPresent' : 'mail.dns.dmarcMissing', { domain }),
+    msg(lang, 'mail.dns.dkim'),
+  ];
+}
+
+async function dnsHints(address: string, lang: UiLang) {
   const domain = address.split('@')[1];
   if (!domain) return [];
   const txt = async (name: string) => (await resolveTxt(name).catch(() => [] as string[][])).map((r) => r.join(''));
-  const hints: string[] = [];
   const spf = (await txt(domain)).find((r) => r.startsWith('v=spf1'));
-  hints.push(spf ? `SPF für ${domain} ist eingerichtet (${spf.slice(0, 80)}). Prüfe, dass Dein Mailserver darin vorkommt.` : `Für ${domain} gibt es keinen SPF-Eintrag. Ohne ihn landen Deine E-Mails oft im Spam.`);
   const dmarc = (await txt(`_dmarc.${domain}`)).find((r) => r.startsWith('v=DMARC1'));
-  hints.push(dmarc ? `DMARC für ${domain} ist eingerichtet.` : `Für ${domain} gibt es keinen DMARC-Eintrag (_dmarc.${domain}). Große Postfächer verlangen ihn inzwischen.`);
-  hints.push('DKIM-Signaturen richtet Dein Mailanbieter ein; frag dort nach, ob sie für diese Absenderadresse aktiv sind.');
-  return hints;
+  return mailDnsHints(domain, spf, dmarc, lang);
 }
 
 const TEMPLATE_KEYS = Object.keys(SYSTEM_TEMPLATES) as [SystemTemplateKey, ...SystemTemplateKey[]];
 
 /** Recipients with their e-mail, and everyone left out with the reason. Archived persons never get mail. */
-export async function resolveRecipients(db: Db, actor: Actor, f: z.infer<typeof filter>, category: 'notice' | 'newsletter') {
+export async function resolveRecipients(db: Db, actor: Actor, f: z.infer<typeof filter>, category: 'notice' | 'newsletter', lang: UiLang = 'de') {
   if (restrictedFields(actor).has('email')) throw new Problem(403, 'forbidden', 'Dafür fehlt Dir die Berechtigung.', 'Du darfst keine E-Mail-Adressen sehen.', { permission: 'persons.field.email' });
   let q = db
     .selectFrom('person')
@@ -83,10 +88,10 @@ export async function resolveRecipients(db: Db, actor: Actor, f: z.infer<typeof 
   for (const r of rows) {
     const name = displayName({ kind: r.kind, firstName: r.first_name, lastName: r.last_name, companyName: r.company_name });
     const reason =
-      r.status !== 'active' || r.anonymised_at ? 'archiviert'
-      : !r.email ? 'keine E-Mail-Adresse'
-      : suppressed.has(emailHash(r.email)) ? 'Adresse gesperrt (abgemeldet oder unzustellbar)'
-      : seen.has(r.email.toLowerCase()) ? 'gleiche Adresse wie eine andere Person'
+      r.status !== 'active' || r.anonymised_at ? msg(lang, 'mail.excluded.archived')
+      : !r.email ? msg(lang, 'mail.excluded.noEmail')
+      : suppressed.has(emailHash(r.email)) ? msg(lang, 'mail.excluded.suppressed')
+      : seen.has(r.email.toLowerCase()) ? msg(lang, 'mail.excluded.duplicate')
       : null;
     if (reason) out.push({ personId: r.id, name, reason });
     else {
@@ -113,12 +118,12 @@ export async function createMessage(tx: Db, actor: Actor, v: { category: 'notice
 export const messageRoutes: FastifyPluginAsyncZod = async (app) => {
   const { db } = app;
 
-  const resolve = (actor: Actor, f: z.infer<typeof filter>, category: 'notice' | 'newsletter') => resolveRecipients(db, actor, f, category);
+  const resolve = (actor: Actor, f: z.infer<typeof filter>, category: 'notice' | 'newsletter', lang: UiLang) => resolveRecipients(db, actor, f, category, lang);
 
   app.post('/messages/recipients', { schema: { tags, summary: 'Empfänger:innen ermitteln (mit Ausschlüssen und Gründen)', body: z.object({ filter, category: z.enum(['notice', 'newsletter']).default('notice') }), response: { 200: recipientsResult } } }, async (req) => {
     const actor = requireActor(req);
     requirePermission(actor, 'communication', 'write');
-    return resolve(actor, req.body.filter, req.body.category);
+    return resolve(actor, req.body.filter, req.body.category, req.uiLang);
   });
 
   app.post('/messages/preview', { schema: { tags, summary: 'Betreff und Text für eine Person einsetzen', body: z.object({ subject: z.string().max(200), body: z.string().max(50_000), personId: z.uuid() }), response: { 200: z.object({ subject: z.string(), body: z.string() }) } } }, async (req) => {
@@ -135,7 +140,7 @@ export const messageRoutes: FastifyPluginAsyncZod = async (app) => {
   app.post('/messages', { schema: { tags, summary: 'E-Mail an die Empfänger:innen senden (über die Warteschlange)', body: messageInput, response: { 201: messageDto } } }, async (req, reply) => {
     const actor = requireActor(req);
     requirePermission(actor, 'communication', 'write');
-    const { recipients } = await resolve(actor, req.body.filter, req.body.category);
+    const { recipients } = await resolve(actor, req.body.filter, req.body.category, req.uiLang);
     if (recipients.length === 0) throw new Problem(400, 'no-recipients', 'Niemand würde diese E-Mail bekommen.', 'Prüfe die Auswahl und die ausgeschlossenen Personen.');
     const id = await db.transaction().execute((tx) => createMessage(tx, actor, req.body, recipients));
     reply.status(201);
@@ -272,7 +277,7 @@ export const messageRoutes: FastifyPluginAsyncZod = async (app) => {
       .where('delivery.message_id', '=', req.params.id)
       .orderBy('person.last_name')
       .execute();
-    return { ...m, deliveries: deliveries.map((d) => ({ id: d.id, personId: d.person_id, name: displayName({ kind: d.kind, firstName: d.first_name, lastName: d.last_name, companyName: d.company_name }), email: hide ? '•••' : d.email, status: d.status, error: hide ? (d.error ? 'Fehler (Details nur mit Recht auf E-Mail-Adressen)' : null) : d.error, sentAt: d.sent_at?.toISOString() ?? null })) };
+    return { ...m, deliveries: deliveries.map((d) => ({ id: d.id, personId: d.person_id, name: displayName({ kind: d.kind, firstName: d.first_name, lastName: d.last_name, companyName: d.company_name }), email: hide ? '•••' : d.email, status: d.status, error: hide ? (d.error ? msg(req.uiLang, 'mail.delivery.hiddenError') : null) : d.error, sentAt: d.sent_at?.toISOString() ?? null })) };
   });
 
   app.get('/persons/:id/deliveries', { schema: { tags, summary: 'E-Mails an eine Person', params: idParam, response: { 200: z.array(z.object({ messageId: z.uuid(), subject: z.string(), status: z.string(), at: z.string() })) } } }, async (req) => {
@@ -293,7 +298,7 @@ export const messageRoutes: FastifyPluginAsyncZod = async (app) => {
     const sender = senderOf(org);
     try {
       const info = await mailer().sendMail({ from: { name: sender.name, address: sender.address }, to: user.email, subject: msg(req.uiLang, 'mail.test.subject', { brand: BRAND.name, organisation: org.name }), text: msg(req.uiLang, 'mail.test.body', { brand: BRAND.name }) });
-      return { to: user.email, messageId: info.messageId ?? null, hints: await dnsHints(sender.address) };
+      return { to: user.email, messageId: info.messageId ?? null, hints: await dnsHints(sender.address, req.uiLang) };
     } catch (err) {
       throw new Problem(502, 'smtp', 'Der Mailserver hat die Test-E-Mail nicht angenommen.', String((err as Error).message).slice(0, 300));
     }

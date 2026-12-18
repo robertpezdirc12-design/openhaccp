@@ -1,61 +1,62 @@
 # documents Specification
 
 ## Purpose
-Der inhaltsadressierte Dateispeicher, den jedes Modul für Uploads und erzeugte Dateien nutzt, und die Dokumentenablage mit Ordnern und Versionen. Dateien an einer Person stehen unter den Rechten dieser Person.
+Vsebinsko naslovljena datotečna shramba, ki jo vsi moduli uporabljajo za nalaganje in ustvarjene datoteke, ter dokumentna shramba z mapami in različicami. Datoteke osebe so zaščitene z dovoljenji za to osebo.
+
 ## Requirements
-### Requirement: Inhaltsadressierter Dateispeicher
-Das System MUSS (SHALL) jede Datei unter ihrem SHA-256 mit Größe, MIME-Typ, Originalname, Eigentümer:in, Aufbewahrungsklasse und Legal-Hold-Kennzeichen speichern, identische Bytes nur einmal auf einem lokalen Volume ablegen.
+### Requirement: Vsebinsko naslovljena shramba datotek
+Sistem MORA (SHALL) vsako datoteko shraniti pod njenim SHA-256 z velikostjo, vrsto MIME, izvornim imenom, lastnikom, razredom hrambe in oznako prepovedi brisanja; enake bajte na lokalnem nosilcu shrani samo enkrat.
 
-#### Scenario: Deduplizierte Bytes
-- **WHEN** dasselbe PDF zweimal hochgeladen wird
-- **THEN** werden die Bytes einmal gespeichert und beide Dateieinträge verweisen auf denselben Hash
+#### Scenario: Odprava podvojenih bajtov
+- **WHEN** se isti PDF naloži dvakrat
+- **THEN** se bajti shranijo enkrat in oba vnosa kažeta na isto zgoščeno vrednost
 
-### Requirement: Aufbewahrungsklassen und Legal Hold für Dateien
-Das System MUSS (SHALL) jeder Datei eine Aufbewahrungsklasse zuweisen (`document`, `voucher` für 8 Jahre, `temporary` für Exporte), temporäre Dateien nach 7 Tagen löschen und DARF eine Datei unter Legal Hold oder innerhalb ihrer Aufbewahrungsfrist NIEMALS löschen.
+### Requirement: Razredi hrambe in prepoved brisanja datotek
+Sistem MORA (SHALL) vsaki datoteki dodeliti razred hrambe (`document`, `voucher` za 8 let, `temporary` za izvoze), začasne datoteke izbrisati po 7 dneh in NIKOLI NE SME izbrisati datoteke s prepovedjo brisanja ali znotraj roka hrambe.
 
-#### Scenario: Temporärer Export läuft ab
-- **WHEN** eine Exportdatei 8 Tage alt ist
-- **THEN** ist sie gelöscht und ihr Download-Link antwortet mit „abgelaufen“
+#### Scenario: Potek začasnega izvoza
+- **WHEN** je datoteka izvoza stara 8 dni
+- **THEN** je izbrisana in povezava za prenos odgovori »poteklo«
 
-#### Scenario: Beleg bleibt erhalten
-- **WHEN** die Löschung einer Belegdatei innerhalb ihrer 8-jährigen Aufbewahrungsfrist angefordert wird
-- **THEN** lehnt das System ab
+#### Scenario: Dokazilo se ohrani
+- **WHEN** je zahtevano brisanje dokazila v njegovem 8-letnem roku hrambe
+- **THEN** sistem zahtevo zavrne
 
-### Requirement: Löschen nach Commit
-Das System MUSS (SHALL) Datei-Bytes erst dann aus dem Speicher entfernen, wenn die Datenbanktransaktion, die den letzten Verweis entfernt hat, committet ist.
+### Requirement: Brisanje po potrditvi transakcije
+Sistem MORA (SHALL) bajte datoteke iz shrambe odstraniti šele po potrditvi transakcije baze, ki je odstranila zadnji sklic.
 
-#### Scenario: Zurückgerollte Löschung
-- **WHEN** eine Anonymisierungstransaktion fehlschlägt und zurückgerollt wird
-- **THEN** sind alle Dateien, auf die sie verwiesen hat, weiterhin lesbar
+#### Scenario: Razveljavljeno brisanje
+- **WHEN** transakcija anonimizacije ne uspe in se razveljavi
+- **THEN** so vse datoteke, na katere se je nanašala, še vedno berljive
 
-### Requirement: Ordner
-Das System MUSS (SHALL) einen Ordnerbaum für gemeinsame Dokumente anbieten; Lesen und Schreiben MÜSSEN über die Modulberechtigung „Dokumente“ durchgesetzt werden.
+### Requirement: Mape
+Sistem MORA (SHALL) ponuditi drevo map za skupne dokumente; branje in pisanje MORATA biti uveljavljena prek dovoljenja modula »Dokumenti«.
 
-#### Scenario: Ohne Leserecht
-- **WHEN** eine Benutzer:in ohne Recht auf „Dokumente“ die Ordner auflistet
-- **THEN** antwortet die API mit 403
+#### Scenario: Brez pravice branja
+- **WHEN** uporabnik brez pravice do dokumentov zahteva seznam map
+- **THEN** API vrne 403
 
-### Requirement: Dateiversionierung
-Das System MUSS (SHALL) frühere Versionen aufbewahren, wenn eine Datei in einem Ordner ersetzt wird, und berechtigte Benutzer:innen diese auflisten und herunterladen lassen.
+### Requirement: Različice datotek
+Sistem MORA (SHALL) ob zamenjavi datoteke v mapi ohraniti prejšnje različice in pooblaščenim uporabnikom omogočiti njihov seznam in prenos.
 
-#### Scenario: Vorherige Version
-- **WHEN** ein PDF durch eine neue Version ersetzt wird
-- **THEN** bleibt die vorherige Version über die Versionsliste herunterladbar
+#### Scenario: Prejšnja različica
+- **WHEN** je PDF zamenjan z novo različico
+- **THEN** je prejšnja različica na seznamu različic še vedno na voljo za prenos
 
-### Requirement: Dateien an einem Personendatensatz
-Das System MUSS (SHALL) einer Person zugeordnete Dateien (zum Beispiel ein unterschriebenes Formular) unter den Berechtigungen für Personen führen, sodass nur Benutzer:innen, die Personen lesen dürfen, sie auflisten oder herunterladen können.
+### Requirement: Datoteke pri zapisu osebe
+Sistem MORA (SHALL) datoteke, povezane z osebo (npr. podpisani obrazec), zaščititi z dovoljenji za osebe, tako da jih lahko navedejo ali prenesejo samo uporabniki s pravico branja oseb.
 
-#### Scenario: Ohne Recht auf Personen
-- **WHEN** eine Benutzer:in ohne Leserecht auf Personen die Dateien einer Person auflistet
-- **THEN** wird die Anfrage abgelehnt
+#### Scenario: Brez pravice do oseb
+- **WHEN** uporabnik brez pravice branja oseb zahteva seznam datotek osebe
+- **THEN** je zahteva zavrnjena
 
-### Requirement: Upload als Roh-Bytes
-Das System MUSS (SHALL) Uploads als `application/octet-stream` von höchstens 20 MB nur auf den Datei-Routen annehmen, mit Ablageort und Aufbewahrungsklasse als Query-Parameter und dem Dateinamen im Header `X-File-Name` (prozentkodiertes UTF-8), sodass Namen nie in Anfrage-URLs erscheinen.
+### Requirement: Nalaganje kot surovi bajti
+Sistem MORA (SHALL) nalaganje kot `application/octet-stream` do največ 20 MB sprejemati samo na datotečnih poteh, z mestom shranjevanja in razredom hrambe v parametrih poizvedbe ter imenom datoteke v glavi `X-File-Name` (odstotno kodirani UTF-8), tako da imena niso v URL-jih zahtev.
 
-#### Scenario: Upload an anderer Stelle abgelehnt
-- **WHEN** ein Client `application/octet-stream` an die Personen-Route sendet
-- **THEN** wird die Anfrage mit 415 abgelehnt
+#### Scenario: Zavrnitev nalaganja drugje
+- **WHEN** odjemalec pošlje `application/octet-stream` na pot oseb
+- **THEN** je zahteva zavrnjena s 415
 
-#### Scenario: Name im Header
-- **WHEN** eine Datei "Attest Müller.pdf" mit ihrem Namen in `X-File-Name` hochgeladen wird
-- **THEN** wird sie unter diesem Namen gespeichert und die URL enthält keinen Namen
+#### Scenario: Ime v glavi
+- **WHEN** se datoteka »Attest Müller.pdf« naloži z imenom v `X-File-Name`
+- **THEN** se shrani pod tem imenom in URL ne vsebuje imena

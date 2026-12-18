@@ -1,0 +1,42 @@
+/** Names of shipped onboarding suggestions; custom equipment names are never translated. */
+export const equipmentSuggestionsSl: Record<string, string> = {
+  'Kühlschrank Küche': 'Hladilnik v kuhinji',
+  'Kühlraum': 'Hladilnica',
+  'Tiefkühler': 'Zamrzovalnik',
+  'Fritteuse': 'Cvrtnik',
+  'Einstichthermometer': 'Vbodni termometer',
+  'Kühlschrank 1': 'Hladilnik 1',
+  'Kühlschrank 2': 'Hladilnik 2',
+  'Kühlschrank im Wagen': 'Hladilnik v vozilu',
+  'Tiefkühlbox': 'Zamrzovalna skrinja',
+  'Frischwassertank': 'Rezervoar za svežo vodo',
+  'Kühltheke Torten': 'Hladilna vitrina za torte',
+  'Kühlraum Backstube': 'Hladilnica v pekarni',
+  'Kühlraum Fleisch': 'Hladilnica za meso',
+  'Theke Geflügel': 'Vitrina za perutnino',
+  'Theke Fleischzubereitungen': 'Vitrina za mesne pripravke',
+  'Theke Hackfleisch': 'Vitrina za mleto meso',
+  'Kühlschrank Innereien': 'Hladilnik za drobovino',
+  'Kühlschrank Ausgabe': 'Hladilnik pri razdeljevanju',
+  'Tiefkühlraum': 'Zamrzovalnica',
+  'Tiefkühler Rückstellproben': 'Zamrzovalnik za vzorce',
+  'Schnellkühler': 'Hitri ohlajevalnik',
+  'Wärmewagen': 'Toplotni voziček',
+  'Kühltheke': 'Hladilna vitrina',
+  'Kühlschrank Lager': 'Hladilnik v skladišču',
+  'Tiefkühltruhe im Laden': 'Zamrzovalna skrinja v trgovini',
+};
+
+/** Translated descriptions of the linked sources; their URLs and original legal jurisdictions stay unchanged. */
+export const furtherReadingSl: Record<string, string> = {
+  'EU-Register der nationalen Leitlinien für gute Hygienepraxis': 'Register EU nacionalnih smernic za dobro higiensko prakso',
+  'VO (EG) 852/2004 über Lebensmittelhygiene (konsolidierte Fassung)': 'Uredba (ES) 852/2004 o higieni živil (prečiščeno besedilo)',
+  'Lebensmittelhygiene-Verordnung § 4 mit Anlage 1 (Schulung)': 'Nemška uredba o higieni živil, § 4 in priloga 1 (usposabljanje)',
+  'Infektionsschutzgesetz § 43 (Belehrung)': 'Nemški zakon o varstvu pred okužbami, § 43 (poučitev)',
+  'LMIDV § 4 (Allergene bei loser Ware)': 'Nemška uredba LMIDV, § 4 (alergeni pri nepredpakiranih živilih)',
+  'Tier-LMHV Anlage 5 (Temperaturen im Einzelhandel)': 'Nemška uredba Tier-LMHV, priloga 5 (temperature v maloprodaji)',
+  'Trinkwasserverordnung (TrinkwV)': 'Nemška uredba o pitni vodi (TrinkwV)',
+  'VO (EU) 2017/2158 zu Acrylamid': 'Uredba (EU) 2017/2158 o akrilamidu',
+  'VO (EG) 178/2002 Art. 18 (Rückverfolgbarkeit)': 'Uredba (ES) 178/2002, člen 18 (sledljivost)',
+  'BfR: Sicher verpflegt (Gemeinschaftsverpflegung)': 'BfR: Varna prehrana (skupinska prehrana)',
+};

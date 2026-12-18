@@ -38,7 +38,8 @@ test('english shell: rail, settings and documents speak English, then German aga
   await expect(page.getByRole('heading', { name: 'Documents', level: 1 })).toBeVisible();
 
   // Back to German, so the specs after this one see the account as before.
-  await rail.getByRole('button', { name: /Switch to Deutsch/ }).click();
+  await rail.getByRole('button', { name: /Switch to Slovenščina/ }).click();
+  await rail.getByRole('button', { name: /Preklopi na Deutsch/ }).click();
   await expect(page.getByRole('heading', { name: 'Dokumente', level: 1 })).toBeVisible();
   await expect(rail.getByRole('link', { name: 'Einstellungen' })).toBeVisible();
 });

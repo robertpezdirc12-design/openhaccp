@@ -47,7 +47,7 @@ describe('interface language (decision D15)', () => {
     config.enHosts = [EN];
     expect(hostLang(`${EN}:443`)).toBe('en');
     expect(hostLang('other.example')).toBe('de');
-    expect((await ctx.app.inject({ url: '/api/v1/config', headers: { host: EN } })).json()).toMatchObject({ language: 'en', languages: ['de', 'en'] });
+    expect((await ctx.app.inject({ url: '/api/v1/config', headers: { host: EN } })).json()).toMatchObject({ language: 'en', languages: ['de', 'en', 'sl'] });
     expect((await ctx.app.inject({ url: '/api/v1/config', headers: { host: EN, cookie: 'ui_lang=de' } })).json().language).toBe('de');
     expect((await ctx.app.inject({ url: '/api/v1/auth/me', headers: { host: EN } })).json().title).toBe('Please sign in.');
     expect((await ctx.app.inject({ url: '/api/v1/auth/me' })).json().title).toBe('Bitte melde Dich an.');

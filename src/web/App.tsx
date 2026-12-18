@@ -42,7 +42,7 @@ import { TeamPage } from './pages/haccp/team/index.tsx';
 import { NotifySettingsPage, NotifyUnsubscribePage } from './pages/haccp/notify/index.tsx';
 import { SensorsPage } from './pages/haccp/sensors/index.tsx';
 import { StationsSettingsPage } from './pages/haccp/stations/index.tsx';
-import { UiLangProvider } from './lang/index.ts';
+import { UiLangProvider, useText } from './lang/index.ts';
 import { Agents } from './pages/settings/Agents.tsx';
 import { Connect } from './pages/agents/Connect.tsx';
 import { webExtension } from './extensions.ts';
@@ -65,6 +65,7 @@ export function App() {
 }
 
 function AdminApp() {
+  const tx = useText();
   const setup = useQuery({ queryKey: ['setup'], queryFn: () => api<{ needsSetup: boolean }>('/setup') });
   const me = useMe();
   const cfg = useInstanceConfig();
@@ -73,9 +74,9 @@ function AdminApp() {
   if (setup.isError || me.isError) {
     return (
       <main className="page" role="alert">
-        <h1>{BRAND.name} ist gerade nicht erreichbar.</h1>
-        <p className="muted" style={{ margin: 'var(--s-3) 0 var(--s-5)' }}>Der Server antwortet nicht. Versuche es gleich noch einmal.</p>
-        <button className="btn btn-primary" onClick={() => { void setup.refetch(); void me.refetch(); }}>Erneut versuchen</button>
+        <h1>{tx('app.unavailable.title', { brand: BRAND.name })}</h1>
+        <p className="muted" style={{ margin: 'var(--s-3) 0 var(--s-5)' }}>{tx('app.unavailable.detail')}</p>
+        <button className="btn btn-primary" onClick={() => { void setup.refetch(); void me.refetch(); }}>{tx('app.unavailable.retry')}</button>
       </main>
     );
   }

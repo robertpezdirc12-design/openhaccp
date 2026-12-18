@@ -1,56 +1,56 @@
-# Anleitung für den Betrieb
+# Navodila za obrat
 
-Für Inhaber:innen und Küchenleitung, ohne Technikwissen. Alles hier kannst Du vorher in der [Demo](https://haccp.saas-killer.de/app/anmelden) ausprobieren (dort bitte keine echten Daten eintragen). Wie man OpenHACCP auf einem Server installiert, steht in [operations.md](operations.md).
+Za lastnike in vodje kuhinj, brez potrebnega tehničnega znanja. Vse lahko najprej preizkusiš v [predstavitvi](https://haccp.saas-killer.de/app/anmelden), kamor ne vnašaj resničnih podatkov. Namestitev na strežnik je opisana v [operations.md](operations.md).
 
-## 1. Einrichten
+## 1. Nastavitev
 
-Nach der ersten Anmeldung führt Dich die **Einrichtung** durch fünf Schritte:
+Po prvi prijavi te **Nastavitev** vodi skozi pet korakov:
 
-1. **Betrieb:** Wähl Deine Betriebsart. Du siehst vorher, welche Kontrollen in den Plan kommen.
-2. **Geräte:** Nimm den Haken weg bei allem, was Du nicht hast, und gib jedem Gerät den Namen, unter dem es in der Küche bekannt ist.
-3. **Ruhetage:** An diesen Tagen steht nichts auf „Heute“, und nichts gilt als versäumt.
-4. **Team:** Leg alle an, die messen und abhaken.
-5. **Fertig.**
+1. **Obrat:** izberi vrsto obrata. Predhodno vidiš, katere kontrole bodo dodane načrtu.
+2. **Naprave:** odstrani kljukice pri napravah, ki jih nimaš, in vsako poimenuj tako, kot jo poznate v kuhinji.
+3. **Dnevi zaprtja:** takrat pod »Danes« ni nalog in nič ne velja za zamujeno.
+4. **Ekipa:** dodaj vse, ki merijo in opravljajo kontrole.
+5. **Končano.**
 
-Danach noch zwei Dinge:
+Nato preveri še:
 
-- Prüf unter **Plan → Grenzwerte** jeden Wert. Es sind Voreinstellungen mit Quellenangabe, keine Rechtsberatung. Verantwortlich bleibt Dein Betrieb.
-- Unter **HACCP-Konzept** liegt ein Entwurf. Lies ihn, pass ihn an und gib ihn frei.
+- Pod **Načrt → Omejitve** preveri vsako vrednost. To so privzete nastavitve z navedenimi viri, ne pravni nasvet; odgovornost ostaja pri obratu.
+- Pod **Koncept HACCP** je osnutek. Preberi ga, prilagodi in odobri.
 
-## 2. Tablet in der Küche aufstellen
+## 2. Tablica v kuhinji
 
-1. Leg unter **Einstellungen → Zugänge** einen Zugang mit der Rolle „Station“ an und melde das Tablet damit an.
-2. Stell unter **Einstellungen → Stationen** Standort und Sprachen ein.
-3. Gib jeder Person unter **Team** eine PIN. Ohne PIN kann sie an der Station nichts eintragen.
+1. Pod **Nastavitve → Računi** ustvari račun z vlogo »Postaja« in z njim prijavi tablico.
+2. Pod **Nastavitve → Postaje** nastavi lokacijo in jezike.
+3. Vsaki osebi pod **Ekipa** dodeli PIN. Brez njega na postaji ne more vnašati podatkov.
 
-Wer lieber das eigene Handy nimmt, bekommt einen persönlichen Zugang. Über „Zum Startbildschirm“ im Browser liegt OpenHACCP dort wie eine App.
+Kdor uporablja svoj telefon, dobi osebni račun. Z možnostjo »Dodaj na začetni zaslon« v brskalniku je OpenHACCP na voljo kot aplikacija.
 
-## 3. Jeden Tag
+## 3. Vsak dan
 
-- **Heute** zeigt, was fällig ist. Kontrolle antippen, Wert eintragen, speichern.
-- Liegt ein Wert außerhalb der Grenze, fragt die App nach der Sofortmaßnahme. Ohne sie lässt sich der Eintrag nicht speichern.
-- Glassplitter, Mäusekot, ein ausgefallenes Gerät: **Vorfall melden**, auch mit Foto.
-- Vertippt? **Korrigieren**. Der alte Wert bleibt sichtbar, gelöscht wird nichts.
-- Ohne Netz erfasst Ihr weiter. Die Einträge gehen raus, sobald das Netz wieder da ist.
+- **Danes** prikaže zapadle kontrole. Dotakni se kontrole, vnesi vrednost in shrani.
+- Ob vrednosti zunaj omejitve aplikacija zahteva takojšnji ukrep. Brez njega vnosa ni mogoče shraniti.
+- Stekleni drobci, iztrebki miši ali okvara naprave: uporabi **Prijavi dogodek**, po potrebi s fotografijo.
+- Napačen vnos? Uporabi **Popravi**. Stara vrednost ostane vidna; nič se ne izbriše.
+- Brez omrežja lahko nadaljujete z vnosom. Podatki se pošljejo, ko se povezava vrne.
 
-## 4. Einmal in der Woche
+## 4. Enkrat na teden
 
-- **Protokoll → Lücken:** Was wurde versäumt?
-- **Abweichungen:** Was ist noch offen? Nachkontrolle eintragen und abschließen.
-- **Team:** Bei wem ist die Belehrung nach IfSG oder die Hygieneschulung fällig?
+- **Evidenca → Vrzeli:** kaj je bilo zamujeno?
+- **Odstopanja:** kaj je še odprto? Vnesi naknadno kontrolo in zaključi odstopanje.
+- **Ekipa:** komu poteče poučitev po IfSG ali higiensko usposabljanje?
 
-Urlaub und Schließtage trägst Du unter **Plan → Ruhetage** ein, bevor sie beginnen. Vergangene Tage lassen sich nicht nachträglich schließen.
+Dopuste in dneve zaprtja vnesi pod **Načrt → Dnevi zaprtja**, preden nastopijo. Preteklih dni ni mogoče zapreti za nazaj.
 
-## 5. Die Lebensmittelkontrolle ist da
+## 5. Ob prihodu inšpekcije
 
-1. Öffne **Export** und wähl den Zeitraum, zum Beispiel 3 Monate.
-2. **Kontroll-PDF erstellen** und zeigen oder ausdrucken.
-3. Will die Prüfer:in selbst nachsehen, erzeugst Du einen **Prüf-Link**. Er braucht kein Konto, läuft ab und zeigt nur den gewählten Ausschnitt.
+1. Odpri **Izvoz** in izberi obdobje, na primer 3 mesece.
+2. Ustvari **PDF za pregled**, ga pokaži ali natisni.
+3. Če želi inšpektor pregledovati sam, ustvari **povezavo za pregled**. Račun ni potreben, povezava poteče in pokaže samo izbrani obseg.
 
-## 6. Für den Notfall
+## 6. Ob izpadu
 
-Druck unter **Export → Papierformular für den Ausfall** ein Blatt aus, bevor der Strom weg ist, und leg es in die Küche. Danach überträgst Du die Werte in die App.
+Pod **Izvoz → Papirni obrazec za izpad** vnaprej natisni list in ga shrani v kuhinji. Pozneje vrednosti prenesi v aplikacijo.
 
-## Etwas fehlt oder ist unklar?
+## Nekaj manjka ali ni jasno?
 
-Schreib uns ein [Issue](https://github.com/krautdawg/openhaccp/issues/new/choose).
+Odpri [zahtevek](https://github.com/krautdawg/openhaccp/issues/new/choose).

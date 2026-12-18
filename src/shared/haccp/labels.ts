@@ -304,14 +304,151 @@ export const LABELS_EN = {
   FIELD_TYPE: Record<FieldType, string>;
 };
 
+/**
+ * Slovenian labels of the lists above. Same keys; the type refuses a missing one.
+ * Law names stay as they are (IfSG, LMHV), a translation and not an adaptation.
+ */
+export const LABELS_SL = {
+  TEMPLATE_CATEGORY: {
+    chill: 'Hlajenje',
+    freeze: 'Zamrzovanje',
+    goods_in: 'Prejem blaga',
+    core_temp: 'Temperatura jedra',
+    hot_holding: 'Vzdrževanje temperature',
+    cooling: 'Ohlajanje',
+    raw_egg: 'Jedi s surovim jajcem',
+    cleaning: 'Čiščenje',
+    pests: 'Zatiranje škodljivcev',
+    frying_oil: 'Olje za cvrtje',
+    calibration: 'Preverjanje termometra',
+    maintenance: 'Vzdrževanje in popravila',
+    water: 'Voda',
+    retained_sample: 'Vzorci za hrambo',
+    incident: 'Incident',
+    checklist: 'Seznamski list',
+    audit: 'Obhod',
+    other: 'Drugo',
+  },
+  EQUIPMENT_KIND: {
+    fridge: 'Hladilnik',
+    cold_room: 'Hladilnica',
+    freezer: 'Zamrzovalnik',
+    freezer_cabinet: 'Zamrzovalna skrinja',
+    display_cabinet: 'Vitrina',
+    hot_holding: 'Grelnik',
+    oven: 'Pecilna peč',
+    fryer: 'Cvrtalnik',
+    blast_chiller: 'Hitri hlajenje',
+    probe: 'Termometer',
+    dishwasher: 'Pralni stroj',
+    water_tank: 'Vodni rezervoar',
+    ice_machine: 'Stroj za led',
+    vehicle: 'Vozilo',
+    other: 'Drugo',
+  },
+  KITCHEN_ROLE: {
+    owner: 'Lastnik',
+    kitchen_lead: 'Vodja kuhinje',
+    cook: 'Kuhar',
+    service: 'Strežba',
+    helper: 'Pomočnik',
+    trainee: 'Vajenec',
+    driver: 'Voznik',
+    other: 'Drugo',
+  },
+  BUSINESS_TYPE: {
+    restaurant: 'Restavracija ali kavarna',
+    imbiss: 'Hitra prehrana',
+    food_truck: 'Gostinsko vozilo ali stojnica',
+    bakery: 'Pekarna ali slaščičarna',
+    butcher: 'Mesnica',
+    catering: 'Skupinska prehrana',
+    farm_shop: 'Kmečka trgovina',
+  },
+  ALLERGEN: {
+    gluten: 'Gluten vsebujoča žita',
+    crustaceans: 'Raki',
+    eggs: 'Jajca',
+    fish: 'Ribe',
+    peanuts: 'Arašidi',
+    soy: 'Soja',
+    milk: 'Mleko',
+    nuts: 'Oreški',
+    celery: 'Zelena',
+    mustard: 'Gorčica',
+    sesame: 'Sezam',
+    sulphites: 'Žveplov dioksid in sulfiti',
+    lupin: 'Lupina',
+    molluscs: 'Mehkoživci',
+  },
+  DUE_STATUS: { open: 'Odprto', done: 'Opravljeno', missed: 'Zamujeno', skipped: 'Preskočeno' },
+  OUTCOME: { ok: 'V redu', deviation: 'Odstopanje' },
+  VIA: { personal: 'Osebno prijavljen', station: 'Postaja', api: 'API', sensor: 'Senzor' },
+  CAPTURE_MODE: { online: 'spletno', offline: 'vneta brez povezave', sensor: 'senzor', agent: 'vneta prek pomočnika' },
+  DUE_ORIGIN: { plan: 'Načrt', follow_up: 'Ponovna kontrola', one_off: 'Enkratno', sensor: 'Alarm senzorja' },
+  FINDING_STATUS: { open: 'Odprto', done: 'Opravljeno' },
+  NOTIFICATION_KIND: {
+    deviation_alert: 'Takoj prijavi odstopanje',
+    due_reminder: 'Opomnik pred koncem okna',
+    daily_report: 'Dnevno poročilo',
+    escalation: 'Eskalacija odprtih odstopanj in pomanjkljivosti',
+    sensor_alarm: 'Alarm senzorja',
+    document_expiry: 'Dokumenti potečejo',
+  },
+  DEVIATION_STATUS: { open: 'Odprto', closed: 'Zaključeno' },
+  STAFF_RECORD_KIND: {
+    ifsg_certificate: 'Potrdilo IfSG (zdravniško potrdilo)',
+    ifsg_instruction: 'Navodilo IfSG (poučitev o zdravju)',
+    lmhv_training: 'Higiensko usposabljanje',
+    other_training: 'Drugo usposabljanje',
+  },
+  HAZARD_KIND: { biological: 'Biološka', chemical: 'Kemična', physical: 'Fizična', allergen: 'Alergen' },
+  CLASSIFICATION: { PRP: 'Osnovni ukrep (PRP)', oPRP: 'Operativni osnovni ukrep (oPRP)', CCP: 'Kritična kontrolna točka (CCP)' },
+  WEEKDAY: { 1: 'Ponedeljek', 2: 'Torek', 3: 'Sreda', 4: 'Četrtek', 5: 'Petek', 6: 'Sobota', 7: 'Nedelja' },
+  WEEKDAY_SHORT: { 1: 'pon', 2: 'tor', 3: 'sre', 4: 'čet', 5: 'pet', 6: 'sob', 7: 'ned' },
+  FIELD_TYPE: {
+    temperature: 'Temperatura',
+    number: 'Število',
+    yes_no: 'Da/Ne',
+    choice: 'Izbira',
+    text: 'Besedilo',
+    time: 'Ura',
+    date: 'Datum',
+    photo: 'Fotografija',
+    signature: 'Podpis',
+    heading: 'Odsek',
+    info: 'Navodilo',
+  },
+} satisfies {
+  TEMPLATE_CATEGORY: Record<TemplateCategory, string>;
+  EQUIPMENT_KIND: Record<EquipmentKind, string>;
+  KITCHEN_ROLE: Record<KitchenRoleKey, string>;
+  BUSINESS_TYPE: Record<BusinessType, string>;
+  ALLERGEN: Record<AllergenKey, string>;
+  DUE_STATUS: Record<DueStatusKey, string>;
+  OUTCOME: Record<Outcome, string>;
+  VIA: Record<keyof typeof VIA, string>;
+  CAPTURE_MODE: Record<CaptureMode, string>;
+  DUE_ORIGIN: Record<DueOriginKey, string>;
+  FINDING_STATUS: Record<keyof typeof FINDING_STATUS, string>;
+  NOTIFICATION_KIND: Record<NotificationKindKey, string>;
+  DEVIATION_STATUS: Record<keyof typeof DEVIATION_STATUS, string>;
+  STAFF_RECORD_KIND: Record<StaffRecordKind, string>;
+  HAZARD_KIND: Record<HazardKind, string>;
+  CLASSIFICATION: Record<Classification, string>;
+  WEEKDAY: Record<keyof typeof WEEKDAY, string>;
+  WEEKDAY_SHORT: Record<keyof typeof WEEKDAY_SHORT, string>;
+  FIELD_TYPE: Record<FieldType, string>;
+};
+
 const LABELS_DE = { TEMPLATE_CATEGORY, EQUIPMENT_KIND, KITCHEN_ROLE, BUSINESS_TYPE, ALLERGEN, DUE_STATUS, OUTCOME, VIA, CAPTURE_MODE, DUE_ORIGIN, FINDING_STATUS, NOTIFICATION_KIND, DEVIATION_STATUS, STAFF_RECORD_KIND, HAZARD_KIND, CLASSIFICATION, WEEKDAY, WEEKDAY_SHORT, FIELD_TYPE };
 export type LabelList = keyof typeof LABELS_EN;
 
 /** The label of a key of one of the lists above in a language: `label('en', 'TEMPLATE_CATEGORY', 'chill')`. */
-export function label<L extends LabelList>(lang: 'de' | 'en' | string, list: L, key: keyof (typeof LABELS_EN)[L]): string {
-  const map = (lang === 'en' ? LABELS_EN[list] : LABELS_DE[list]) as Record<PropertyKey, string>;
+export function label<L extends LabelList>(lang: 'de' | 'en' | 'sl' | string, list: L, key: keyof (typeof LABELS_EN)[L]): string {
+  const map = (lang === 'en' ? LABELS_EN[list] : lang === 'sl' ? LABELS_SL[list] : LABELS_DE[list]) as Record<PropertyKey, string>;
   return map[key as PropertyKey] ?? (LABELS_DE[list] as Record<PropertyKey, string>)[key as PropertyKey] ?? String(key);
 }
 
 /** A whole list in a language, for selects and legends. */
-export const labels = <L extends LabelList>(lang: 'de' | 'en' | string, list: L): (typeof LABELS_EN)[L] => (lang === 'en' ? LABELS_EN[list] : (LABELS_DE[list] as unknown as (typeof LABELS_EN)[L]));
+export const labels = <L extends LabelList>(lang: 'de' | 'en' | 'sl' | string, list: L): (typeof LABELS_EN)[L] => (lang === 'en' ? LABELS_EN[list] : lang === 'sl' ? LABELS_SL[list] : (LABELS_DE[list] as unknown as (typeof LABELS_EN)[L]));

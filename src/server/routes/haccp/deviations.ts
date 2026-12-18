@@ -2,6 +2,11 @@ import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { sql } from 'kysely';
 import { z } from 'zod';
 import { deviationClose, deviationDetail, deviationList, deviationListQuery, deviationPatch, followUpCreate } from '../../../shared/haccp/deviations.ts';
+import { evaluation, templateDefinition } from '../../../shared/haccp/fields.ts';
+import { applyTexts } from '../../../shared/haccp/i18n.ts';
+import type { UiLang } from '../../../shared/lang.ts';
+import { actionTextFor, nameFor, textsFor } from '../../haccp/forms.ts';
+import { summaryFor } from '../../haccp/summary.ts';
 import { audit } from '../../audit.ts';
 import { requireActor } from '../../auth/session.ts';
 import type { Db } from '../../db.ts';
@@ -36,32 +41,40 @@ const listBase = (db: Db, org: string) =>
     .selectAll('d')
     .select(sql<{ fields: { key: string; options?: { key: string; label: string }[] }[] } | null>`case when t.category = 'incident' then v.definition end`.as('incident_definition'))
     .select(sql<Record<string, unknown> | null>`case when t.category = 'incident' then e.values end`.as('incident_values'))
-    .select(['t.name as template_name', 't.category', 'q.name as equipment_name', 'u.name as closed_by_name', 'f.window_start as follow_up_due_at', 's.id as site_id', 's.name as site_name'])
+    .select(['t.name as template_name', 't.key as template_key', 't.pack_key as template_pack_key', 'v.definition', 'e.evaluation', 't.category', 'q.name as equipment_name', 'u.name as closed_by_name', 'f.window_start as follow_up_due_at', 's.id as site_id', 's.name as site_name'])
     .where('d.organization_id', '=', org);
 type Row = Awaited<ReturnType<ReturnType<typeof listBase>['execute']>>[number];
 
 /** What happened, in the reporter's words: the chosen kind and the description of a "Vorfall melden" entry. */
-function incidentOf(r: Row) {
+function incidentOf(r: Row, lang: UiLang) {
   if (!r.incident_values) return null;
   const v = r.incident_values;
-  const kind = r.incident_definition?.fields.find((f) => f.key === 'kind')?.options?.find((o) => o.key === v.kind)?.label ?? (typeof v.kind === 'string' ? v.kind : '');
+  const template = { key: r.template_key, name: r.template_name, pack_key: r.template_pack_key };
+  const def = lang === 'sl' ? templateDefinition.parse(r.definition) : null;
+  const fields = def ? applyTexts(def, textsFor(template, def, 'sl')).fields : r.incident_definition?.fields;
+  const kindField = fields?.find((f) => f.key === 'kind');
+  const kind = (kindField && 'options' in kindField ? kindField.options?.find((o) => o.key === v.kind)?.label : undefined) ?? (typeof v.kind === 'string' ? v.kind : '');
   return { kind, description: typeof v.description === 'string' ? v.description : '' };
 }
 
-const dto = (r: Row) => ({
+const dto = (r: Row, lang: UiLang) => {
+  const template = { key: r.template_key, name: r.template_name, pack_key: r.template_pack_key };
+  const def = lang === 'sl' ? templateDefinition.parse(r.definition) : null;
+  const action = r.corrective_action as { key?: string; text: string };
+  return ({
   id: r.id,
   entryId: r.entry_id,
   templateId: r.template_id,
-  templateName: r.template_name,
+  templateName: lang === 'sl' ? nameFor(template, 'sl') : r.template_name,
   equipmentId: r.equipment_id,
   equipmentName: r.equipment_name,
   kind: r.category === 'incident' ? ('incident' as const) : ('check' as const),
   siteId: r.site_id,
   siteName: r.site_name,
-  incident: incidentOf(r),
+  incident: incidentOf(r, lang),
   detectedAt: r.detected_at.toISOString(),
-  summary: r.summary,
-  correctiveAction: r.corrective_action as { key?: string; text: string },
+  summary: def ? summaryFor(r.summary, template, r.equipment_name, def, evaluation.parse(r.evaluation), lang) : r.summary,
+  correctiveAction: def ? { ...action, text: actionTextFor(action, def, textsFor(template, def, 'sl'), 'sl') } : action,
   followUpRequired: r.follow_up_required,
   followUpDueId: r.follow_up_due_id,
   followUpDueAt: r.follow_up_due_at ? r.follow_up_due_at.toISOString() : null,
@@ -73,18 +86,19 @@ const dto = (r: Row) => ({
   closeNote: r.close_note,
   updatedAt: r.updated_at.toISOString(),
   version: versionOf(r.updated_at),
-});
+  });
+};
 
 /** Deviations (lane L3): list, detail, note, follow-up check, close. */
 export const deviationRoutes: FastifyPluginAsyncZod = async (app) => {
   const { db } = app;
 
-  async function detail(actor: Actor, id: string) {
+  async function detail(actor: Actor, id: string, lang: UiLang) {
     const r = await listBase(db, actor.organizationId).where('d.id', '=', id).executeTakeFirst();
     if (!r) throw notFound('Abweichung');
     const entry = await loadEntry(db, actor.organizationId, r.entry_id);
     const followUpEntry = r.follow_up_entry_id ? await loadEntry(db, actor.organizationId, r.follow_up_entry_id) : null;
-    return { deviation: dto(r), entry: entry!, followUpEntry: followUpEntry ?? null };
+    return { deviation: dto(r, lang), entry: entry!, followUpEntry: followUpEntry ?? null };
   }
 
   /** Locks the deviation for a write; refuses closed ones. */
@@ -121,13 +135,13 @@ export const deviationRoutes: FastifyPluginAsyncZod = async (app) => {
     const rows = await q.orderBy(rank, 'desc').orderBy('d.detected_at', 'desc').orderBy('d.id', 'desc').limit(PAGE + 1).execute();
     const page = rows.slice(0, PAGE);
     const last = page[page.length - 1];
-    return { items: page.map(dto), nextCursor: rows.length > PAGE && last ? `${last.status === 'open' ? 1 : 0}_${last.detected_at.getTime()}_${last.id}` : null };
+    return { items: page.map((r) => dto(r, req.uiLang)), nextCursor: rows.length > PAGE && last ? `${last.status === 'open' ? 1 : 0}_${last.detected_at.getTime()}_${last.id}` : null };
   });
 
   app.get('/deviations/:id', { schema: { tags, summary: 'Abweichung mit Eintrag und Nachkontrolle', params: idParam, response: { 200: deviationDetail } } }, async (req, reply) => {
     const actor = requireActor(req);
     requirePermission(actor, 'deviations', 'read');
-    const d = await detail(actor, req.params.id);
+    const d = await detail(actor, req.params.id, req.uiLang);
     setETag(reply, d.deviation.version);
     return d;
   });
@@ -143,7 +157,7 @@ export const deviationRoutes: FastifyPluginAsyncZod = async (app) => {
       await tx.updateTable('deviation').set({ note, updated_at: new Date() }).where('id', '=', d.id).execute();
       await audit(tx, actor.organizationId, actor, { action: 'deviation.updated', entityType: 'deviation', entityId: d.id, diff: { note: [d.note, note] } });
     });
-    const out = await detail(actor, req.params.id);
+    const out = await detail(actor, req.params.id, req.uiLang);
     setETag(reply, out.deviation.version);
     return out;
   });
@@ -176,7 +190,7 @@ export const deviationRoutes: FastifyPluginAsyncZod = async (app) => {
       await tx.updateTable('deviation').set({ follow_up_required: true, follow_up_due_id: due.id, updated_at: new Date() }).where('id', '=', d.id).execute();
       await audit(tx, org, actor, { action: 'deviation.follow_up', entityType: 'deviation', entityId: d.id, diff: { followUpDueAt: [null, at.toISOString()], dueId: [null, due.id] } });
     });
-    return detail(actor, req.params.id);
+    return detail(actor, req.params.id, req.uiLang);
   });
 
   app.post('/deviations/:id/close', { schema: { tags, summary: 'Abweichung mit Abschlussnotiz schließen (nicht vor der Nachkontrolle)', params: idParam, body: deviationClose, response: { 200: deviationDetail } } }, async (req) => {
@@ -189,6 +203,6 @@ export const deviationRoutes: FastifyPluginAsyncZod = async (app) => {
       await tx.updateTable('deviation').set({ status: 'closed', closed_at: new Date(), closed_by: actor.userId, close_note: note, updated_at: new Date() }).where('id', '=', d.id).execute();
       await audit(tx, actor.organizationId, actor, { action: 'deviation.closed', entityType: 'deviation', entityId: d.id, diff: { status: ['open', 'closed'], closeNote: [null, note] } });
     });
-    return detail(actor, req.params.id);
+    return detail(actor, req.params.id, req.uiLang);
   });
 };

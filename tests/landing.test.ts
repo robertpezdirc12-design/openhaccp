@@ -9,7 +9,7 @@ import { setupOrganization, testApp } from './helpers.ts';
 const ctx = await testApp();
 beforeAll(() => setupOrganization(ctx.app));
 afterAll(() => ctx.close());
-const saved = { contactUrl: config.contactUrl, enHosts: config.enHosts, operatorLine: config.operatorLine, imprintUrl: config.imprintUrl, privacyUrl: config.privacyUrl, allowIndexing: config.allowIndexing };
+const saved = { contactUrl: config.contactUrl, enHosts: config.enHosts, operatorLine: config.operatorLine, imprintUrl: config.imprintUrl, privacyUrl: config.privacyUrl, allowIndexing: config.allowIndexing, hostedSignupUrl: config.hostedSignupUrl };
 afterEach(() => {
   Object.assign(config, saved);
 });
@@ -18,6 +18,48 @@ const page = async (lang: 'de' | 'en') => (await ctx.app.inject({ url: `/?lang=$
 const attrs = (html: string, re: RegExp) => [...html.matchAll(re)].map((m) => m[1]!);
 
 describe('landing page (lane L1)', () => {
+  it('offers Slovenian from both existing pages and remembers the choice', async () => {
+    for (const lang of ['de', 'en'] as const) {
+      expect(await page(lang)).toContain('href="/?lang=sl" hreflang="sl" lang="sl">Slovenščina</a>');
+    }
+    const chosen = await ctx.app.inject('/?lang=sl');
+    expect(chosen.statusCode).toBe(200);
+    expect(chosen.headers['content-language']).toBe('sl');
+    expect(chosen.cookies.find((c) => c.name === 'ui_lang')?.value).toBe('sl');
+    expect(chosen.body).toContain('<html lang="sl"');
+    expect(chosen.body).toContain('href="/?lang=de"');
+    expect(chosen.body).toContain('href="/?lang=en"');
+    expect(chosen.body).toContain('<code>/mcp</code>');
+    const remembered = await ctx.app.inject({ url: '/', headers: { cookie: 'ui_lang=sl' } });
+    expect(remembered.headers['content-language']).toBe('sl');
+    expect(remembered.body).toContain('<html lang="sl"');
+  });
+
+  it('renders both Slovenian hosted-offer variants and translates legal links', async () => {
+    Object.assign(config, { hostedSignupUrl: '', contactUrl: 'https://example.org/contact', privacyUrl: 'https://legal.example/%LANG%/privacy' });
+    const interest = (await ctx.app.inject('/?lang=sl')).body;
+    expect(interest).toContain('href="https://example.org/contact"');
+    expect(interest).toContain('https://legal.example/sl/privacy');
+    expect(interest).toContain('Izrazi zanimanje');
+    expect(interest).not.toContain('Začni 14-dnevni preizkus');
+    expect(interest).not.toMatch(/%[A-Z_]+%|<!--\/?(?:signup|interest)-->/);
+
+    config.hostedSignupUrl = 'https://start.example.org/signup?ref=x';
+    const signup = (await ctx.app.inject('/?lang=sl')).body;
+    expect(signup).toContain('Začni 14-dnevni preizkus');
+    expect(signup).toContain('lang=sl');
+    expect(signup).toContain('src=landing');
+    expect(signup).not.toContain('Izrazi zanimanje');
+    expect(signup).not.toMatch(/%[A-Z_]+%|<!--\/?(?:signup|interest)-->/);
+  });
+
+  it('describes offline storage without claiming all queued data is encrypted', async () => {
+    for (const lang of ['de', 'en', 'sl'] as const) {
+      const html = (await ctx.app.inject(`/?lang=${lang}`)).body;
+      expect(html).not.toMatch(/Einträge warten verschlüsselt|Entries wait encrypted|Vnosi čakajo šifrirani|Vnosi so šifrirano shranjeni/);
+      expect(html).toMatch(/Stations-PIN wird verschlüsselt|Station PINs are stored encrypted|PIN postaje se shrani šifriran/);
+    }
+  });
   it.each([
     ['de', 'Demo öffnen', 'https://haccp.saas-killer.de/', 'Geplanter Preis: 12 € pro Standort und Monat, netto zzgl. 19 % MwSt. (14,28 € brutto).', 'https://legal.example/de/impressum', 'https://legal.example/de/datenschutz'],
     ['en', 'Open the demo', 'https://haccp.saas-killer.com/', 'Planned price: €12 per site per month, net, plus 19 % German VAT (€14.28 gross).', 'https://legal.example/en/impressum', 'https://legal.example/en/datenschutz'],

@@ -1,64 +1,65 @@
 # gdpr Specification
 
 ## Purpose
-Einwilligungsnachweise, Löschfrist und Prüfliste, Anonymisierung, Löschsperre (Legal Hold), Auskunftsexport nach Art. 15 DSGVO, eine Löschung, die Backup-Wiederherstellungen übersteht, und nur notwendige Cookies.
+Dokazila o soglasjih, rok in seznam za pregled izbrisa, anonimizacija, prepoved brisanja (legal hold), izvoz podatkov po členu 15 GDPR, izbris, ki preživi obnovo varnostnih kopij, in samo nujni piškotki.
+
 ## Requirements
-### Requirement: Einwilligungsnachweise
-Das System MUSS (SHALL) Einwilligungen pro Person und Zweck (Newsletter, Fotos, Telefonliste, Sonstiges) mit Zeitpunkten von Erteilung und Widerruf, Quelle und Textversion erfassen; ein Widerruf der Newsletter-Einwilligung MUSS die Adresse vom Rundschreiben abmelden.
+### Requirement: Dokazila o soglasjih
+Sistem MORA (SHALL) beležiti soglasja po osebi in namenu (e-novice, fotografije, telefonski seznam, drugo), čas podelitve in preklica, vir ter različico besedila; preklic soglasja za e-novice MORA naslov odjaviti z obvestil.
 
-#### Scenario: Widerruf
-- **WHEN** eine Mitarbeiterin den Widerruf der Newsletter-Einwilligung einer Person erfasst
-- **THEN** werden Zeitpunkt und Quelle des Widerrufs erfasst und die Person wird von Rundschreiben-E-Mails ausgeschlossen
+#### Scenario: Preklic
+- **WHEN** zaposleni vnese preklic soglasja osebe za e-novice
+- **THEN** se zabeležita čas in vir preklica ter oseba izključi iz e-novic
 
-### Requirement: Löschfrist nach der Archivierung
-Das System MUSS (SHALL) je Organisation eine Löschfrist in Monaten (1 bis 240) nach der Archivierung einer Person führen, die ein Admin in den Einstellungen ändern kann.
+### Requirement: Rok izbrisa po arhiviranju
+Sistem MORA (SHALL) za vsako organizacijo voditi rok izbrisa v mesecih (od 1 do 240) po arhiviranju osebe, ki ga skrbnik lahko spremeni v nastavitvah.
 
-#### Scenario: Frist ändern
-- **WHEN** ein Admin die Löschfrist auf 24 Monate setzt
-- **THEN** gilt sie für die Prüfliste, und die Änderung steht im Audit-Protokoll
+#### Scenario: Sprememba roka
+- **WHEN** skrbnik nastavi rok izbrisa na 24 mesecev
+- **THEN** ta velja za seznam pregledov in sprememba je v revizijskem dnevniku
 
-### Requirement: Prüfung der Aufbewahrung und Löschung
-Das System MUSS (SHALL) archivierte Personen, deren letzte Änderung länger als die Löschfrist zurückliegt, zur Prüfung auflisten, mit den Gründen, die eine Anonymisierung sperren; ohne Bestätigung DARF NICHTS gelöscht werden.
+### Requirement: Pregled hrambe in izbrisa
+Sistem MORA (SHALL) našteti arhivirane osebe, katerih zadnja sprememba je starejša od roka izbrisa, z razlogi, ki preprečujejo anonimizacijo; brez potrditve NE SME ničesar izbrisati.
 
-#### Scenario: Prüfliste
-- **WHEN** eine Person seit länger als der Löschfrist archiviert ist
-- **THEN** erscheint sie in der Prüfliste, und sie bleibt unverändert, bis jemand die Anonymisierung bestätigt
+#### Scenario: Seznam za pregled
+- **WHEN** je oseba arhivirana dlje od roka izbrisa
+- **THEN** se pojavi na seznamu in ostane nespremenjena do potrditve anonimizacije
 
-### Requirement: Anonymisierung
-Das System MUSS (SHALL) eine Person anonymisieren, indem Name, Anschrift, Kontaktdaten, Notizen, eigene Felder, Einwilligungen, Aufgaben und löschbare Dateien gelöscht oder ersetzt werden; der Personendatensatz behält eine opake ID, und Dateien innerhalb ihrer Aufbewahrungsfrist bleiben bis zu deren Ende. Unter Löschsperre MUSS die Anonymisierung gesperrt sein.
+### Requirement: Anonimizacija
+Sistem MORA (SHALL) anonimizirati osebo tako, da izbriše ali zamenja ime, naslov, stike, opombe, lastna polja, soglasja, opravila in izbrisljive datoteke; zapis obdrži neprozoren ID, datoteke v roku hrambe pa ostanejo do njegovega izteka. Prepoved brisanja MORA preprečiti anonimizacijo.
 
-#### Scenario: Durch Löschsperre blockiert
-- **WHEN** ein Admin eine Person unter Löschsperre anonymisiert
-- **THEN** lehnt das System ab und nennt die Sperre
+#### Scenario: Blokada zaradi prepovedi brisanja
+- **WHEN** skrbnik anonimizira osebo s prepovedjo brisanja
+- **THEN** sistem zavrne zahtevo in navede prepoved
 
-#### Scenario: Anonymisierte Person
-- **WHEN** eine Person ohne Sperre anonymisiert wird
-- **THEN** zeigt ihr Datensatz keine personenbezogenen Daten mehr, und das Audit-Protokoll enthält das Ereignis ohne ihren Namen
+#### Scenario: Anonimizirana oseba
+- **WHEN** se anonimizira oseba brez prepovedi
+- **THEN** njen zapis ne kaže več osebnih podatkov, revizijski dnevnik pa vsebuje dogodek brez imena
 
-### Requirement: Löschsperre (Legal Hold)
-Das System MUSS (SHALL) berechtigten Benutzer:innen erlauben, eine Löschsperre mit Grund auf eine Person zu setzen, die Anonymisierung bis zur Aufhebung verhindert.
+### Requirement: Prepoved brisanja
+Sistem MORA (SHALL) pooblaščenim uporabnikom omogočiti določitev prepovedi brisanja z razlogom, ki preprečuje anonimizacijo do preklica.
 
-#### Scenario: Löschsperre in der Prüfliste
-- **WHEN** die Löschung einer Person unter Löschsperre fällig ist
-- **THEN** wird die Person mit dem Grund der Sperre aufgeführt und nicht anonymisiert
+#### Scenario: Prepoved brisanja na seznamu
+- **WHEN** zapade izbris osebe s prepovedjo brisanja
+- **THEN** se oseba navede z razlogom prepovedi in se ne anonimizira
 
-### Requirement: Auskunftsexport für Betroffene
-Das System MUSS (SHALL) Admins für eine Person ein ZIP mit maschinenlesbarem JSON und einem menschenlesbaren PDF aller Daten über sie erzeugen lassen, einschließlich Stammdaten, eigener Felder, Einwilligungen, Dateien, Aufgaben, versendeter E-Mails und Audit-Einträgen über sie. Jede Tabelle mit Bezug auf eine Person MUSS im Export vorkommen.
+### Requirement: Izvoz podatkov za posameznika
+Sistem MORA (SHALL) skrbnikom omogočiti ustvarjanje ZIP za osebo s strojno berljivim JSON in človeku berljivim PDF z vsemi podatki o njej, vključno z osnovnimi podatki, lastnimi polji, soglasji, datotekami, opravili, poslanimi e-sporočili in revizijskimi vnosi. Vsaka tabela, povezana z osebo, MORA biti v izvozu.
 
-#### Scenario: Vollständiger Export
-- **WHEN** ein Admin „Auskunft (Art. 15)“ für eine Person wählt
-- **THEN** enthält das ZIP JSON und PDF mit allen Daten über diese Person
+#### Scenario: Popoln izvoz
+- **WHEN** skrbnik izbere »Izvoz podatkov (člen 15)« za osebo
+- **THEN** ZIP vsebuje JSON in PDF z vsemi podatki o njej
 
-### Requirement: Erneutes Anwenden von Löschungen beim Start
-Das System MUSS (SHALL) jede Anonymisierung (Organisations-ID, Personen-ID, Zeitpunkt) ohne Klartext in ein Löschprotokoll schreiben und beim Start, bevor Anfragen angenommen werden, jede aufgeführte Person erneut anonymisieren, die vorhanden und nicht anonymisiert ist, damit die Wiederherstellung eines älteren Backups gelöschte Personen nicht zurückbringt.
+### Requirement: Ponovna uporaba izbrisov ob zagonu
+Sistem MORA (SHALL) vsako anonimizacijo (ID organizacije, ID osebe, čas) brez nešifriranih osebnih podatkov zapisati v dnevnik izbrisov in ob zagonu pred sprejemanjem zahtev znova anonimizirati vsako navedeno osebo, ki obstaja in ni anonimizirana, da obnovitev stare varnostne kopije ne vrne izbrisanih oseb.
 
-#### Scenario: Wiederhergestelltes Backup
-- **WHEN** die Datenbank aus einem Backup wiederhergestellt wird, das erstellt wurde, bevor eine Person anonymisiert wurde, und der Server startet
-- **THEN** wird die Person erneut anonymisiert, bevor die erste Anfrage beantwortet wird
+#### Scenario: Obnovljena varnostna kopija
+- **WHEN** je baza obnovljena iz kopije, ustvarjene pred anonimizacijo osebe, in se strežnik zažene
+- **THEN** se oseba znova anonimizira pred odgovorom na prvo zahtevo
 
-### Requirement: Nur notwendige Cookies
-Das System MUSS (SHALL) ausschließlich technisch notwendige Cookies (Sitzung) setzen und keine Ressourcen von Dritten laden, damit kein Einwilligungsbanner nötig ist.
+### Requirement: Samo nujni piškotki
+Sistem MORA (SHALL) nastavljati izključno tehnično nujne piškotke (seja) in ne sme nalagati virov tretjih oseb, zato pasica za soglasje ni potrebna.
 
-#### Scenario: Anmeldeseite
-- **WHEN** eine Besucher:in die Anmeldeseite öffnet
-- **THEN** wird kein Cookie gesetzt und keine Ressource eines Dritten geladen
+#### Scenario: Prijavna stran
+- **WHEN** obiskovalec odpre prijavno stran
+- **THEN** se ne nastavi piškotek in se ne naloži vir tretje osebe

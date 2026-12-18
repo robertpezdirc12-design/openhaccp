@@ -64,7 +64,7 @@ const newId = () => crypto.randomUUID?.() ?? Array.from(crypto.getRandomValues(n
 /** No answer from the server (no network, timeout, gateway down): the only case that falls back or queues. */
 class Offline extends ApiError {
   constructor() {
-    super({ type: 'network', title: 'Keine Verbindung zum Server.', status: 0 });
+    super({ type: 'network', title: own('shell.api.offline'), status: 0 });
   }
 }
 const isOffline = (err: unknown) => err instanceof Offline;
@@ -90,7 +90,7 @@ async function call<T>(path: string, init: { method?: string; body?: unknown; ke
   }
   reachable(true);
   if (res.status === 204) return undefined as T;
-  const data = await res.json().catch(() => ({ type: 'network', title: 'Keine Antwort vom Server.', status: res.status }));
+  const data = await res.json().catch(() => ({ type: 'network', title: own('shell.api.noAnswer'), status: res.status }));
   if (!res.ok) throw new ApiError(data as ApiProblem);
   return data as T;
 }
@@ -520,7 +520,7 @@ export async function applyUpdate() {
 
 /**
  * Call before signing out: tries to send the queue; whatever happens, the bundle (staff names) is deleted. Returns the
- * number of items still waiting (they stay encrypted on the device for the next sign-in of the same account).
+ * number of items still waiting (they stay on the device for the next sign-in of the same account; queued PINs are encrypted).
  */
 export async function prepareSignOut(): Promise<number> {
   if (typeof indexedDB === 'undefined') return 0;

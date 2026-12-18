@@ -1,5 +1,5 @@
 import { Languages } from 'lucide-react';
-import { UI_LANG_NAME, type UiLang } from '../../shared/lang.ts';
+import { UI_LANGS, UI_LANG_NAME, type UiLang } from '../../shared/lang.ts';
 import { useText, useUiLang } from '../lang/index.ts';
 
 /**
@@ -9,12 +9,13 @@ import { useText, useUiLang } from '../lang/index.ts';
 export function LangSwitch({ className, iconSize = 16, collapsed = false }: { className?: string; iconSize?: number; collapsed?: boolean }) {
   const { lang, setLang } = useUiLang();
   const tx = useText();
-  const other: UiLang = lang === 'de' ? 'en' : 'de';
-  const label = tx('lang.switch.label', { name: UI_LANG_NAME[lang], other: UI_LANG_NAME[other] });
+  // With more than two languages the button walks the list: de → en → sl → de.
+  const next: UiLang = UI_LANGS[(UI_LANGS.indexOf(lang) + 1) % UI_LANGS.length]!;
+  const label = tx('lang.switch.label', { name: UI_LANG_NAME[lang], other: UI_LANG_NAME[next] });
   return (
-    <button type="button" className={className} aria-label={label} title={collapsed ? label : undefined} onClick={() => void setLang(other)}>
+    <button type="button" className={className} aria-label={label} title={collapsed ? label : undefined} onClick={() => void setLang(next)}>
       <Languages size={iconSize} aria-hidden />
-      <span className={collapsed ? 'rail-label' : undefined} lang={other}>{UI_LANG_NAME[other]}</span>
+      <span className={collapsed ? 'rail-label' : undefined} lang={next}>{UI_LANG_NAME[next]}</span>
     </button>
   );
 }

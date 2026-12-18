@@ -1,40 +1,40 @@
 ## ADDED Requirements
 
-### Requirement: MCP-Zugang
-Das System MUSS (SHALL) unter `POST /mcp` einen MCP-Server (Streamable HTTP, zustandslos) anbieten. Seine Werkzeuge MÜSSEN aus den Operationen der öffentlichen API abgeleitet werden; jeder Werkzeugaufruf MUSS als Aufruf derselben API-Route mit den Rechten der Person laufen, die den Agenten verbunden hat, mit derselben Prüfung, Idempotenz, Protokollierung und Begrenzung. Anmeldung, Token-Verwaltung, Operator-API und Uploads roher Dateien DÜRFEN NICHT als Werkzeug erscheinen.
+### Requirement: Dostop MCP
+Sistem MORA (SHALL) pod `POST /mcp` ponuditi strežnik MCP (Streamable HTTP, brez stanja). Njegova orodja MORAJO biti izpeljana iz operacij javnega API; vsak klic orodja MORA potekati kot klic iste poti API s pravicami osebe, ki je povezala pomočnika, z enakim preverjanjem, idempotentnostjo, beleženjem in omejitvami. Prijava, upravljanje žetonov, operaterski API in nalaganje surovih datotek se NE SMEJO pojaviti kot orodja.
 
-#### Scenario: Rechte der Person
-- **WHEN** ein Agent mit dem Token einer Mitarbeiterin ohne Planrechte eine Vorlage ändern will
-- **THEN** antwortet das Werkzeug mit 403, genau wie die API
+#### Scenario: Pravice osebe
+- **WHEN** pomočnik z žetonom zaposlene brez pravic za načrt želi spremeniti predlogo
+- **THEN** orodje odgovori s 403, natanko kot API
 
-#### Scenario: Ohne Token
-- **WHEN** ein Client `/mcp` ohne Token aufruft
-- **THEN** antwortet das System mit 401 und nennt im Header `WWW-Authenticate` die Adresse der OAuth-Metadaten
+#### Scenario: Brez žetona
+- **WHEN** odjemalec pokliče `/mcp` brez žetona
+- **THEN** sistem odgovori s 401 in v glavi `WWW-Authenticate` navede naslov metapodatkov OAuth
 
-### Requirement: OAuth und persönliche Tokens
-Das System MUSS (SHALL) interaktiven Clients OAuth 2.1 mit dynamischer Registrierung und PKCE anbieten (`/.well-known/oauth-protected-resource`, `/.well-known/oauth-authorization-server`, `/oauth/register`, `/oauth/authorize`, `/oauth/token`) mit einer Zustimmungsseite unter `/app/verbinden`, und angemeldeten Personen persönliche Tokens zum Kopieren. Ein Token MUSS nur als Hash gespeichert werden, ein Ablaufdatum haben und höchstens die Rechte seiner Person tragen, auf Wunsch weniger (nur lesen, nur bestimmte Bereiche).
+### Requirement: OAuth in osebni žetoni
+Sistem MORA (SHALL) interaktivnim odjemalcem ponuditi OAuth 2.1 z dinamično registracijo in PKCE (`/.well-known/oauth-protected-resource`, `/.well-known/oauth-authorization-server`, `/oauth/register`, `/oauth/authorize`, `/oauth/token`) s stranjo za soglasje pod `/app/verbinden`, prijavljenim osebam pa osebne žetone za kopiranje. Žeton MORA biti shranjen samo kot zgoščena vrednost, imeti datum poteka in največ pravice svoje osebe, po želji manj (samo branje, samo določena področja).
 
-#### Scenario: Claude verbinden
-- **WHEN** eine Inhaberin Claude mit der Adresse `/mcp` verbindet und auf der Zustimmungsseite zustimmt
-- **THEN** erhält Claude ein Token, das nur unter `/mcp` gilt und mit ihren Rechten handelt
+#### Scenario: Povezava Claude
+- **WHEN** lastnica poveže Claude z naslovom `/mcp` in privoli na strani za soglasje
+- **THEN** Claude prejme žeton, ki velja samo pod `/mcp` in deluje z njenimi pravicami
 
-### Requirement: Einstellungsseite Agenten
-Das System MUSS (SHALL) unter Einstellungen → Agenten jeder Person ihre verbundenen Agenten und Tokens mit Name, Rechten, Ablauf, letzter Nutzung und den letzten Aufrufen (Methode und Route, Zeit, Status) zeigen und das Widerrufen erlauben. Ein widerrufenes Token MUSS sofort ungültig sein.
+### Requirement: Stran z nastavitvami pomočnikov
+Sistem MORA (SHALL) pod Nastavitve → Pomočniki vsaki osebi pokazati povezane pomočnike in žetone z imenom, pravicami, potekom, zadnjo uporabo in zadnjimi klici (metoda in pot, čas, stanje) ter omogočiti preklic. Preklicani žeton MORA takoj postati neveljaven.
 
-#### Scenario: Widerrufen
-- **WHEN** eine Person unter Agenten eine Verbindung widerruft
-- **THEN** antwortet der nächste Aufruf dieses Agenten mit 401
+#### Scenario: Preklic
+- **WHEN** oseba pod Pomočniki prekliče povezavo
+- **THEN** naslednji klic tega pomočnika odgovori s 401
 
-### Requirement: Kennzeichen für Einträge über einen Agenten
-Ein Kontrolleintrag, den eine Person über eine Agenten-Verbindung erfasst, MUSS (SHALL) als solcher gekennzeichnet sein: Der Name der Verbindung steht in den Erfassungsangaben des Eintrags, die die Prüfsummenkette abdeckt. Protokoll, Eintragsansicht, Kontroll-PDF und Tabellen-Exporte zeigen „per Assistent erfasst (Name der Verbindung)“, und das Protokoll lässt sich danach filtern. Wer gemessen hat, bleibt die verbundene Person.
+### Requirement: Oznaka vnosov prek pomočnika
+Vnos kontrole, ki ga oseba vnese prek povezave s pomočnikom, MORA (SHALL) biti tako označen: ime povezave je v podatkih o vnosu, ki jih zajema veriga kontrolnih vsot. Evidenca, pogled vnosa, PDF za pregled in tabelarični izvozi kažejo »vneseno prek pomočnika (ime povezave)«, evidenco pa je mogoče filtrirati po tem. Izvajalec meritve ostane povezana oseba.
 
-#### Scenario: Eintrag über einen Agenten
-- **WHEN** eine Person über ihre Agenten-Verbindung „Claude“ eine Kontrolle erfasst
-- **THEN** zeigt das Protokoll den Eintrag mit dem Kennzeichen „per Assistent erfasst (Claude)“, der Filter „Per Assistent erfasst“ findet ihn, und die Kettenprüfung bleibt stimmig
+#### Scenario: Vnos prek pomočnika
+- **WHEN** oseba prek svoje povezave s pomočnikom »Claude« vnese kontrolo
+- **THEN** evidenca pokaže vnos z oznako »vneseno prek pomočnika (Claude)«, filter »Vneseno prek pomočnika« ga najde in preverjanje verige ostane skladno
 
-### Requirement: Produktneutraler Agentenzugang
-Der Code des MCP-Servers, von OAuth und der Tokens MUSS (SHALL) frei von Fachbegriffen und Fachimporten des Produkts bleiben; Namen und Anleitung kommen aus der Markendatei, damit jede App der Suite ihn unverändert übernehmen kann.
+### Requirement: Produktno nevtralen dostop pomočnikov
+Koda strežnika MCP, OAuth in žetonov MORA (SHALL) ostati brez strokovnih izrazov in uvozov izdelka; imena in navodila prihajajo iz datoteke znamke, da jo lahko vsaka aplikacija zbirke prevzame nespremenjeno.
 
-#### Scenario: Übernahme in das Chassis
-- **WHEN** jemand den Ordner des Agentenzugangs in eine andere App kopiert
-- **THEN** braucht er keine Änderung außer der Markendatei
+#### Scenario: Prevzem v ogrodje
+- **WHEN** nekdo mapo dostopa pomočnikov kopira v drugo aplikacijo
+- **THEN** ne potrebuje sprememb razen datoteke znamke

@@ -1,93 +1,94 @@
 # roles-and-audit Specification
 
 ## Purpose
-Zugänge, Rollen mit Berechtigungen je Modul und Einschränkungen auf Feldebene, eingebaute Rollen, Einladungen sowie das nur fortschreibbare Audit-Protokoll.
+Računi, vloge z dovoljenji po modulih in omejitvami polj, vgrajene vloge, povabila in revizijski dnevnik, v katerega je mogoče samo dodajati.
+
 ## Requirements
-### Requirement: Modulberechtigungen und eingebaute Rollen
-Das System MUSS (SHALL) je Modul `none`, `read` oder `write` vergeben (Personen, Kommunikation, Dokumente, Einstellungen, Audit, Exporte, API) und die eingebauten Rollen Admin, Mitarbeit und Lesezugriff mitliefern, die nicht bearbeitet, nur kopiert werden können; es gibt keine Platzbegrenzung.
+### Requirement: Dovoljenja modulov in vgrajene vloge
+Sistem MORA (SHALL) za vsak modul dodeliti `none`, `read` ali `write` (osebe, komunikacija, dokumenti, nastavitve, revizija, izvozi, API) in vključevati vgrajene vloge skrbnik, sodelavec in bralec, ki jih ni mogoče urejati, temveč samo kopirati; število mest ni omejeno.
 
-#### Scenario: Eingebaute Rolle unveränderlich
-- **WHEN** ein Admin die eingebaute Rolle Mitarbeit bearbeitet
-- **THEN** lehnt das System ab und bietet an, sie in eine eigene Rolle zu kopieren
+#### Scenario: Nespremenljiva vgrajena vloga
+- **WHEN** skrbnik ureja vgrajeno vlogo sodelavca
+- **THEN** sistem zahtevo zavrne in ponudi kopiranje v lastno vlogo
 
-### Requirement: Einschränkungen auf Feldebene
-Das System MUSS (SHALL) die Felder Notizen, Geburtsdatum, E-Mail und Telefon sowie sensible eigene Felder je Rolle einschränken, und eingeschränkte Felder MÜSSEN in Oberfläche, API-Antworten, Exporten, E-Mail-Platzhaltern, Suchergebnissen und Audit-Diffs fehlen.
+### Requirement: Omejitve na ravni polj
+Sistem MORA (SHALL) po vlogah omejiti opombe, datum rojstva, e-pošto, telefon in občutljiva lastna polja; omejena polja MORAJO manjkati v vmesniku, odgovorih API, izvozih, e-poštnih spremenljivkah, rezultatih iskanja in revizijskih razlikah.
 
-#### Scenario: Lesezugriff sieht keine Notizen
-- **WHEN** eine Benutzer:in mit der Rolle Lesezugriff eine Person öffnet
-- **THEN** fehlen Notizen und Geburtsdatum in Oberfläche und API-Antwort
+#### Scenario: Bralec ne vidi opomb
+- **WHEN** uporabnik z vlogo bralca odpre osebo
+- **THEN** v vmesniku in odgovoru API manjkajo opombe in datum rojstva
 
-### Requirement: Ansicht zum Prüfen von Berechtigungen
-Das System MUSS (SHALL) für einen gewählten Zugang die effektiven Rechte je Modul und die eingeschränkten Felder zeigen, berechnet von denselben Policy-Funktionen, die den Zugriff durchsetzen.
+### Requirement: Pogled za preverjanje dovoljenj
+Sistem MORA (SHALL) za izbrani račun prikazati dejanske pravice po modulih in omejena polja, izračunana z istimi funkcijami pravil, ki uveljavljajo dostop.
 
-#### Scenario: Effektive Rechte
-- **WHEN** ein Admin einen Zugang mit der Rolle Lesezugriff prüft
-- **THEN** listet die Ansicht Lesezugriff auf Personen und Dokumente und die eingeschränkten Felder Notizen und Geburtsdatum
+#### Scenario: Dejanske pravice
+- **WHEN** skrbnik preveri račun z vlogo bralca
+- **THEN** pogled navede branje oseb in dokumentov ter omejena polja opomb in datuma rojstva
 
-### Requirement: Maschinenlesbare Autorisierungsablehnungen
-Das System MUSS (SHALL) jede Autorisierungsablehnung an der API mit einem Problem-Dokument nach RFC 9457 beantworten, das die fehlende Berechtigung nennt.
+### Requirement: Strojno berljive zavrnitve avtorizacije
+Sistem MORA (SHALL) na vsako zavrnitev avtorizacije API odgovoriti z dokumentom o napaki po RFC 9457, ki navede manjkajoče dovoljenje.
 
-#### Scenario: Abgelehnter Schreibzugriff
-- **WHEN** eine Benutzer:in mit reinem Lesezugriff eine schreibende Anfrage sendet
-- **THEN** lautet die Antwort 403 mit einem Problem-Dokument, das die fehlende Berechtigung nennt
+#### Scenario: Zavrnjen dostop za pisanje
+- **WHEN** uporabnik s pravico samo za branje pošlje zapisovalno zahtevo
+- **THEN** je odgovor 403 z dokumentom o napaki, ki navede manjkajoče dovoljenje
 
-### Requirement: Jobs handeln mit aktuellen Rechten
-Das System MUSS (SHALL) von Benutzer:innen gestartete Jobs als deren Akteur ausführen, die Rechte dieses Akteurs vor der Ausführung neu laden und den Job stoppen, wenn der Zugang deaktiviert oder die Rolle entzogen wurde.
+### Requirement: Opravila uporabljajo trenutne pravice
+Sistem MORA (SHALL) opravila, ki jih zažene uporabnik, izvajati v njegovem imenu, pred izvajanjem znova naložiti njegove pravice in opravilo ustaviti, če je račun onemogočen ali vloga odvzeta.
 
-#### Scenario: Zugang während des Jobs deaktiviert
-- **WHEN** ein Zugang deaktiviert wird, während sein Job noch wartet
-- **THEN** läuft der Job nicht und meldet den Grund
+#### Scenario: Račun onemogočen med opravilom
+- **WHEN** je račun onemogočen, medtem ko opravilo še čaka
+- **THEN** se opravilo ne izvede in navede razlog
 
-### Requirement: Audit-Ereignisse
-Das System MUSS (SHALL) im Audit-Protokoll jedes Anlegen, Ändern und löschungsgleiche Ereignis mit Vorher- / Nachher-Werten auf Feldebene (maskiert für Benutzer:innen ohne Feldrecht), Anmeldungen und fehlgeschlagene Anmeldungen, Exporte, Berechtigungsänderungen und versendete E-Mails erfassen, jeweils mit Akteur (Benutzer:in, API-Schlüssel oder System), Zeit und Entität.
+### Requirement: Revizijski dogodki
+Sistem MORA (SHALL) v revizijski dnevnik zapisovati ustvarjanja, spremembe in dogodke, podobne brisanju, z vrednostmi polj pred spremembo in po njej (prikritimi za uporabnike brez dovoljenja), prijave in neuspele prijave, izvoze, spremembe dovoljenj in poslano e-pošto; vsak zapis vsebuje akterja (uporabnik, ključ API ali sistem), čas in entiteto.
 
-#### Scenario: Maskierter Diff
-- **WHEN** eine Benutzer:in ohne Recht auf Notizen den Audit-Eintrag einer Notiz-Änderung liest
-- **THEN** sind Vorher- und Nachher-Wert maskiert
+#### Scenario: Prikrita razlika
+- **WHEN** uporabnik brez pravice do opomb bere revizijski vnos spremembe opombe
+- **THEN** sta prejšnja in nova vrednost prikriti
 
-#### Scenario: Schreibzugriffe per Schlüssel zugeordnet
-- **WHEN** ein API-Schlüssel eine Person ändert
-- **THEN** nennt das Audit-Ereignis den Schlüssel
+#### Scenario: Zapis prek ključa je pripisan ključu
+- **WHEN** ključ API spremeni osebo
+- **THEN** revizijski dogodek navede ključ
 
-### Requirement: Nur fortschreibbares Audit-Protokoll
-Das System MUSS (SHALL) Audit-Zeilen für jede Rolle einschließlich Admins nur fortschreibbar halten; nur die Anonymisierung DARF personenbezogene Werte in bestehenden Zeilen entfernen.
+### Requirement: Revizijski dnevnik samo za dodajanje
+Sistem MORA (SHALL) revizijske vrstice za vse vloge, tudi skrbniške, ohraniti samo za dodajanje; samo anonimizacija SME odstraniti osebne vrednosti iz obstoječih vrstic.
 
-#### Scenario: Admin kann Audit-Zeilen nicht bearbeiten
-- **WHEN** eine beliebige Benutzer:in oder die Anwendungsrolle versucht, eine Audit-Zeile zu ändern oder zu löschen
-- **THEN** lehnt die Datenbank ab
+#### Scenario: Skrbnik ne more urejati revizijskih vrstic
+- **WHEN** kateri koli uporabnik ali aplikacijska vloga poskuša spremeniti ali izbrisati revizijsko vrstico
+- **THEN** baza zahtevo zavrne
 
-### Requirement: Suche im Audit-Protokoll
-Das System MUSS (SHALL) berechtigten Benutzer:innen erlauben, das Audit-Protokoll nach Entität und Aktion zu filtern und seitenweise rückwärts zu lesen; Einträge je Datensatz MÜSSEN als Zeitleiste abrufbar sein.
+### Requirement: Iskanje po revizijskem dnevniku
+Sistem MORA (SHALL) pooblaščenim uporabnikom omogočiti filtriranje revizijskega dnevnika po entiteti in dejanju ter branje nazaj po straneh; vnosi posameznega zapisa MORAJO biti dostopni kot časovnica.
 
-#### Scenario: Nach Entität filtern
-- **WHEN** ein Admin das Audit-Protokoll nach einer Person filtert
-- **THEN** werden nur Ereignisse zu dieser Person gezeigt, die neuesten zuerst
+#### Scenario: Filtriranje po entiteti
+- **WHEN** skrbnik filtrira revizijski dnevnik po osebi
+- **THEN** so prikazani le dogodki te osebe, najnovejši najprej
 
-### Requirement: Einladungen per Einmal-Link
-Das System MUSS (SHALL) neue Benutzer:innen ohne Passwort anlegen und ein 7 Tage gültiges Einmal-Einladungstoken ausstellen, das nur als Hash gespeichert wird; das Annehmen setzt das Passwort und meldet die Benutzer:in an; ein benutztes oder abgelaufenes Token MUSS abgelehnt werden; ein Admin kann einen neuen Link ausstellen, der den alten ungültig macht.
+### Requirement: Povabila z enkratno povezavo
+Sistem MORA (SHALL) ustvariti nove uporabnike brez gesla in izdati enkratni povabilni žeton, veljaven 7 dni, shranjen samo kot zgoščena vrednost; sprejem nastavi geslo in prijavi uporabnika; uporabljen ali potekel žeton MORA biti zavrnjen. Skrbnik lahko izda novo povezavo, ki razveljavi staro.
 
-#### Scenario: Link zweimal benutzt
-- **WHEN** ein Einladungslink ein zweites Mal benutzt wird
-- **THEN** lehnt das System ihn ab, und das Passwort bleibt unverändert
+#### Scenario: Povezava uporabljena dvakrat
+- **WHEN** se povabilna povezava uporabi drugič
+- **THEN** jo sistem zavrne in geslo ostane nespremenjeno
 
-### Requirement: Mindestens ein Admin bleibt
-Das System MUSS (SHALL) jede Änderung ablehnen, die die Organisation ohne aktive Benutzer:in mit der eingebauten Rolle Admin zurücklassen würde, und MUSS ablehnen, dass Benutzer:innen ihr eigenes Konto deaktivieren.
+### Requirement: Ostane vsaj en skrbnik
+Sistem MORA (SHALL) zavrniti vsako spremembo, ki bi organizacijo pustila brez aktivnega uporabnika z vgrajeno vlogo skrbnika, in MORA uporabniku preprečiti onemogočenje lastnega računa.
 
-#### Scenario: Letzter Admin herabgestuft
-- **WHEN** der einzige Admin die eigene Rolle auf Mitarbeit ändert
-- **THEN** wird die Anfrage mit einem Problem-Dokument abgelehnt, und nichts ändert sich
+#### Scenario: Znižanje vloge zadnjega skrbnika
+- **WHEN** edini skrbnik svojo vlogo spremeni v sodelavca
+- **THEN** je zahteva zavrnjena z dokumentom o napaki in nič se ne spremeni
 
-### Requirement: Eigene Rollen umbenennen und löschen
-Das System MUSS (SHALL) Admins erlauben, eigene Rollen umzubenennen und eigene Rollen zu löschen, solange sie keinem Zugang und keinem aktiven API-Schlüssel zugewiesen sind; eingebaute Rollen DÜRFEN NICHT (SHALL NOT) umbenannt oder gelöscht werden. Eine Kopie MUSS (SHALL) einen eindeutigen Namen ohne wiederholte Kopie-Zusätze erhalten.
+### Requirement: Preimenovanje in brisanje lastnih vlog
+Sistem MORA (SHALL) skrbnikom omogočiti preimenovanje in brisanje lastnih vlog, dokler niso dodeljene računu ali aktivnemu ključu API; vgrajenih vlog NE SME (SHALL NOT) preimenovati ali izbrisati. Kopija MORA (SHALL) dobiti enolično ime brez ponavljajočih se dodatkov za kopiranje.
 
-#### Scenario: Eigene Rolle umbenennen
-- **WHEN** ein Admin eine eigene Rolle umbenennt
-- **THEN** behält sie ihre Rechte und ausgeblendeten Felder, und das Audit-Protokoll enthält den alten und den neuen Namen
+#### Scenario: Preimenovanje lastne vloge
+- **WHEN** skrbnik preimenuje lastno vlogo
+- **THEN** ohrani pravice in skrita polja, revizijski dnevnik pa vsebuje staro in novo ime
 
-#### Scenario: Zugewiesene Rolle löschen
-- **WHEN** ein Admin eine eigene Rolle löschen will, die noch einem Zugang zugewiesen ist
-- **THEN** lehnt das System ab und nennt den Grund
+#### Scenario: Brisanje dodeljene vloge
+- **WHEN** skrbnik želi izbrisati lastno vlogo, ki je še dodeljena računu
+- **THEN** sistem zahtevo zavrne in navede razlog
 
-#### Scenario: Kopie einer Kopie
-- **WHEN** ein Admin „Büro (Kopie)“ kopiert, während es diese Rolle schon gibt
-- **THEN** heißt die neue Rolle „Büro (Kopie 2)“
+#### Scenario: Kopija kopije
+- **WHEN** skrbnik kopira »Pisarna (kopija)«, ko taka vloga že obstaja
+- **THEN** se nova vloga imenuje »Pisarna (kopija 2)«

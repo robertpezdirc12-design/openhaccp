@@ -1,26 +1,26 @@
 ## MODIFIED Requirements
 
-### Requirement: Gruppierte Navigation mit Zahlen offener Arbeit
-Das System MUSS (SHALL) in der Leiste Heute, Protokoll und Abweichungen zeigen, dann die Gruppe „Betrieb“ (Plan, Team, Allergene, Lieferanten, HACCP-Konzept, Export, Dokumente) und Einstellungen am Fuß; Kommunikation, Aufgaben und Personen erscheinen nicht in der Navigation, ihr Code bleibt. Einträge mit offener Arbeit MÜSSEN die Zahl am rechten Rand zeigen. Die Zahlen MÜSSEN aus einem Endpunkt kommen, `GET /api/v1/overview/counts`, der für Module ohne Leserecht `null` liefert.
+### Requirement: Združena navigacija s številom odprtih opravil
+Sistem MORA (SHALL) v letvi pokazati Danes, Evidenca in Odstopanja, nato skupino »Obrat« (Načrt, Ekipa, Alergeni, Dobavitelji, Koncept HACCP, Izvoz, Dokumenti) in Nastavitve na dnu; Komunikacija, Opravila in Osebe v navigaciji niso prikazani, njihova koda ostane. Vnosi z odprtim delom MORAJO na desni pokazati število. Števila MORAJO prihajati iz `GET /api/v1/overview/counts`, ki za module brez pravice branja vrne `null`.
 
-#### Scenario: Zahlen folgen den Rechten
-- **WHEN** ein Zugang ohne Recht auf Team die Zahlen lädt
-- **THEN** sind die Team-Zahlen `null`, und der Eintrag Team fehlt in der Leiste
+#### Scenario: Števila sledijo dovoljenjem
+- **WHEN** račun brez pravice do ekipe naloži števila
+- **THEN** so števila ekipe `null`, vnos Ekipa pa manjka v letvi
 
-#### Scenario: Leiste der Küchenleitung
-- **WHEN** die Küchenleitung sich auf einem Laptop anmeldet
-- **THEN** zeigt die Leiste Heute, Protokoll, Abweichungen, Plan, Team, Allergene, Lieferanten, HACCP-Konzept, Export, Dokumente und Einstellungen, aber nicht Kommunikation, Aufgaben oder Personen
+#### Scenario: Letev vodje kuhinje
+- **WHEN** se vodja kuhinje prijavi na prenosniku
+- **THEN** letev pokaže Danes, Evidenca, Odstopanja, Načrt, Ekipa, Alergeni, Dobavitelji, Koncept HACCP, Izvoz, Dokumenti in Nastavitve, ne pa Komunikacija, Opravila ali Osebe
 
-### Requirement: Untere Leiste auf Telefonen
-Das System MUSS (SHALL) unter 861 px statt der Seitenleiste eine untere Leiste mit Heute, Protokoll, Abweichungen und Mehr zeigen; Mehr öffnet ein Panel mit allen übrigen Einträgen, sodass jede Route der Leiste erreichbar bleibt.
+### Requirement: Spodnja vrstica na telefonih
+Sistem MORA (SHALL) pod 861 px namesto stranske letve pokazati spodnjo vrstico z Danes, Evidenca, Odstopanja in Več; Več odpre ploščo z vsemi preostalimi vnosi, tako da ostanejo dosegljive vse poti letve.
 
-#### Scenario: Team auf dem Telefon
-- **WHEN** eine Person auf einem 390 px breiten Bildschirm „Mehr“ tippt
-- **THEN** listet ein Panel unter anderem Plan, Team, Allergene, Export und Einstellungen
+#### Scenario: Dokumenti na telefonu
+- **WHEN** se oseba na zaslonu širine 390 px dotakne »Več«
+- **THEN** plošča med drugim navede Načrt, Ekipa, Alergeni, Izvoz, Dokumenti in Nastavitve
 
-### Requirement: Übersicht als Liste offener Arbeit
-Das System MUSS (SHALL) die Startseite Heute für Benutzer:innen mit Schreibrecht auf `plan`, `deviations` oder `staff` mit „Jetzt dran“ beginnen: je Art offener Arbeit eine Zeile mit dem, was wartet, warum, und einem Link dorthin, wo es erledigt wird (offene Abweichungen, fällige Nachweise, versäumte Kontrollen, verbleibende Einrichtungsschritte); darunter folgen die Fälligkeiten. Wartet nichts, MUSS die Liste das sagen.
+### Requirement: Pregled kot seznam odprtega dela
+Sistem MORA (SHALL) začetno stran Danes za uporabnike s pravico pisanja `plan`, `deviations` ali `staff` začeti z »Zdaj na vrsti«: za vsako vrsto odprtega dela vrstica s tem, kaj čaka, zakaj in povezavo do mesta za izvedbo (odprta odstopanja, zapadla dokazila, zamujene kontrole, preostali koraki nastavitve); pod tem sledijo zapadle kontrole. Če nič ne čaka, MORA seznam to povedati.
 
-#### Scenario: Einrichtung offen
-- **WHEN** die erste Inhaber:in direkt nach der Ersteinrichtung Heute öffnet
-- **THEN** zeigt „Jetzt dran“ die Einrichtung mit „Betriebsart wählen“ als nächstem Schritt
+#### Scenario: Nastavitev odprta
+- **WHEN** prvi lastnik takoj po začetni nastavitvi odpre Danes
+- **THEN** »Zdaj na vrsti« pokaže nastavitev z »Izberi vrsto obrata« kot naslednjim korakom

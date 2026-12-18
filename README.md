@@ -1,89 +1,87 @@
 # OpenHACCP
 
-Freie Web-App für die HACCP-Eigenkontrolle kleiner Lebensmittelbetriebe: Restaurant, Imbiss, Café, Bäckerei, Metzgerei, Catering, Kantine, Kita- und Schulküche, Hofladen. Dein Team trägt Kühl- und Kerntemperaturen, Wareneingang, Reinigung, Schädlingskontrolle, Frittierölprüfung und Hygieneschulungen am Handy oder am Wandtablet ein. Du legst Kontrollpläne an, siehst, was überfällig ist, hältst Abweichungen mit ihrer Korrekturmaßnahme fest und gibst der Lebensmittelkontrolle ein sauberes PDF.
+Brezplačna odprtokodna spletna aplikacija za evidence lastne kontrole HACCP v majhnih živilskih obratih: restavracijah, okrepčevalnicah, kavarnah, pekarnah, mesnicah, pri dostavi hrane, v menzah, vrtcih, šolah in kmetijskih trgovinah. Ekipa na telefonu ali stenski tablici beleži temperature hlajenja in sredice, prejem blaga, čiščenje, škodljivce, olje za cvrtje in higienska usposabljanja. Nastaviš načrte kontrol, spremljaš zamude in odstopanja z ukrepi ter pripraviš PDF za pregled.
 
-Was drin ist:
+## Funkcije
 
-- **Heute**: die fälligen Kontrollen des Tages als Karten, in drei Tipps erfasst; Grenzwerte mit Rechtsgrundlage; bei einer Abweichung ist die Sofortmaßnahme Pflicht. Am Wandtablet mit Name und PIN. Dazu Bereiche mit „Bereich abschließen“, Runden über mehrere Geräte, „Vorfall melden“ mit Foto, Checklisten mit „trifft nicht zu“, einmalige und um einen Tag verschobene Kontrollen.
-- **Ohne Netz**: OpenHACCP lässt sich als App installieren (im Browser „Zum Startbildschirm“). Fällt das Netz aus, erfasst Ihr weiter; die Einträge warten verschlüsselt auf dem Gerät und gehen beim nächsten Netz raus, markiert als „offline erfasst“. Was der Server ablehnt (etwa eine falsche PIN), erscheint unter „Nicht gesendet“ und wird neu gesendet oder mit Grund verworfen.
-- **Sprachen beim Erfassen**: Deutsch, Englisch, Türkisch, Polnisch, Rumänisch, Ukrainisch und Arabisch (von rechts nach links), je Person oder je Wandtablet. Die Übersetzungen sind noch nicht von Muttersprachler:innen geprüft.
-- **Standorte und Bereiche**: mehrere Filialen in einer Organisation, jeweils mit eigenen Geräten, Ruhetagen und Wandtablets; Protokoll und Export lassen sich auf einen Standort beschränken.
-- **Fühler**: Temperaturfühler schicken Werte über `POST /api/v1/ingest/readings`; ein Wert im Grenzwert erledigt die offene Kontrolle, bleibt ein Gerät zu warm, kommt ein Alarm und eine Handmessung auf Heute.
-- **E-Mails**: Abweichungen sofort, Erinnerung vor Fristende, Tagesbericht, Eskalation, Fühler-Alarme, ablaufende Dokumente; jede Art einzeln abbestellbar.
-- **Betriebsbegehung** mit Mängelliste (Frist, zuständig, abschließen).
-- **Protokoll**: jeder Eintrag mit beiden Zeiten, wer gemessen hat, Grenzwert und Quelle. Korrekturen bleiben sichtbar, nichts wird überschrieben oder gelöscht. Jeder Eintrag ist per Prüfsumme (SHA-256) mit dem vorherigen verkettet; wird einer nachträglich verändert oder entfernt, zeigt die Prüfung der Kette, an welcher Stelle. Ansicht „Lücken“ zeigt Versäumtes.
-- **Abweichungen** mit Nachkontrolle und Abschluss, **Plan** (Vorlagen, Geräte, Grenzwerte, Ruhetage), **Team** (IfSG-Belehrung, PIN), **Lieferanten**, **Allergene** (14 Gruppen, Allergenblatt als PDF), **HACCP-Konzept** mit Versionen.
-- **Export**: Kontroll-PDF für die Lebensmittelkontrolle (mit Vorfällen, Mängeln und Fühler-Alarmen), CSV, XLSX, Papierformular zum Ausdrucken für den Notfall und zeitlich begrenzte Prüf-Links ohne Konto, auch je Standort.
-- **Einrichtung**: Assistent mit sieben Paketen je Betriebsart (Restaurant, Imbiss, Foodtruck, Bäckerei, Fleischerei, Gemeinschaftsverpflegung, Hofladen).
+- **Danes:** zapadle kontrole v karticah; omejitve s pravno podlago in obvezni takojšnji ukrepi pri odstopanjih. Stenska postaja uporablja ime in PIN. Podprti so zaključevanje območij, obhodi naprav, prijave dogodkov s fotografijo, kontrolni seznami z možnostjo »ne velja«, enkratne in prestavljene kontrole.
+- **Brez povezave:** aplikacijo lahko dodaš na začetni zaslon. Ob prekinitvi omrežja se vnosi shranijo v napravi in pošljejo ob naslednji povezavi z oznako vnosa brez povezave. PIN postaje se shrani šifriran; drugi podatki vnosa niso dodatno šifrirani v aplikaciji. Zavrnjene vnose lahko znova pošlješ ali zavržeš z razlogom.
+- **Jeziki vnosa:** nemščina, angleščina, slovenščina, turščina, poljščina, romunščina, ukrajinščina in arabščina (od desne proti levi), po osebi ali postaji. Prevodov še niso pregledali materni govorci.
+- **Lokacije in območja:** več poslovalnic z napravami, dnevi zaprtja in postajami; evidence in izvoz lahko omejiš na lokacijo.
+- **Senzorji:** meritve prek `POST /api/v1/ingest/readings` lahko zaključijo odprto kontrolo; trajno previsoka temperatura sproži alarm in ročno meritev.
+- **E-pošta:** obvestila o odstopanjih, opomniki, dnevna poročila, eskalacije, alarmi senzorjev in potek dokumentov; posamezne vrste lahko izklopiš.
+- **Ogledi obrata** s seznamom pomanjkljivosti, roki in odgovornimi osebami.
+- **Evidence:** čas meritve in vnosa, izvajalec, omejitev in vir. Popravki ostanejo vidni; vnosi se ne prepisujejo ali brišejo. Zgoščene vrednosti SHA-256 povezujejo vnose v verigo, katere preverjanje odkrije naknadne spremembe ali izbris. Pogled vrzeli pokaže zamujene kontrole.
+- **Odstopanja**, naknadne kontrole, načrt, naprave, omejitve, dnevi zaprtja, ekipa in PIN-i, dobavitelji, 14 skupin alergenov in različice koncepta HACCP.
+- **Izvoz:** PDF za nadzor z dogodki, pomanjkljivostmi in alarmi, CSV, XLSX, papirni obrazec za izredne razmere in časovno omejene povezave za pregled brez računa, tudi po lokacijah. Slovenska CSV in XLSX uporabljata slovenske prikazne oznake (tudi da/ne in izid); vrstni red stolpcev in številčne vrednosti ostanejo enaki. Za obstoječe avtomatizacije je mogoče zahtevati nemški izvoz z `language=de`.
+- **Nastavitev:** sedem začetnih paketov za restavracije, okrepčevalnice, prodajo iz vozila, pekarne, mesnice, skupinsko prehrano in kmetijske trgovine.
 
-**Demo öffnen:** https://haccp.saas-killer.de/app/anmelden (ein erfundener Imbiss, zwei öffentliche Zugänge, ein Tipp meldet an, alle 24 Stunden zurückgesetzt; bitte keine echten Daten eintragen). Die Landingpage liegt unter https://haccp.saas-killer.de/, auf Englisch unter https://haccp.saas-killer.com/.
+**Predstavitev:** https://haccp.saas-killer.de/app/anmelden — izmišljen obrat, dva javna računa, prijava z enim dotikom in ponastavitev vsakih 24 ur. Ne vnašaj resničnih podatkov.
 
-> **Grenzwerte und Vorlagen sind Voreinstellungen mit Quellenangabe, keine Rechtsberatung.** Sie ersetzen weder Dein eigenes HACCP-Konzept noch die Abstimmung mit Deiner Lebensmittelüberwachung. Prüfe jeden Grenzwert vor dem ersten Einsatz und passe ihn an Deine Produkte, Herstellerangaben und Abläufe an. Verantwortlich für die Lebensmittelsicherheit und die Eigenkontrolle bleibt der Betrieb (Art. 17 VO (EG) Nr. 178/2002, Art. 5 VO (EG) Nr. 852/2004). OpenHACCP ist nicht behördlich geprüft oder zertifiziert.
+> **Omejitve in predloge so privzete vrednosti z navedenimi viri, ne pravni nasvet.** Ne nadomeščajo lastnega načrta HACCP in posvetovanja s pristojnim organom. Pred uporabo preveri vsako omejitev in jo prilagodi živilom, navodilom proizvajalca in postopkom. Za varnost živil in lastno kontrolo je odgovoren obrat (člen 17 Uredbe (ES) št. 178/2002, člen 5 Uredbe (ES) št. 852/2004). OpenHACCP ni uradno pregledan ali certificiran. Prevodi ohranjajo nemško in evropsko pravno podlago ter niso prilagoditev slovenski zakonodaji.
 
-**Anleitung für den Betrieb:** [docs/anleitung.md](docs/anleitung.md), von der Einrichtung bis zur Lebensmittelkontrolle. **Mitmachen, Fehler melden:** [CONTRIBUTING.md](CONTRIBUTING.md).
+Navodila za obrat: [docs/anleitung.md](docs/anleitung.md). Sodelovanje in prijava napak: [CONTRIBUTING.md](CONTRIBUTING.md).
 
-## Sprachen
+## Jeziki
 
-Die ganze Oberfläche gibt es auf Deutsch und Englisch, dazu Mails, PDFs, CSV und Fehlermeldungen der API. Eine Installation bedient beide: Hosts in `EN_HOSTS` starten auf Englisch, alle anderen auf Deutsch, und jede:r kann umschalten. Die englische Fassung ist eine Übersetzung mit derselben EU- und deutschen Rechtsgrundlage. Beim Erfassen gibt es weiter sieben Sprachen (siehe oben).
+Vmesnik podpira nemščino, angleščino in slovenščino; pri vnosu kontrol so na voljo tudi dodatni jeziki. Gostitelji v `EN_HOSTS` privzeto uporabljajo angleščino, drugi nemščino, uporabnik pa lahko jezik zamenja. Dokumenti in predloge temeljijo na isti evropski in nemški zakonodaji. Novi osnutek koncepta HACCP se pri slovenski izbiri ustvari v slovenščini; že shranjeni ali spremenjeni koncepti se samodejno ne prepisujejo in ohranijo jezik nastanka.
 
-## KI-Assistenten (MCP-Server)
+## Pomočniki UI in MCP
 
-OpenHACCP hat einen MCP-Server unter `/mcp`. Claude und andere Assistenten verbinden sich per OAuth oder mit einem persönlichen Token, sehen nur, was die verbindende Person darf, und können zum Beispiel den Tagesstand lesen und eine Kontrolle mit Sofortmaßnahme eintragen (nur aktuelle Messungen, nie nachträglich). Unter Einstellungen → Agenten siehst Du jede Verbindung und jeden Aufruf und trennst sie. Anleitung: [docs/agents.md](docs/agents.md).
+Strežnik MCP na `/mcp` omogoča povezavo pomočnikov prek OAuth ali osebnega žetona. Pomočnik ima samo pravice povezane osebe: lahko na primer prebere dnevno stanje in zabeleži trenutno meritev z ukrepom, ne more pa vnašati za nazaj. Povezave in klice vidiš pod Nastavitve → Pomočniki. Podrobnosti in varstvo podatkov: [docs/agents.md](docs/agents.md).
 
 ```sh
 claude mcp add --transport http openhaccp https://haccp.saas-killer.de/mcp
 ```
 
-## Claude-Plugin
+### Vtičnik Claude
 
-Für Claude Code gibt es das Plugin `openhaccp` (Version 0.1.0) in diesem Repository. Es verbindet Claude über `/mcp` mit Deiner Installation und bringt fünf Aufgaben mit: Tagesstand, Kontrolle per Diktat mit Sofortmaßnahme, Vorbereitung auf die Lebensmittelkontrolle, Wochenrückblick und Einrichtung aus einem Vorlagenpaket.
+Vtičnik `openhaccp` različice 0.1.0 poveže Claude Code s strežnikom `/mcp` in ponuja dnevno stanje, narekovanje kontrole, pripravo na nadzor, tedenski pregled in nastavitev iz paketa predlog.
 
 ```
 /plugin marketplace add krautdawg/openhaccp
 /plugin install openhaccp@openhaccp
 ```
 
-Gib auf Nachfrage die Adresse Deiner Installation ein (zum Ausprobieren die Demo `https://haccp.saas-killer.de`), dann `/mcp` → `openhaccp` → anmelden und „Lesen und erfassen“ oder „Nur lesen“ erlauben. Ändern mit `/plugin configure openhaccp@openhaccp`, trennen unter Einstellungen → Agenten. Der Agent erfasst nur Werte, die Du gerade selbst gemessen hast, und trägt nichts nach. Einzelheiten, Datenschutz und English: [plugins/openhaccp/README.md](plugins/openhaccp/README.md).
+Na poziv vnesi naslov svoje namestitve ali predstavitve `https://haccp.saas-killer.de`, nato pod `/mcp` → `openhaccp` dovoli branje oziroma branje in vnos. Nastavitve spremeniš z `/plugin configure openhaccp@openhaccp`, povezavo pa prekineš pod Nastavitve → Pomočniki. Podrobnosti: [plugins/openhaccp/README.md](plugins/openhaccp/README.md).
 
-## Selbst betreiben
+## Lastno gostovanje
 
 ```sh
 git clone https://github.com/krautdawg/openhaccp && cd openhaccp
 install -m 600 /dev/null deploy/.env
-# in deploy/.env eintragen: DOMAIN, POSTGRES_PASSWORD, DATA_KEY (openssl rand -base64 32), SMTP_URL, MAIL_FROM
+# V deploy/.env nastavi DOMAIN, POSTGRES_PASSWORD, DATA_KEY (openssl rand -base64 32), SMTP_URL in MAIL_FROM
 docker compose -f deploy/compose.yml --env-file deploy/.env up -d --build
-# https://<DOMAIN>/app/ öffnen und die Organisation anlegen
+# Odpri https://<DOMAIN>/app/ in ustvari organizacijo.
 ```
 
-Details (Coolify, Backups, Updates, eigener Proxy, Betreiberangaben im Fuß jeder Seite): [docs/operations.md](docs/operations.md).
+Podrobnosti o Coolify, varnostnih kopijah, posodobitvah, posredniškem strežniku in podatkih upravljavca: [docs/operations.md](docs/operations.md).
 
-## Gehostete Version
+## Gostovana različica
 
-Wer keinen eigenen Server hat, kann OpenHACCP gehostet nutzen: 12 € pro Standort und Monat, netto zzgl. 19 % MwSt. (14,28 € brutto), alle Funktionen, beliebig viele Mitarbeitende und Geräte, monatlich kündbar. Nur für Unternehmer (§ 14 BGB). [14 Tage kostenlos testen](https://start.haccp.saas-killer.de/signup?lang=de), ohne Zahlungsdaten.
+Gostovana storitev je namenjena podjetjem (§ 14 BGB): 12 € neto na lokacijo na mesec in 19 % nemškega DDV (14,28 € bruto), vse funkcije, neomejeno zaposlenih in naprav, mesečna odpoved. [14-dnevni brezplačni preizkus](https://start.haccp.saas-killer.de/signup?lang=en) brez plačilnih podatkov.
 
-Aufgebaut auf dem OpenApp-Chassis, abgeleitet aus [OpenVerein](https://github.com/KI-Klub-Werder-e-V/openverein) (`a90c228`, `MODULES.md`). Quellcode: https://github.com/krautdawg/openhaccp
+Zgrajeno na osnovi OpenApp, izpeljani iz [OpenVerein](https://github.com/KI-Klub-Werder-e-V/openverein) (`a90c228`, `MODULES.md`). Izvorna koda: https://github.com/krautdawg/openhaccp. Licenca: [AGPL-3.0-only](LICENSE), izvor: [NOTICE](NOTICE).
 
-Lizenz: [AGPL-3.0-only](LICENSE), Herkunft in [NOTICE](NOTICE).
+## Tehnologije
 
-## Stack
+Node 24 neposredno izvaja TypeScript, Fastify 5 in zod, Kysely in pg s PostgreSQL 18, React 19 in Vite, CSS z oblikovnimi žetoni, vitest, Playwright in ena slika Docker.
 
-Node 24 führt TypeScript direkt aus, Fastify 5 + zod, Kysely + pg auf PostgreSQL 18, React 19 + Vite, CSS mit Tokens, vitest, Playwright, ein Docker-Image.
-
-## Lokal starten
+## Lokalni zagon
 
 ```sh
-cp .env.example .env              # Werte prüfen; Geheimnisse nie committen
+cp .env.example .env              # Preveri vrednosti; skrivnosti ne objavljaj v Gitu.
 npm ci
-npm run dev                       # startet Postgres und Mailpit (docker compose), migriert, API + Vite
+npm run dev                       # Zažene Postgres in Mailpit (Docker Compose), migracije, API in Vite.
 ```
 
-App: http://localhost:5173/app/ (Vite, leitet `/api` an 3401 weiter). Landingpage nach `npm run build`: http://localhost:3401/ (Texte in `src/landing/`). API-Doku: http://localhost:3401/api/docs.
+Aplikacija: http://localhost:5173/app/ (Vite posreduje `/api` na 3401). Pristajalna stran po `npm run build`: http://localhost:3401/ (besedila v `src/landing/`). Dokumentacija API: http://localhost:3401/api/docs.
 
-Beim ersten Aufruf legst Du die Organisation und den ersten Admin an. Ohne Klicken: `ADMIN_EMAIL=… ADMIN_PASSWORD=… npm run seed:accounts` (optional `TEST_EMAIL`/`TEST_PASSWORD`; mit `SEED_DEMO_DATA=true` bekommt die Organisation zusätzlich die Demo-Küche mit 14 Tagen Einträgen, Bereichen, einem Vorfall, einer Betriebsbegehung mit Mangel, einem Fühler und einem bald ablaufenden Dokument; ein zweiter Lauf ergänzt nur, was fehlt). Öffentliche Demo-Instanz: `DEMO_MODE=true npm run seed:demo`.
+Ob prvem obisku ustvariš organizacijo in skrbnika. Brez klikanja: `ADMIN_EMAIL=… ADMIN_PASSWORD=… npm run seed:accounts`, po želji tudi `TEST_EMAIL`/`TEST_PASSWORD`. Z `SEED_DEMO_DATA=true` organizacija dobi vzorčno kuhinjo s 14 dnevi vnosov, območji, dogodkom, ogledom s pomanjkljivostjo, senzorjem in dokumentom, ki kmalu poteče; ponovni zagon doda samo manjkajoče. Javna predstavitev: `DEMO_MODE=true npm run seed:demo`.
 
-## Fühler anbinden
+## Povezava senzorja
 
-Unter **Sensoren** legst Du einen Fühler für ein Gerät an und bekommst einmal ein Token. Dein Gateway schickt damit Werte (höchstens 120 Anfragen pro Minute, 256 KB je Anfrage, Werte bis 7 Tage alt):
+Pod **Senzorji** ustvari senzor za napravo in enkrat prejmeš žeton. Prehod pošilja vrednosti (največ 120 zahtev na minuto, 256 KB na zahtevo, meritve do 7 dni stare):
 
 ```sh
 curl -X POST https://haccp.example.org/api/v1/ingest/readings \
@@ -91,35 +89,20 @@ curl -X POST https://haccp.example.org/api/v1/ingest/readings \
   -d '{"readings":[{"at":"2026-12-15T08:00:00Z","value":4.2}]}'
 ```
 
-## Prüfen
+## Preverjanje
 
 ```sh
 npm run typecheck
 npm run lint
-npm test                          # vitest, braucht Postgres (TEST_DATABASE_URL) und Mailpit
-npm run test:e2e                  # Playwright, baut und startet die App auf 3401 und für den Happy Path auf 3402
+npm test                          # vitest potrebuje Postgres (TEST_DATABASE_URL) in Mailpit
+npm run test:e2e                  # Playwright zgradi in zažene aplikacijo
 npm run build && docker build -t openhaccp .
-# Betrieb mit Docker: DATABASE_URL, DATA_KEY (zufällig, mit den Backups aufbewahren), PUBLIC_URL; Coolify: compose.coolify.yml
+# Docker potrebuje DATABASE_URL, DATA_KEY (naključen, shrani z varnostnimi kopijami) in PUBLIC_URL.
 npx @fission-ai/openspec validate --all --strict
 ```
 
-Starte immer nur eine Testsuite auf einmal.
+Vedno zaženi samo en testni paket hkrati.
 
-## Ein Produkt bauen
+## Razvoj izdelka
 
-`docs/BUILDING-A-PRODUCT.md`: umbenennen (Name, Logo, Farben, Schriften) und ein Fachmodul hinzufügen (Migration, Route, Audit, Seite, Navigation, Berechtigung, Test, E2E, Demo-Seed). Regeln für Agenten und Menschen: `AGENTS.md`. Entscheidungen: `docs/decisions.md`. Betrieb (Coolify, Compose, Caddy, Managed Hosting): `docs/operations.md`.
-
-## English
-
-OpenHACCP is a free, open-source web app for the HACCP self-check records of small food businesses: staff record chill and core temperatures, goods-in, cleaning, pest and frying-oil checks on a phone or a wall tablet; the owner sets up the plan, sees gaps and deviations and hands the food inspector a clean PDF.
-
-- **Demo:** https://haccp.saas-killer.com/app/anmelden (invented snack bar, two public accounts, reset every 24 hours; enter no real data).
-- **Languages:** the whole interface, mails, PDFs and API errors in German and English; hosts in `EN_HOSTS` default to English. The English version is a translation and keeps the EU and German legal basis (Regulation (EC) No 852/2004, LMHV, IfSG).
-- **MCP server** at `/mcp` (OAuth or personal tokens, the permissions of the connecting person, every call visible under Settings → Agents): [docs/agents.md](docs/agents.md).
-- **Self-hosting:** one Docker image plus PostgreSQL, see "Selbst betreiben" above and [docs/operations.md](docs/operations.md).
-- **Hosted version:** €12 per site per month, net, plus 19 % German VAT (€14.28 gross), cancel monthly, businesses only. [Free 14-day trial](https://start.haccp.saas-killer.de/signup?lang=en), no payment details.
-
-> **Limits and templates are defaults with their sources, not legal advice.** They replace neither your own HACCP plan nor agreement with your local food authority. Check every limit before first use and adapt it to your products, manufacturer instructions and processes. The food business remains responsible for food safety and its own checks (Art. 17 Regulation (EC) No 178/2002, Art. 5 Regulation (EC) No 852/2004). OpenHACCP is not officially approved or certified.
-
-Licence: [AGPL-3.0-only](LICENSE), origin in [NOTICE](NOTICE).
-
+[docs/BUILDING-A-PRODUCT.md](docs/BUILDING-A-PRODUCT.md) opisuje preimenovanje in dodajanje modula, [AGENTS.md](AGENTS.md) pravila za ljudi in pomočnike, [docs/decisions.md](docs/decisions.md) odločitve in [docs/operations.md](docs/operations.md) namestitev ter delovanje.

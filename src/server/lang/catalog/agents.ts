@@ -101,4 +101,53 @@ const en: Record<keyof typeof de, string> = {
   'problem.oauth-access.title': 'The client asked to read only.',
 };
 
-export const agents = { de, en };
+const sl: Record<keyof typeof de, string> = {
+  'agents.oauth.errorTitle': 'Povezave ni mogoče vzpostaviti',
+  'agents.oauth.errorAgain': 'Zaženi povezavo še enkrat v svojem AI odjemalcu.',
+  'agents.mcp.guideTitle': 'Navodila za agente',
+  'agents.mcp.guide': `Delaš v imenu natančno ene osebe: tiste, ki te je povezala. Vidiš in smeš to, kar ona vidi in sme, nič več.
+
+- Najprej vprašaj \`getAuthMe\`: kdo sem, kakšne pravice imam, katera organizacija.
+- Nič ne spreminjaj brez izrecnega soglasja svoje osebe. Dejanja z drugim faktorjem gredo samo v brskalnik.
+- Napake prihajajo kot RFC 9457 (\`title\`, \`detail\`, pri napakah vnosov \`errors\`). Pri 429 počakaj toliko sekund, kot govori \`retry-after\`.
+- Datumi so ISO 8601. Sprememba (PATCH) zahteva \`ifMatch\` z različico iz zadnjega odgovora.
+- Pri pišočih POST klicih nastavi \`idempotencyKey\` in pri poskusu znova uporabi istega.
+- Vsak klic je v dnevniku osebe pod Nastavitve → Agenti; tam te lahko kadarkoli prekine.`,
+  'agents.mcp.productGuide': `## Kontrole in samokontrola
+
+- Danes zapadlo: \`getChecksToday\` (odprte, opravljene, preskočene in zamujene kontrole z omejitvami).
+- Obrazec kontrole: \`getChecksTemplatesId\` (polja, omejitve). Predhodni preizkus brez shranjevanja: \`postChecksEvaluate\`.
+- Vnos kontrole: \`postChecksEntries\` s \`templateId\`, \`equipmentId\`, \`dueId\`, \`values\` in \`performedAt\` = zdaj. Vnesi samo vrednosti, ki jih je tvoja oseba pravkar izmerila ali videla, nikoli ocenjene ali izmišljene, in ne vpisuj preteklih dni. Če je vrednost zunaj omejitve, API odgovori 422 \`corrective-action-required\`: vprašaj svojo osebo, kaj je takoj storila, in to pošlji kot \`correctiveAction: { text }\`.
+- Vnosi so nespremenljivi. Napaka se popravi s \`postChecksEntriesIdCorrections\` in utemeljitvijo; stari vnosi ostanejo vidni.
+- Odstopanja: \`getDeviations\` (najprej odprta), \`getDeviationsId\`.
+- Evidenca obdobja: \`getRecordEntries\` (filtri od/do), luknje po dnevih: \`getRecordCoverage\`.
+- Zapadli dokazi v ekipi (navodilo IfSG, higiensko usposabljanje): \`getStaffDue\`.
+- Preverjanje verige hashov: \`getRecordChainVerify\`.
+- PDF za inšpektorjo hrane: \`postExportsInspectionPdf\` s \`from\` in \`to\` (največ 366 dni).
+- Vnosi, ki jih vnašaš, nosijo ime tvoje osebe z dopisom „Agent: …“.`,
+  'agents.mcp.searchTool': 'Najde operacije API-ja {product}, ki jih sme ta token klicati (ključna beseda ali pot, npr. „checks“, „deviations“, „record“). Brez ključne besede: vse.',
+  'agents.mcp.searchQuery': 'Ključna beseda, prazno za vse',
+  'agents.mcp.describeTool': 'Pokaže opis in vhodno shemo operacije (ime iz search_operations).',
+  'agents.mcp.callTool': 'Kliče operacijo s tvojimi pravicami. Vnos pod „input“ kot v describe_operation: potni in poizvedbeni parametri kot polja, JSON telo pod „body“, pri PATCH „ifMatch“. Nič ne spreminjaj brez soglasja svoje osebe.',
+  'agents.mcp.badParam': 'Neveljaven vrednost za {name}.',
+  'agents.mcp.pdfTooLarge': 'PDF je večji od 5 MB. Odpri ga v brskalniku ali prek API-ja.',
+  'agents.mcp.binary': 'Odgovor je datoteka ({type}, {bytes} bajtov). Prenesi jo prek API-ja.',
+  'agents.mcp.textTooLarge': 'Odgovor je večji od 1 MB. Omeji ga s filtri ali stranmi.',
+  'agents.mcp.unknownTool': 'Neznana operacija ali ta token zanjo ni dovoljen: {name}',
+  'agents.mcp.noToken': 'Dostop MCP potrebuje token.',
+  'agents.mcp.noTokenDetail': 'Poveži svojega AI odjemalca s tem naslovom in se prijavi, ali pošlji Authorization: Bearer ov_pat_… (ustvarjeno pod Nastavitve → Agenti).',
+  'problem.invalid-token.title': 'Token je neveljaven, potekel ali preklican.',
+  'problem.mcp-only-token.title': 'Ta token velja samo za dostop MCP (/mcp).',
+  'problem.token-rate-limited.title': 'Preveč zahtevkov s tem tokenom.',
+  'problem.read-only-token.title': 'Ta token sme samo brati.',
+  'problem.token-module-limited.title': 'Ta token je omejen na določena področja.',
+  'problem.too-many-tokens.title': 'Največ 10 aktivnih tokenov.',
+  'problem.too-many-tokens.detail': 'Najprej prekliči starega.',
+  'problem.station-no-agents.title': 'Naprava postaje ne povezuje agentov.',
+  'problem.station-no-agents.detail': 'Prijavi se s svojim računom.',
+  'problem.oauth-host.title': 'Ta zahtevek pripada drugi organizaciji.',
+  'problem.oauth-request.title': 'Zahtevek AI odjemalca je neveljaven.',
+  'problem.oauth-access.title': 'Odjemalec je zahteval samo branje.',
+};
+
+export const agents = { de, en, sl };

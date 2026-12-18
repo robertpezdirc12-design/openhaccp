@@ -1,26 +1,26 @@
 ## ADDED Requirements
 
-### Requirement: Eingebaute HACCP-Rollen
-Das System MUSS (SHALL) die eingebauten Rollen Inhaber:in, Küchenleitung, Mitarbeiter:in, Station und Prüfer:in mit diesen Rechten mitliefern: Inhaber:in schreibt alle Module und liest das Audit-Protokoll; Küchenleitung schreibt `checks`, `plan`, `deviations`, `staff`, `allergens`, `suppliers`, `haccp`, `exports` und `documents`, liest `persons` und das Audit-Protokoll; Mitarbeiter:in schreibt `checks` und liest `plan`, `deviations`, `allergens`, `suppliers`, `haccp` und `documents`; Station schreibt `checks` und liest `allergens`; Prüfer:in liest `checks`, `plan`, `deviations`, `staff`, `allergens`, `suppliers`, `haccp`, `documents` und `exports`.
+### Requirement: Vgrajene vloge HACCP
+Sistem MORA (SHALL) vključevati vgrajene vloge lastnik, vodja kuhinje, zaposleni, postaja in pregledovalec s temi pravicami: lastnik piše vse module in bere revizijski dnevnik; vodja kuhinje piše `checks`, `plan`, `deviations`, `staff`, `allergens`, `suppliers`, `haccp`, `exports` in `documents`, bere `persons` in revizijski dnevnik; zaposleni piše `checks` in bere `plan`, `deviations`, `allergens`, `suppliers`, `haccp` in `documents`; postaja piše `checks` in bere `allergens`; pregledovalec bere `checks`, `plan`, `deviations`, `staff`, `allergens`, `suppliers`, `haccp`, `documents` in `exports`.
 
-#### Scenario: Mitarbeiterin ändert Grenzwert
-- **WHEN** eine Mitarbeiter:in ein Grenzwertprofil ändern will
-- **THEN** antwortet die API mit 403 und nennt `plan:write`
+#### Scenario: Zaposlena spremeni omejitev
+- **WHEN** zaposleni želi spremeniti profil omejitev
+- **THEN** API odgovori s 403 in navede `plan:write`
 
-#### Scenario: Prüferin liest nur
-- **WHEN** eine Prüfer:in einen Eintrag speichern will
-- **THEN** antwortet die API mit 403 und nennt `checks:write`
+#### Scenario: Pregledovalec samo bere
+- **WHEN** pregledovalec želi shraniti vnos
+- **THEN** API odgovori s 403 in navede `checks:write`
 
-### Requirement: Navigation des Stationszugangs
-Das System MUSS (SHALL) einem Zugang, der nur die Rolle Station hat, in Leiste, unterer Leiste und Befehlspalette nur Heute und Allergene zeigen und alle anderen Routen auf Heute umleiten; Einstellungen MÜSSEN fehlen, Abmelden bleibt.
+### Requirement: Navigacija računa postaje
+Sistem MORA (SHALL) računu, ki ima samo vlogo postaje, v letvi, spodnji vrstici in ukazni paleti pokazati samo Danes in Alergeni ter vse druge poti preusmeriti na Danes; Nastavitve MORAJO manjkati, odjava ostane.
 
-#### Scenario: Station auf dem Tablet
-- **WHEN** ein Stationszugang die App öffnet und `/team` aufruft
-- **THEN** zeigt die Navigation nur Heute und Allergene, und die App leitet auf Heute um
+#### Scenario: Postaja na tablici
+- **WHEN** račun postaje odpre aplikacijo in obišče `/team`
+- **THEN** navigacija pokaže samo Danes in Alergeni, aplikacija pa preusmeri na Danes
 
-### Requirement: Zahlen offener HACCP-Arbeit
-Das System MUSS (SHALL) `GET /api/v1/overview/counts` um offene Fälligkeiten von heute, offene Abweichungen und fällige oder fehlende Nachweise erweitern, jeweils `null` ohne Leserecht auf `checks`, `deviations` beziehungsweise `staff`.
+### Requirement: Števila odprtega dela HACCP
+Sistem MORA (SHALL) `GET /api/v1/overview/counts` razširiti z odprtimi današnjimi zapadlostmi, odprtimi odstopanji ter zapadlimi ali manjkajočimi dokazili, vsakokrat `null` brez pravice branja `checks`, `deviations` oziroma `staff`.
 
-#### Scenario: Zahlen ohne Recht auf Team
-- **WHEN** eine Mitarbeiter:in die Zahlen lädt
-- **THEN** sind die Nachweis-Zahlen `null`, und der Eintrag Team fehlt in der Navigation
+#### Scenario: Števila brez pravice do ekipe
+- **WHEN** zaposleni naloži števila
+- **THEN** so števila dokazil `null`, vnos Ekipa pa manjka v navigaciji

@@ -4,12 +4,15 @@ import { BRAND } from '../../shared/brand.ts';
 import type { Entry } from '../../shared/haccp/checks.ts';
 import { templateDefinition, type TemplateDefinition } from '../../shared/haccp/fields.ts';
 import { formatDate } from '../../shared/haccp/format.ts';
+import { applyTexts } from '../../shared/haccp/i18n.ts';
+import { actionTextFor, findingTitleFor, nameFor, textsFor } from '../haccp/forms.ts';
 import type { UiLang } from '../../shared/lang.ts';
 import { captureMarksIn, formatValueIn, labelIn, limitTextIn, textsIn } from '../haccp-export/lang.ts';
 import { OUTCOME, VIA } from '../../shared/haccp/labels.ts';
 import type { Db } from '../db.ts';
 import { getBlob } from '../files/store.ts';
 import { dateTime } from '../haccp-export/data.ts';
+import { summaryFor } from '../haccp/summary.ts';
 import { loadEntry } from '../haccp/query.ts';
 import { demoWatermark, drawMark, face, PDF_COLOURS as C, registerBrandFonts } from './brand.ts';
 
@@ -36,7 +39,7 @@ export interface EntryDoc {
 export async function loadEntryDoc(db: Db, organizationId: string, id: string, demo: boolean, lang: UiLang = 'de'): Promise<EntryDoc | null> {
   const entry = await loadEntry(db, organizationId, id);
   if (!entry) return null;
-  const [o, version, site, area, dev, findings, newer, original] = await Promise.all([
+  const [o, version, site, area, dev, findings, newer, original, template] = await Promise.all([
     db.selectFrom('organization').select(['name', 'is_demo', 'time_zone']).where('id', '=', organizationId).executeTakeFirstOrThrow(),
     db.selectFrom('check_template_version').select(['version', 'definition']).where('id', '=', entry.templateVersionId).executeTakeFirstOrThrow(),
     entry.siteId ? db.selectFrom('site').select('name').where('id', '=', entry.siteId).executeTakeFirst() : undefined,
@@ -50,11 +53,15 @@ export async function loadEntryDoc(db: Db, organizationId: string, id: string, d
       .where('e.id', '=', id)
       .executeTakeFirst(),
     db.selectFrom('deviation').select(['status', 'summary', 'close_note', 'closed_at']).where('entry_id', '=', id).executeTakeFirst(),
-    db.selectFrom('finding').select(['title', 'status', 'due_on', 'responsible', 'done_note']).where('entry_id', '=', id).orderBy('created_at').execute(),
+    db.selectFrom('finding').select(['title', 'field_key', 'status', 'due_on', 'responsible', 'done_note']).where('entry_id', '=', id).orderBy('created_at').execute(),
     entry.correctedByEntryId ? db.selectFrom('check_entry').select('seq').where('id', '=', entry.correctedByEntryId).executeTakeFirst() : undefined,
     entry.correctsEntryId ? db.selectFrom('check_entry').select('seq').where('id', '=', entry.correctsEntryId).executeTakeFirst() : undefined,
+    db.selectFrom('check_template').select(['key', 'name', 'pack_key']).where('id', '=', entry.templateId).where('organization_id', '=', organizationId).executeTakeFirstOrThrow(),
   ]);
-  const definition = templateDefinition.parse(version.definition);
+  const storedDefinition = templateDefinition.parse(version.definition);
+  const texts = lang === 'sl' ? textsFor(template, storedDefinition, 'sl') : {};
+  const definition = applyTexts(storedDefinition, texts);
+  const displayEntry = lang === 'sl' ? { ...entry, templateName: nameFor(template, 'sl'), correctiveAction: entry.correctiveAction ? { ...entry.correctiveAction, text: actionTextFor(entry.correctiveAction, storedDefinition, texts, 'sl') } : null } : entry;
   // Photos and signatures of the entry and of its immediate action; only files of this organisation.
   const fileIds = [...definition.fields.filter((f) => f.type === 'photo' || f.type === 'signature').map((f) => entry.values[f.key]), entry.correctiveAction?.photoFileId].filter((v): v is string => typeof v === 'string');
   const files = fileIds.length ? await db.selectFrom('file').select(['id', 'sha256', 'mime_type']).where('organization_id', '=', organizationId).where('id', 'in', fileIds).execute() : [];
@@ -64,13 +71,13 @@ export async function loadEntryDoc(db: Db, organizationId: string, id: string, d
     org: o.name,
     timeZone: o.time_zone,
     demo: demo || o.is_demo,
-    entry,
+    entry: displayEntry,
     definition,
     templateVersion: version.version,
     siteName: site?.name ?? null,
     areaName: area?.name ?? null,
-    deviation: dev ?? null,
-    findings,
+    deviation: dev ? { ...dev, summary: summaryFor(dev.summary, template, entry.equipmentName, storedDefinition, entry.evaluation, lang) } : null,
+    findings: lang === 'sl' ? findings.map((f) => ({ ...f, title: findingTitleFor(f.title, f.field_key, storedDefinition, texts) })) : findings,
     correctedBySeq: newer ? Number(newer.seq) : null,
     correctsSeq: original ? Number(original.seq) : null,
     images,
@@ -107,7 +114,7 @@ export function entryContent(d: EntryDoc): EntryContent {
   const lang = d.lang ?? 'de';
   const t = textsIn(lang);
   const e = d.entry;
-  const at = (iso: string) => dateTime(new Date(iso), d.timeZone);
+  const at = (iso: string) => dateTime(new Date(iso), d.timeZone, lang);
   const marks = [
     e.late ? t('entry.late') : '',
     d.correctsSeq !== null ? t('entry.corrects', { seq: d.correctsSeq, reason: e.correctionReason ? t('entry.correctsReason', { reason: e.correctionReason }) : '' }) : '',
@@ -164,7 +171,7 @@ export function entryContent(d: EntryDoc): EntryContent {
       heading: t('entry.deviation'),
       rows: [
         { label: t('entry.what'), value: d.deviation.summary },
-        { label: t('entry.state'), value: d.deviation.status === 'open' ? t('entry.open') : t('entry.closed', { at: d.deviation.closed_at ? ` ${dateTime(d.deviation.closed_at, d.timeZone)}` : '' }) },
+        { label: t('entry.state'), value: d.deviation.status === 'open' ? t('entry.open') : t('entry.closed', { at: d.deviation.closed_at ? ` ${dateTime(d.deviation.closed_at, d.timeZone, lang)}` : '' }) },
         ...(d.deviation.close_note ? [{ label: t('entry.closing'), value: d.deviation.close_note }] : []),
       ],
     });
@@ -174,7 +181,7 @@ export function entryContent(d: EntryDoc): EntryContent {
       heading: t('entry.findings', { n: d.findings.length }),
       rows: d.findings.map((f) => ({
         label: f.title,
-        value: f.status === 'done' ? t('entry.findingDone', { note: f.done_note ?? '' }) : t('entry.findingOpen', { due: f.due_on ? t('entry.findingDue', { date: formatDate(f.due_on) }) : '' }),
+        value: f.status === 'done' ? t('entry.findingDone', { note: f.done_note ?? '' }) : t('entry.findingOpen', { due: f.due_on ? t('entry.findingDue', { date: formatDate(f.due_on, lang === 'sl' ? 'sl' : 'de') }) : '' }),
         sub: f.responsible ? t('entry.responsible', { name: f.responsible }) : undefined,
       })),
     });

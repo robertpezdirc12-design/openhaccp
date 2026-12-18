@@ -1,14 +1,14 @@
-# Arbeiten am OpenApp-Chassis
+# Delo na osnovi OpenApp
 
-Das Chassis ist die produktneutrale Basis für kleine Verwaltungs-Apps. Produkte forken es; Fachlogik gehört in den Fork, nicht hierher.
+Osnova je produktno nevtralna podlaga za majhne upravne aplikacije. Izdelki jo razcepijo; področna logika spada v razcep, ne sem.
 
-- Verhalten steht in `openspec/specs/`. Beginne jeden Slice mit `openspec new change <name>`, archiviere ihn nach dem Merge. Prüfe mit `npx @fission-ai/openspec validate --all --strict`. Nutze nur `validate`, `list`, `show`, `new change` und `archive`.
-- Ein neues Fachmodul folgt `docs/BUILDING-A-PRODUCT.md`: Migration, Modulberechtigung, Route mit zod-Schema, Audit-Event in derselben Transaktion, Seite, Navigationseintrag, Test, E2E-Spec, Demo-Seed.
-- Die Oberfläche ruft nur die öffentliche API unter `/api/v1` auf. Jede UI-Aktion braucht eine Route mit zod-Schema (sie erscheint automatisch in OpenAPI).
-- Bearbeite nie eine ausgelieferte Migration; lege eine neue nummerierte Datei in `migrations/` an.
-- Rechtlich relevante Tage sind `date`-Spalten und `YYYY-MM-DD`-Strings. Beträge, falls ein Produkt sie braucht, in ganzzahligen Cent.
-- Tabellen mit Bezug auf `person` gehören in den Auskunftsexport (Art. 15) und in die Anonymisierung; die Tests prüfen das.
-- Branding nur in `src/shared/brand.ts` und `src/web/styles/tokens.css`. UI-Texte sind deutsch und verwenden „Du“. Styling nur mit Tokens. Gestaltung: `DESIGN.md`; Bausteine für Fachseiten in `src/web/components/kit/` (Referenz unter `/design`).
-- Lokal: PostgreSQL auf `127.0.0.1:55440` (Datenbanken mit Präfix `openhaccp_`), Mailpit SMTP 11125 / UI 18125, App 3401. Tests: vitest mit höchstens 4 Workern, Playwright mit höchstens 2 Workern. Starte nie zwei Testsuiten gleichzeitig.
-- Befehle: `npm run dev`, `npm run typecheck`, `npm run lint`, `npm test`, `npm run test:e2e`, `npm run build`, `npm run seed:accounts`, `npm run seed:demo`.
-- Geheimnisse nie ausgeben, loggen oder committen.
+- Vedenje je opisano v `openspec/specs/`. Vsak sklop začni z `openspec new change <name>` in ga po združitvi arhiviraj. Preveri z `npx @fission-ai/openspec validate --all --strict`. Uporabljaj samo `validate`, `list`, `show`, `new change` in `archive`.
+- Nov področni modul sledi `docs/BUILDING-A-PRODUCT.md`: migracija, dovoljenje modula, pot s shemo zod, revizijski dogodek v isti transakciji, stran, navigacija, test, specifikacija E2E in predstavitveni podatki.
+- Vmesnik kliče samo javni API pod `/api/v1`. Vsako dejanje potrebuje pot s shemo zod (samodejno se prikaže v OpenAPI).
+- Že izdane migracije nikoli ne spreminjaj; dodaj novo oštevilčeno datoteko v `migrations/`.
+- Pravno pomembni dnevi so stolpci `date` in nizi `YYYY-MM-DD`. Morebitni zneski so celoštevilski centi.
+- Tabele, povezane s `person`, sodijo v izvoz podatkov (člen 15) in anonimizacijo; to preverjajo testi.
+- Identiteto izdelka urejaj samo v `src/shared/brand.ts` in `src/web/styles/tokens.css`. Besedila vmesnika naj podpirajo vse jezike in uporabnika tikajo. Oblikuj samo z žetoni. Oblikovanje: `DESIGN.md`; gradniki področnih strani v `src/web/components/kit/` (referenca na `/design`).
+- Lokalno: PostgreSQL na `127.0.0.1:55440` (zbirke s predpono `openhaccp_`), Mailpit SMTP 11125 / UI 18125, aplikacija 3401. Testi: vitest največ 4 delavci, Playwright največ 2. Nikoli ne zaganjaj dveh testnih paketov hkrati.
+- Ukazi: `npm run dev`, `npm run typecheck`, `npm run lint`, `npm test`, `npm run test:e2e`, `npm run build`, `npm run seed:accounts`, `npm run seed:demo`.
+- Skrivnosti nikoli ne izpisuj, beleži ali objavljaj v Gitu.

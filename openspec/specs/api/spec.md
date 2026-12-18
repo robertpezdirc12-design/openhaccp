@@ -1,117 +1,118 @@
 # api Specification
 
 ## Purpose
-Die dokumentierte REST-API unter `/api/v1` mit OpenAPI 3.1, API-Schlüsseln, Fehlern nach RFC 9457, Idempotenzschlüsseln, optimistischer Nebenläufigkeit und signierten Webhooks. Jede Aktion der Oberfläche läuft über dieselbe öffentliche API.
+Dokumentirani REST API pod `/api/v1` z OpenAPI 3.1, ključi API, napakami po RFC 9457, idempotentnostnimi ključi, optimističnim nadzorom sočasnosti in podpisanimi spletnimi kavlji. Vsako dejanje vmesnika uporablja isti javni API.
+
 ## Requirements
-### Requirement: API-Parität mit der Oberfläche
-Das System MUSS (SHALL) jede Aktion, die einer menschlichen Nutzer:in zur Verfügung steht, als dokumentierten Endpunkt unter `/api/v1` bereitstellen, und die Weboberfläche MUSS ausschließlich diese öffentlichen Endpunkte verwenden.
+### Requirement: Enakovrednost API in vmesnika
+Sistem MORA (SHALL) vsako dejanje, ki je na voljo človeku, ponuditi kot dokumentirano končno točko pod `/api/v1`; spletni vmesnik MORA uporabljati izključno te javne točke.
 
-#### Scenario: Keine privaten Endpunkte
-- **WHEN** die Oberfläche eine Aktion ausführt
-- **THEN** ruft sie einen Endpunkt auf, der im OpenAPI-Dokument steht
+#### Scenario: Brez zasebnih končnih točk
+- **WHEN** vmesnik izvede dejanje
+- **THEN** pokliče končno točko, navedeno v dokumentu OpenAPI
 
-### Requirement: OpenAPI-Dokument und Dokumentation
-Das System MUSS (SHALL) aus dem Code ein OpenAPI-3.1-Dokument unter `/api/v1/openapi.json` erzeugen und unter `/api/docs` eine gerenderte Referenzdokumentation ohne Anmeldung ausliefern.
+### Requirement: Dokument in dokumentacija OpenAPI
+Sistem MORA (SHALL) iz kode ustvariti dokument OpenAPI 3.1 na `/api/v1/openapi.json` in brez prijave ponuditi izrisano referenčno dokumentacijo na `/api/docs`.
 
-#### Scenario: Öffentliche Dokumentation
-- **WHEN** eine anonyme Besucher:in `/api/docs` öffnet
-- **THEN** wird die gerenderte API-Referenz angezeigt
+#### Scenario: Javna dokumentacija
+- **WHEN** anonimni obiskovalec odpre `/api/docs`
+- **THEN** se prikaže izrisana referenca API
 
-### Requirement: Darstellungskonventionen
-Das System MUSS (SHALL) JSON mit Feldern in `camelCase` und Zeitpunkten nach ISO 8601 verwenden; rechtlich relevante Tage MÜSSEN als `YYYY-MM-DD` übertragen werden.
+### Requirement: Dogovori o predstavitvi
+Sistem MORA (SHALL) uporabljati JSON s polji `camelCase` in časi ISO 8601; pravno pomembni dnevi se MORAJO prenesti kot `YYYY-MM-DD`.
 
-#### Scenario: Datum ohne Uhrzeit
-- **WHEN** ein Geburtsdatum gelesen wird
-- **THEN** kommt es als `YYYY-MM-DD` ohne Zeitzone zurück
+#### Scenario: Datum brez ure
+- **WHEN** se prebere datum rojstva
+- **THEN** se vrne kot `YYYY-MM-DD` brez časovnega pasu
 
-### Requirement: Problem Details nach RFC 9457
-Das System MUSS (SHALL) jeden Fehler als Problem-Dokument nach RFC 9457 zurückgeben, mit einer stabilen `type`-URI, einem deutschen `title` und bei Validierungsfehlern den fehlerhaften Feldern.
+### Requirement: Podrobnosti o napaki po RFC 9457
+Sistem MORA (SHALL) vsako napako vrniti kot dokument po RFC 9457 s stabilnim URI `type`, nemškim naslovom `title` in ob napaki preverjanja z navedbo napačnih polj.
 
-#### Scenario: Validierungsfehler
-- **WHEN** eine Person mit ungültiger E-Mail-Adresse angelegt wird
-- **THEN** lautet die Antwort 400 oder 422 mit `application/problem+json` und nennt das Feld
+#### Scenario: Napaka preverjanja
+- **WHEN** se ustvari oseba z neveljavnim e-poštnim naslovom
+- **THEN** je odgovor 400 ali 422 z `application/problem+json` in navede polje
 
-### Requirement: Idempotenzschlüssel bei anlegenden Schreibvorgängen
-Das System MUSS (SHALL) bei den POST-Routen, die als idempotent markiert sind (im Chassis: Personen anlegen), einen `Idempotency-Key`-Header verlangen, Schlüssel und Antwort 24 Stunden speichern und bei wiederholtem Schlüssel die gespeicherte Antwort zurückgeben, statt doppelt zu handeln.
+### Requirement: Idempotentnostni ključi pri ustvarjanju
+Sistem MORA (SHALL) pri poteh POST, označenih kot idempotentne (v osnovi ustvarjanje oseb), zahtevati glavo `Idempotency-Key`, shraniti ključ in odgovor za 24 ur ter ob ponovitvi ključa vrniti shranjeni odgovor namesto podvojenega dejanja.
 
-#### Scenario: Wiederholung nach Zeitüberschreitung
-- **WHEN** ein Client das Anlegen einer Person mit demselben Idempotenzschlüssel wiederholt
-- **THEN** wird die ursprüngliche Antwort zurückgegeben, und es entsteht keine zweite Person
+#### Scenario: Ponovitev po časovni omejitvi
+- **WHEN** odjemalec ponovi ustvarjanje osebe z istim idempotentnostnim ključem
+- **THEN** se vrne prvotni odgovor in druga oseba ne nastane
 
-#### Scenario: Fehlender Schlüssel
-- **WHEN** eine Person ohne `Idempotency-Key`-Header angelegt wird
-- **THEN** wird die Anfrage mit einem Problem-Dokument abgelehnt
+#### Scenario: Manjkajoč ključ
+- **WHEN** je oseba ustvarjena brez glave `Idempotency-Key`
+- **THEN** se zahteva zavrne z dokumentom o napaki
 
-### Requirement: Fehlgeschlagene Versuche geben den Idempotenzschlüssel frei
-Das System MUSS (SHALL) unter einem Idempotenzschlüssel nur erfolgreiche Antworten speichern und MUSS erlauben, eine fehlgeschlagene Anfrage mit demselben Schlüssel zu wiederholen.
+### Requirement: Neuspeli poskusi sprostijo idempotentnostni ključ
+Sistem MORA (SHALL) za idempotentnostni ključ shraniti samo uspešne odgovore in MORA dovoliti ponovitev neuspele zahteve z istim ključem.
 
-#### Scenario: Wiederholung nach Validierungsfehler
-- **WHEN** eine Anfrage mit Schlüssel K an der Validierung scheitert und korrigiert mit Schlüssel K erneut gesendet wird
-- **THEN** wird die Person angelegt
+#### Scenario: Ponovitev po napaki preverjanja
+- **WHEN** zahteva s ključem K ne prestane preverjanja in se popravljena pošlje z istim ključem K
+- **THEN** se oseba ustvari
 
-### Requirement: Optimistische Nebenläufigkeitskontrolle
-Das System MUSS (SHALL) bei Ressourcen ein `ETag` zurückgeben und bei PATCH ein `If-Match` auswerten; veraltete Schreibvorgänge werden mit 412 abgelehnt, und der Datensatz behält die erste Änderung.
+### Requirement: Optimistični nadzor sočasnosti
+Sistem MORA (SHALL) pri virih vrniti `ETag` in pri PATCH ovrednotiti `If-Match`; zastarele zapise zavrne s 412 in zapis obdrži prvo spremembo.
 
-#### Scenario: Gleichzeitige Bearbeitung
-- **WHEN** zwei Admins dieselbe Person bearbeiten und die zweite ein veraltetes `If-Match` sendet
-- **THEN** wird der zweite Schreibvorgang mit 412 abgelehnt
+#### Scenario: Sočasno urejanje
+- **WHEN** dva skrbnika urejata isto osebo in drugi pošlje zastareli `If-Match`
+- **THEN** je drugi zapis zavrnjen s 412
 
-### Requirement: Teiländerungen ändern nur übermittelte Felder
-Das System MUSS (SHALL) bei PATCH-Anfragen ausschließlich die Felder ändern, die im Body übermittelt werden; nicht übermittelte Felder DÜRFEN NICHT (SHALL NOT) auf Standardwerte zurückgesetzt werden.
+### Requirement: Delne spremembe spreminjajo samo poslana polja
+Sistem MORA (SHALL) pri PATCH spremeniti izključno polja v telesu zahteve; neposlana polja se NE SMEJO (SHALL NOT) ponastaviti na privzete vrednosti.
 
-#### Scenario: Rolle umbenennen
-- **WHEN** ein Admin eine eigene Rolle mit ausgeblendeten Feldern umbenennt
-- **THEN** bleiben die ausgeblendeten Felder unverändert
+#### Scenario: Preimenovanje vloge
+- **WHEN** skrbnik preimenuje lastno vlogo s skritimi polji
+- **THEN** skrita polja ostanejo nespremenjena
 
-### Requirement: Lange Vorgänge als Jobs
-Das System MUSS (SHALL) lange Vorgänge (Gesamtexport, Briefe, Massenversand) mit `202 Accepted` und einer Job-Ressource beantworten, deren Fortschritt über `GET /jobs/{id}` lesbar ist.
+### Requirement: Dolgotrajni postopki kot opravila
+Sistem MORA (SHALL) na dolgotrajne postopke (celotni izvoz, pisma, množično pošiljanje) odgovoriti z `202 Accepted` in virom opravila, katerega napredek je mogoče brati prek `GET /jobs/{id}`.
 
-#### Scenario: Export-Job
-- **WHEN** ein Admin den Gesamtexport startet
-- **THEN** erhält er 202 mit einer Job-ID und später einen Link zur Ergebnisdatei
+#### Scenario: Opravilo izvoza
+- **WHEN** skrbnik zažene celotni izvoz
+- **THEN** prejme 202 z ID opravila in pozneje povezavo do rezultata
 
-### Requirement: API-Schlüssel mit Rolle
-Das System MUSS (SHALL) Admins erlauben, API-Schlüssel mit Name, einer Rolle und einem Ablauf von höchstens 365 Tagen anzulegen; der Schlüssel MUSS einmalig angezeigt, nur als Hash gespeichert und widerrufbar sein.
+### Requirement: Ključi API z vlogo
+Sistem MORA (SHALL) skrbnikom omogočiti ustvarjanje ključev API z imenom, vlogo in veljavnostjo največ 365 dni; ključ MORA biti prikazan enkrat, shranjen samo kot zgoščena vrednost in preklicljiv.
 
-#### Scenario: Einmalige Anzeige
-- **WHEN** ein Schlüssel angelegt wird
-- **THEN** wird sein Geheimnis einmal angezeigt, danach ist nur noch sein Präfix sichtbar
+#### Scenario: Enkratni prikaz
+- **WHEN** je ključ ustvarjen
+- **THEN** se skrivnost prikaže enkrat, pozneje pa je vidna samo predpona
 
-#### Scenario: Widerrufener Schlüssel
-- **WHEN** ein widerrufener Schlüssel verwendet wird
-- **THEN** wird die Anfrage mit 401 beantwortet
+#### Scenario: Preklican ključ
+- **WHEN** se uporabi preklican ključ
+- **THEN** je odgovor 401
 
-### Requirement: Tokens können keine Tokens erzeugen
-Das System MUSS (SHALL) nur angemeldeten Nutzer:innen (nicht API-Schlüsseln) das Anlegen von API-Schlüsseln erlauben, sodass ein geleakter Schlüssel keine weiteren Schlüssel erzeugen kann.
+### Requirement: Žetoni ne morejo ustvarjati žetonov
+Sistem MORA (SHALL) ustvarjanje ključev API dovoliti samo prijavljenim uporabnikom, ne ključem API, tako da razkriti ključ ne more ustvariti dodatnih ključev.
 
-#### Scenario: Schlüssel versucht, einen Schlüssel anzulegen
-- **WHEN** eine mit einem API-Schlüssel authentifizierte Anfrage `POST /api/v1/api-tokens` aufruft
-- **THEN** antwortet die API mit 403
+#### Scenario: Ključ poskuša ustvariti ključ
+- **WHEN** zahteva, avtenticirana s ključem API, pokliče `POST /api/v1/api-tokens`
+- **THEN** API odgovori s 403
 
-### Requirement: Ratenbegrenzung
-Das System MUSS (SHALL) die API-Nutzung je Client-Adresse auf `RATE_LIMIT_PER_MINUTE` Anfragen pro Minute begrenzen (Standard 600), mit strengeren Grenzen für Anmelde-Endpunkte, und überzählige Anfragen mit 429 und einem `Retry-After`-Header beantworten.
+### Requirement: Omejevanje hitrosti
+Sistem MORA (SHALL) uporabo API po naslovu odjemalca omejiti na `RATE_LIMIT_PER_MINUTE` zahtev na minuto (privzeto 600), s strožjimi omejitvami prijavnih točk; presežne zahteve dobijo 429 in glavo `Retry-After`.
 
-#### Scenario: Grenze überschritten
-- **WHEN** eine Adresse ihre 601. Anfrage innerhalb einer Minute sendet
-- **THEN** lautet die Antwort 429 mit `Retry-After`
+#### Scenario: Presežena omejitev
+- **WHEN** naslov v eni minuti pošlje 601. zahtevo
+- **THEN** je odgovor 429 z `Retry-After`
 
-### Requirement: API-Schreibvorgänge im Audit-Protokoll
-Das System MUSS (SHALL) jeden API-Schreibvorgang mit dem Namen des Schlüssels im Audit-Protokoll erfassen.
+### Requirement: Zapisi API v revizijskem dnevniku
+Sistem MORA (SHALL) vsak zapisovalni klic API zabeležiti v revizijski dnevnik z imenom ključa.
 
-#### Scenario: Schreibvorgang per Schlüssel protokolliert
-- **WHEN** der Schlüssel einer Website-Integration eine Person anlegt
-- **THEN** zeigt das Audit-Protokoll die Anlage mit dem Namen dieses Schlüssels
+#### Scenario: Zabeležen zapis s ključem
+- **WHEN** ključ integracije spletne strani ustvari osebo
+- **THEN** revizijski dnevnik pokaže ustvarjanje z imenom ključa
 
-### Requirement: Signierte Webhooks aus einer Outbox
-Das System MUSS (SHALL) für jede im Audit-Protokoll erfasste Änderung eines abonnierten Themas (Personen, Aufgaben, Dokumente) in derselben Transaktion eine Webhook-Zustellung einreihen, sie mit HMAC-Signatur senden und fehlgeschlagene Zustellungen mit Backoff wiederholen.
+### Requirement: Podpisani spletni kavlji iz izhodne vrste
+Sistem MORA (SHALL) za vsako v reviziji zabeleženo spremembo naročene teme (osebe, opravila, dokumenti) v isti transakciji uvrstiti dostavo spletnega kavlja v vrsto, jo podpisati s HMAC in neuspele dostave ponoviti z naraščajočim zamikom.
 
-#### Scenario: Empfänger nicht erreichbar
-- **WHEN** der Empfänger auf eine person.created-Zustellung mit 500 antwortet
-- **THEN** bleibt die Zustellung mit gezähltem Versuch in der Warteschlange, und der nächste Versuch ist signiert und wird bei 2xx als zugestellt markiert
+#### Scenario: Prejemnik ni dosegljiv
+- **WHEN** prejemnik na dostavo person.created odgovori s 500
+- **THEN** dostava ostane v vrsti s preštetim poskusom, naslednji poskus pa je podpisan in se ob 2xx označi za dostavljenega
 
-### Requirement: Stabile Operation-IDs
-Das System MUSS (SHALL) jeder dokumentierten Operation eine eindeutige, stabile `operationId` geben.
+### Requirement: Stabilni ID operacij
+Sistem MORA (SHALL) vsaki dokumentirani operaciji dodeliti enoličen in stabilen `operationId`.
 
-#### Scenario: Eindeutige IDs
-- **WHEN** das OpenAPI-Dokument erzeugt wird
-- **THEN** teilen sich keine zwei Operationen eine `operationId`
+#### Scenario: Enolični ID
+- **WHEN** se ustvari dokument OpenAPI
+- **THEN** si nobeni dve operaciji ne delita `operationId`

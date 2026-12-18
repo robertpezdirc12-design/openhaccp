@@ -1,6 +1,6 @@
 ---
 name: OpenHACCP
-description: HACCP-Eigenkontrolle für Deine Küche, sauber dokumentiert
+description: Lastne kontrole HACCP za tvojo kuhinjo, urejeno dokumentirane
 colors:
   petrol-rail: "#0f4c55"
   petrol-raised: "#17606a"
@@ -137,117 +137,116 @@ components:
     rounded: "{rounded.control}"
     height: "48px"
 ---
+# Oblikovni sistem: OpenHACCP
 
-# Design System: OpenHACCP
+## Pregled
 
-## Overview
+**Ustvarjalno vodilo: »Letev za naročila« (Bonschiene)**
 
-**Creative North Star: "The ticket rail" (Bonschiene)**
+Profesionalna kuhinja bere delo z jeklene letve: listki naročil so pripeti v vrsto, najstarejši levo, in se po zaključku odstranijo. OpenHACCP to letev uporabi za dnevne kontrole. Vsaka zapadla kontrola je listek z veliko izpisanim časom; dan je niz listkov na letvi; opravljena kontrola ostane na njej z žigom, namesto da izgine. Ta prepoznavni motiv je samo na treh mestih: CheckTile, DayStrip in prijavna plošča s praznimi listki vrst kontrol. Vse drugo je preprosto, natančno delovno orodje.
 
-Every professional kitchen reads its work off a steel rail: order tickets clipped in a row, oldest on the left, torn off when done. OpenHACCP borrows that rail for the day's checks. Each due check is a ticket with its time printed large; the day is a strip of stubs on a rail; a finished check stays on the rail with a stamp rather than vanishing. That is the signature move, and it appears in three places only: the CheckTile, the DayStrip and the sign-in panel, where the kinds of check hang as blank tickets. Everything else is a plain, exact working tool.
+Videz je miren in natančen, prilagojen močni kuhinjski svetlobi in mokrim rokavicam: temna petrolejska letev, hladno sivo ozadje ploščic, topel bel papir listkov in skoraj črno črnilo. Zavračamo običajen videz splošnih kontrolnih seznamov SaaS z modro stransko vrstico in zelenimi kljukicami ter igrivost: brez igrifikacije, maskot in konfetov.
 
-The look is calm and precise, made for bright, flat kitchen light and wet gloves: a deep petrol rail, cool tile-grey ground, warm white ticket paper and near-black ink. It refuses the category default (grey checklist SaaS with a blue sidebar and green ticks), and it refuses playfulness: no gamification, no mascots, no confetti.
+Izbrano v nenadzorovanem postopku z naključnim semenom `19ef8b13fd8a51c2`, kandidat 4 od 7 kuhinjskih smeri (barvno označene deske HACCP, dnevne nalepke, emajlirani higienski znaki, letev za naročila, bele ploščice in jeklo, uradni obrazci, trgovske table). Iz zavrnjenih zamisli smo prevzeli načelo, da nič ne izgine, temveč se prekliče (opravljeni listki ostanejo z žigom), in disciplino enega piksla (tanke črte, 2 px vogali, brez mehkih kartic).
 
-Picked in an unattended run from a seeded roll (seed:19ef8b13fd8a51c2, candidate 4 of 7 grounded directions from the kitchen's own world: HACCP colour-coded boards, day-dot labels, enamel hygiene signs, the ticket rail, white tile and steel, official forms, trade shop signage). Raises from the declined catalog challengers: the coupon wallet's "nothing disappears, it cancels" (done tickets stay and are stamped); the ruling engine's one-pixel discipline (hairline rules, 2 px corners, no soft cards).
+**Glavne značilnosti:**
+- Petrolejska letev je barva lupine; barve imajo funkcijo, niso okras.
+- Listki imajo temno zgornjo črto in perforiran spodnji rob.
+- Stanje je vedno označeno z ikono in besedo; rdeča je samo za odstopanja.
+- Velike tabelarične številke; enota in omejitev sta vedno vidni.
+- Cilji za dotik 48 px, glavna dejanja 56 px in gumbi za palec 64 px.
 
-**Key Characteristics:**
-- Petrol rail as the shell colour; colour does jobs, never decoration.
-- Tickets with a dark clip line on top and a perforated bottom edge.
-- Status always as icon plus word; red only for deviations.
-- Big numerals, tabular everywhere, unit and limit always visible.
-- 48 px targets, 56 px primary actions, 64 px thumb buttons.
+## Barve
 
-## Colors
+Paleta hladne verige: izrazita petrolejska barva, nevtralne ploščice in papir ter tri barve stanja, vsaka z enim pomenom.
 
-A cold-chain palette: one committed petrol, neutral tile and paper, and three status colours that mean exactly one thing each.
+### Primarne
+- **Petrolejska letev** (#0f4c55): navigacija, zgornja vrstica telefona, glavni gumbi, izbira in obroba fokusa. Bela na njej ima kontrast 9,6 : 1.
+- **Globoka petrolejska** (#0a3a41): stanje glavnega dejanja ob kazalcu. **Dvignjena petrolejska** (#17606a): trenutni vnos v letvi. **Mehka petrolejska** (#dcebea): izbrane vrstice, trenutni zavihek in izbrani odgovor Da/Ne.
 
-### Primary
-- **Petrol rail** (#0f4c55): navigation rail, phone top bar, primary buttons, current selection, focus ring. White on it is 9.6:1.
-- **Petrol deep** (#0a3a41): hover of primary actions. **Petrol raised** (#17606a): current rail entry. **Petrol soft** (#dcebea): selected rows, current tab, chosen YesNo answer.
+### Nevtralne
+- **Siva ploščic** (#eceeeb): ozadje. **Bela površina** (#ffffff): vnosi, tabele in plošče. **Papir listkov** (#fbfaf6): samo CheckTile in listki DayStrip. **Poglobljena siva** (#e2e6e3): stanje ob kazalcu in vdolbine.
+- **Termično črnilo** (#121719): besedilo in številke, 17 : 1 na beli (AAA). **Sekundarno črnilo** (#3f484b, 8 : 1), **metapodatki** (#5a6266, 5,3 : 1 na sivi). **Tanka črta** (#d3d8d6) med vrsticami; **rob kontrol** (#7b8487, 3,3 : 1) okoli vnosov.
+- **Črnilo letve** (#e6f0ef, 8,3 : 1) in **umirjeno črnilo letve** (#a9c9c7, 5,4 : 1) za besedilo na letvi; umirjena barva je tudi barva pritrdilne črte.
 
-### Neutral
-- **Tile grey** (#eceeeb): page ground. **Surface white** (#ffffff): inputs, tables, sheets. **Ticket paper** (#fbfaf6): CheckTile and DayStrip stubs only. **Sunk grey** (#e2e6e3): hover and wells.
-- **Thermal ink** (#121719): text and figures, 17:1 on white (AAA). **Ink secondary** (#3f484b, 8:1), **Ink meta** (#5a6266, 5.3:1 on tile grey). **Hairline** (#d3d8d6) between rows, **Control border** (#7b8487, 3.3:1) around inputs.
-- **Rail ink** (#e6f0ef, 8.3:1 on petrol) and **Rail ink muted** (#a9c9c7, 5.4:1) for text on the rail; the rail's steel clip line also uses the muted ink.
+### Stanja
+- **Zelena za urejeno** (#1d6b3a na #e4f2e8, 5,7 : 1): v redu, opravljeno.
+- **Jantarna za zamudo** (#8a4b00 na #fdf0d8, 6 : 1): zamujeno.
+- **Termično rdeča** (#b3261e na #fbe9e6, 5,6 : 1): odstopanje, napaka. Druga barva dvobarvnega kuhinjskega tiskalnika označuje pomembno.
+- **Odprto** uporablja sekundarno črnilo na beli. **Signalno rumena** (#f0c24b) je samo za pasico predstavitve in fokus na temnih vrsticah.
 
-### Status
-- **In-order green** (#1d6b3a on #e4f2e8, 5.7:1): in order, done.
-- **Overdue amber** (#8a4b00 on #fdf0d8, 6:1): overdue.
-- **Thermal red** (#b3261e on #fbe9e6, 5.6:1): deviation, errors. The second colour a two-colour kitchen printer uses for what matters.
-- **Open** uses secondary ink on white. **Signal yellow** (#f0c24b): the demo banner and the focus ring on dark bars only.
+### Temna tema: kuhinja po zaprtju
+Ista imena imajo lastne vrednosti, ne obrata barv: hladno temno jeklo kot ozadje, nekoliko toplejši in svetlejši papir listkov ter petrolejska letev kot velika barvna površina. Navedeni kontrasti so najnižji na pripadajočih površinah; `src/web/styles/tokens.test.ts` preverja obe temi.
 
-### Dark theme: the kitchen after closing
-The same names with their own values, not an inversion: cold dark steel as the ground, tickets as slightly warmer, lighter paper on it, and the petrol rail still the one large coloured field. Contrast numbers are the lowest over the surfaces the colour sits on; `src/web/styles/tokens.test.ts` checks them for both themes.
+- **Ozadje** (#0f1517), **površina** (#1a2224), **papir** (#262b29), **dvignjeno/pod kazalcem** (#2a3437): bližje roki je svetlejše.
+- **Črnilo** (#e9efed, 11 : 1), **sekundarno** (#bcc7c7, 7,4 : 1), **metapodatki** (#9dabac, 5,4 : 1). **Tanka črta** (#354043), **rob kontrol** (#7f9092, 3,8 : 1).
+- **Petrolejska letev** (#0b3a42) je temnejša in ostane površina. Za povezave in gumbe na temnem jeklu uporabimo **svetlo petrolejsko** (#66b8c1, najmanj 5,2 : 1) s temnim črnilom (#06272c, 6,9 : 1). Izbira: #153d43. Fokus: #8fd3da, 8,6 : 1.
+- **Zelena** (#7fce96 na #173323, 7,3 : 1), **jantarna** (#f2b65e na #3b2b10, 7,6 : 1), **rdeča** (#ff8a7a na #421c18, 6,5 : 1). Polni rdeča in zelena uporabljata temno črnilo.
+- Vrstice, oznake in pritisnjeni segmenti z `--ink` postanejo svetli in uporabljajo `--ink-inverse`. Besedilo na letvi nikoli ne uporablja `--ink-inverse`.
+- **Plošča** (`--plate`, `--plate-ink`) ostane bela s temnim tiskom v obeh temah: polje podpisa (njegov PNG je v PDF), koda QR in glavni gumb na letvi.
+- Sence na temnem niso vidne, zato `--shadow-sheet` in `--shadow-pop` dodata tanko črto 1 px.
+- Posnetki aplikacije na pristajalni strani obstajajo v obeh temah (`*-dark.webp`, preklop prek `<picture>`); posnetek PDF ostane bel, ker je tak PDF.
 
-- **Ground** (#0f1517), **surface** (#1a2224), **ticket paper** (#262b29), **raised/hover** (#2a3437): the closer to the hand, the lighter.
-- **Ink** (#e9efed, 11:1), **ink secondary** (#bcc7c7, 7.4:1), **ink meta** (#9dabac, 5.4:1). **Hairline** (#354043), **control border** (#7f9092, 3.8:1).
-- **Petrol rail** (#0b3a42) is deeper than in light and stays a surface. Dark petrol cannot carry links or buttons on dark steel, so the action colour becomes **petrol light** (#66b8c1, 5.2:1 or more) with dark ink on it (#06272c, 6.9:1). Selection: **petrol soft** (#153d43). Focus ring: #8fd3da, 8.6:1.
-- **Green** (#7fce96 on #173323, 7.3:1), **amber** (#f2b65e on #3b2b10, 7.6:1), **red** (#ff8a7a on #421c18, 6.5:1). Filled red and green carry dark ink.
-- Bars, chips and pressed segments filled with `--ink` turn light and carry `--ink-inverse`. Text on the rail never uses `--ink-inverse`.
-- **The plate** (`--plate`, `--plate-ink`) stays white with dark print in both themes: the signature field (its PNG goes into PDFs), the QR code, and the main button on the rail.
-- Shadows are invisible on dark, so `--shadow-sheet` and `--shadow-pop` add a 1 px hairline there.
-- Landing screens of the app exist in both themes (`*-dark.webp`, switched by `<picture>`); the picture of the PDF stays white, because the PDF is.
+**Preklop:** vsak barvni žeton je `light-dark(light, dark)`. Privzeto odloča sistem (`prefers-color-scheme`), `data-theme="light|dark"` na `<html>` ga preglasi. Pod nastavitvami organizacije lahko na posamezni napravi izbereš sistemsko, svetlo ali temno temo (`localStorage`); vgrajena skripta v `index.html` jo nastavi pred prvim izrisom. `theme-color` sledi `BRAND.themeColor` in `BRAND.themeColorDark`. Tisk, PDF in e-pošta so vedno svetli. Javna pristajalna stran nima preklopa in sledi sistemu.
 
-**How it switches.** Each colour token is `light-dark(light, dark)`. The system decides (`prefers-color-scheme`); `data-theme="light|dark"` on `<html>` overrides it. The app offers System, Hell and Dunkel under Einstellungen, Organisation, per device (`localStorage`), set before the first paint by the inline script in `index.html`. `theme-color` follows through `BRAND.themeColor` and `BRAND.themeColorDark`. Printing, PDFs and e-mails are always light. The public landing page has no switch and follows the system.
+**Pravilo ene rdeče:** rdeča označuje samo odstopanje ali napako. Na zaslonu brez težav je ni.
 
-**The One Red Rule.** Red marks a deviation or an error and nothing else. A screen without a problem has no red on it.
+**Pravilo besede:** nobeno stanje ni izraženo samo z barvo; vsako ima ikono in besedo (v redu, odstopanje, zamujeno, odprto, opravljeno).
 
-**The Word Rule.** No state is colour alone: every status carries its icon and its word (In Ordnung, Abweichung, Überfällig, Offen, Erledigt).
+## Tipografija
 
-## Typography
+**Naslovi:** Archivo (spremenljiva, širina 82 %, debelina 700) za naslove strani in razdelkov, čase listkov in velike gumbe: zgoščen tisk glave listka.
+**Besedilo in številke:** Atkinson Hyperlegible Next (spremenljiva) za vsako oznako, vnos in številko. Zasnovana je za slabovidne: 0 in O ter 1, l in I se razlikujejo, kar je pomembno pri hitrem delu in omejenem znanju jezika. Ničla je prečrtana.
 
-**Display:** Archivo (variable, set at 82 % width, weight 700) for page titles, section heads, ticket times and the big buttons: the condensed print of a ticket head.
-**Text and figures:** Atkinson Hyperlegible Next (variable) for every label, every input and every number. It was drawn for low-vision legibility: 0 and O, 1, l and I never look alike, which matters to staff with little German in a hurry. Its zero is slashed.
+Obe pisavi gostujemo lokalno iz @fontsource; brez zunanjih zahtev. Tabelarične številke veljajo za celotno besedilo.
 
-Both are self-hosted from @fontsource; no external requests. Tabular figures are on for the whole body.
+### Hierarhija
+- **Display** (700, 44 px namizno / 32 px telefon, 1,1): naslovi strani.
+- **Headline** (700, 24 px): naslovi razdelkov, časi listkov.
+- **Title** (700, 20 px): naslovi listkov, legende, veliki gumbi.
+- **Body** (400, 17 px, 1,5): besedilo, širina do 70ch.
+- **Label** (700, 15 px): oznake polj in stanj; vrstica zavihkov 14 px.
+- **Temperature** (700, 64 px, tabelarično): vrednost TemperatureInput.
 
-### Hierarchy
-- **Display** (700, 44 px desktop / 32 px phone, 1.1): page titles.
-- **Headline** (700, 24 px): section heads, ticket times.
-- **Title** (700, 20 px): ticket titles, legends, big buttons.
-- **Body** (400, 17 px, 1.5): text; prose measure up to 70ch.
-- **Label** (700, 15 px): field labels, status pills, tab bar (14 px).
-- **Temperature** (700, 64 px, tabular): the TemperatureInput value.
+## Postavitev
 
-## Layout
+Mreža 8 px s polkorakom 4 px (`--s-1` do `--s-8`). Polna širina strani s stranskim odmikom 48 px na računalniku in 16 px na telefonu. Prelom pri 860 px: zgoraj leva petrolejska letev širine 248 px (zložljiva na 72 px), spodaj zgornja petrolejska vrstica in spodnja vrstica zavihkov 64 px. Mreža listkov uporablja `auto-fill, minmax(240-260px, 1fr)`; na telefonu se zložijo čez celotno širino. Pregled na računalniku ohrani stranski stolpec 300 px (današnje stanje).
 
-8 px grid with a 4 px half step (`--s-1` to `--s-8`). Pages use the full width with 48 px side padding on desktop, 16 px on phones. Breakpoint 860 px: above it a 248 px petrol rail on the left (foldable to 72 px), below it a petrol top bar and a 64 px bottom tab bar. Ticket grids use `auto-fill, minmax(240-260px, 1fr)`; on phones tickets stack full width. The overview keeps a 300 px side column (Stand heute) on desktop.
+## Višina in globina
 
-## Elevation & Depth
+Plosko. Globino ustvarjata barva letve in papir na ploščicah. Sence so samo pri lebdečih elementih: plošče (`-12px 0 32px rgb(18 23 25 / 0.14)`), meniji in pogovorno okno dodatne potrditve (`0 12px 32px rgb(18 23 25 / 0.18)`). Listki nimajo sence; nosi jih perforirani rob.
 
-Flat. Depth comes from the rail colour and from paper against tile. Shadows exist only where something floats: sheets (`-12px 0 32px rgb(18 23 25 / 0.14)`), menus and the step-up dialog (`0 12px 32px rgb(18 23 25 / 0.18)`). Tickets have no shadow; their perforated edge carries them.
+## Oblike
 
-## Shapes
+Skoraj kvadratne: 2 px za oznake in vdolbine, 4 px za kontrole. Med vrsticami so črte 1 px, pod glavami tabel in strani pa črta 1,5 px. Listki imajo zgornjo pritrdilno črto 4 px (`--clip`), perforiran spodnji rob z zobci 8 px (`--perf`, maska CSS `--perf-mask`) in brez zaoblitve.
 
-Nearly square: 2 px for pills and wells, 4 px for controls. Rules are hairlines (1 px) between rows and a 1.5 px ink rule under table heads and the page head. Tickets: 4 px clip line on top (`--clip`), perforated bottom with 8 px teeth (`--perf`, a CSS mask `--perf-mask`), no radius.
+## Komponente
 
-## Components
+Gradniki so v `src/web/components/kit/` (ena datoteka `kit.css`); stanja so prikazana na `/design` za skrbnike, s povezavo iz nastavitev. Vhod so lastnosti, izhod dogodki; brez pridobivanja podatkov.
 
-All kit components live in `src/web/components/kit/` (one CSS file, `kit.css`) and are shown in their states at `/design` (admins, linked from the settings as "Gestaltung"). Props in, events out, no data fetching.
+- **BigAction:** gumb za palec, polna širina, 64 px, petrolejski; `secondary` je bel s temnim robom, `danger` termično rdeč. Neobvezna ikona in druga vrstica (`sub`). Onemogočeno in `busy` sta na 55 %.
+- **CheckTile:** zapadla kontrola kot listek. Čas z veliko pisavo, naslov, mesto, StatusPill in DueBadge oziroma rezultat ter puščica. Ves listek je gumb; zgornja črta glede na stanje postane jantarna, rdeča ali zelena. Zaključeni listki ostanejo z žigom (povečava 220 ms, edino gibanje gradnikov, izklopljeno pri zmanjšanem gibanju).
+- **TemperatureInput:** polje 96 px, tabelarične številke 64 px, enota v polju, spodaj »Omejitev: največ 7 °C« in nato »Znotraj omejitve« (zelena, kljukica) ali »Zunaj omejitve: evidentiraj odstopanje« (rdeča, opozorilo). Decimalna tipkovnica (`inputMode="decimal"`), vejica ali pika in gumb ± 64 px, saj številne tipkovnice nimajo minusa. `tempState()` in `parseTemp()` sta izvoženi in testirani.
+- **YesNo:** dve izbirni polji po 72 px; izbrano je mehko petrolejsko s 3 px robom. Neobvezni razlog se prikaže samo pri odgovoru, ki ga potrebuje.
+- **StatusPill:** ikona in beseda, 32 px, rob 1,5 px v barvi stanja na mehki podlagi.
+- **DueBadge:** »zapade ob 18:00«, »zapade čez 20 min«, »zamujeno od 13:30« (jantarno, krepko). `now` je lastnost.
+- **SignOff:** ime ali začetnice (obvezno, 56 px) in neobvezen podpis na obstoječem SignaturePad.
+- **DeviationNote:** rdečkasta plošča, oznaka »Odstopanje: 9 °C«, nato obvezni vprašanji »Kaj ni bilo v redu?« in »Kaj si storil?«.
+- **DayStrip:** dnevne kontrole kot časovno urejeni listki na letvi, vsak s časom in ikono stanja (naslov in beseda za bralnike zaslona in ob kazalcu), ter »Opravljenih 5 od 9 kontrol«. Na telefonu se vodoravno pomika.
+- **EmptyState:** ikona, namen seznama in eno dejanje za njegovo zapolnitev.
 
-- **BigAction**: the thumb button. Full width, 64 px, petrol; `secondary` is white with an ink border, `danger` is thermal red. Optional icon and a second line (`sub`). Disabled and `busy` dim to 55 %.
-- **CheckTile**: one due check as a ticket. Due time in display type, title, place, StatusPill plus DueBadge (or the result once recorded), chevron. The whole ticket is the button; the clip line turns amber, red or green with the state. Settled tickets stay and their pill is stamped on (220 ms scale-in; the kit's only motion; off with reduced motion).
-- **TemperatureInput**: 96 px field, 64 px tabular figures, unit inside the field, "Grenzwert: höchstens 7 °C" under it, then "Im Grenzwert" (green, tick) or "Außerhalb des Grenzwerts: Abweichung erfassen" (red, warning). Decimal number pad (`inputMode="decimal"`), comma or point, and a 64 px ± button because many phone number pads lack a minus. `tempState()` and `parseTemp()` are exported and tested.
-- **YesNo**: two 72 px native radios side by side; the chosen one turns petrol soft with a 3 px petrol border. An optional reason field appears only for the answer that needs one.
-- **StatusPill**: icon plus word, 32 px, 1.5 px border in the status colour on its soft tint.
-- **DueBadge**: "fällig 18:00", "fällig in 20 Min.", "überfällig seit 13:30" (amber, bold). `now` is a prop.
-- **SignOff**: name or initials (required, 56 px) and an optional signature on the existing SignaturePad.
-- **DeviationNote**: red-tinted panel, "Abweichung: 9 °C" pill, then "Was war nicht in Ordnung?" and "Was hast Du getan?", both required.
-- **DayStrip**: the day's checks as stubs on a rail in time order, each with time and status icon (title and word for screen readers and on hover), plus "5 von 9 Kontrollen erledigt". Scrolls sideways on phones.
-- **EmptyState**: icon, what the list is for, the one action that fills it.
+Komponente lupine: gumbi 48 px (glavni 56 px), vnosi 48 px z robom 1,5 px, obroba fokusa 3 px petrolejska (signalno rumena na letvi in temnih vrsticah), tabele s krepko glavo 15 px nad temno črto in vrsticami 48 px, plošče z desne, podnavigacija nastavitev kot zavihki 48 px s petrolejsko podčrtavo.
 
-Shell components: buttons 48 px (primary 56 px), inputs 48 px with a 1.5 px border, 3 px focus ring in petrol (signal yellow on the rail and dark bars), tables with a bold 15 px head over an ink rule and 48 px rows, sheets from the right, settings sub-navigation as 48 px tabs with a petrol underline.
+**PDF:** `src/server/pdf/brand.ts` preslika žetone za pdfkit (Atkinson Hyperlegible Next, z nadomestno Source Sans 3 za znake zunaj podmnožice latinice) in vektorsko izriše znak. `src/server/pdf/record.ts` izriše evidenco za inšpektorja: znak, naslov in obdobje levo, obrat desno, urejeno tabelo (krepka glava nad črto, tanke črte med vrsticami, glava na vsaki strani, označene vrstice rdeče) in »Stran x od y«.
 
-**PDF.** `src/server/pdf/brand.ts` mirrors the tokens for pdfkit (Atkinson Hyperlegible Next, falling back to Source Sans 3 for characters outside its Latin subset) and draws the mark as vectors. `src/server/pdf/record.ts` renders the inspector's record: mark, title and period left, business right, one calm table (bold head over an ink rule, hairlines between rows, head repeated per page, flagged rows in red) and "Seite x von y".
+## Priporočila in prepovedi
 
-## Do's and Don'ts
-
-- Do keep one BigAction per screen and put it where the thumb is (bottom of the form on phones).
-- Do show unit and limit next to every temperature, in words as well as colour.
-- Do keep done checks visible, stamped; never let a record silently disappear.
-- Don't use red for anything but deviations and errors; don't use petrol for status.
-- Don't add shadows, gradients, glass or rounded cards; paper on tile is the only depth.
-- Don't use emoji or Unicode symbols as icons; use lucide icons at stroke 2 to 2.5.
-- Do give every new colour token a light and a dark value, and check both themes before shipping.
-- Don't hard-code a colour or font outside `src/web/styles/tokens.css` (the PDF mirror in `src/server/pdf/brand.ts` is the one exception, because a server cannot read CSS).
-- Don't animate anything except the confirmation stamp and the sheet entrance.
+- Na vsakem zaslonu uporabi en BigAction na dosegu palca (na telefonu na dnu obrazca).
+- Ob vsaki temperaturi pokaži enoto in omejitev, z besedami in barvo.
+- Opravljene kontrole naj ostanejo vidne z žigom; zapis ne sme tiho izginiti.
+- Rdeče ne uporabljaj za nič razen odstopanj in napak, petrolejske pa ne za stanje.
+- Ne dodajaj senc, prelivov, stekla ali zaobljenih kartic; edina globina je papir na ploščicah.
+- Kot ikone ne uporabljaj emojijev ali znakov Unicode; uporabi ikone lucide z debelino 2 do 2,5.
+- Vsak nov barvni žeton potrebuje svetlo in temno vrednost; pred izdajo preveri obe temi.
+- Ne zapisuj fiksnih barv ali pisav zunaj `src/web/styles/tokens.css` (izjema je preslikava PDF v `src/server/pdf/brand.ts`, ker strežnik ne bere CSS).
+- Ne animiraj ničesar razen potrditvenega žiga in prihoda plošče.

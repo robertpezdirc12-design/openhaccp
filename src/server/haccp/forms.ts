@@ -47,6 +47,20 @@ export function nameFor(t: { key: string; name: string; pack_key: string | null 
   return (shipped && t.name === shipped.name && packTexts(lang, t.pack_key, t.key)?.name) || t.name;
 }
 
+/** Translate a recorded predefined action only when its stored text is still the exact historical label. */
+export function actionTextFor(action: { key?: string; text: string } | null, definition: TemplateDefinition, texts: TemplateTexts, lang: Lang): string {
+  if (!action) return '';
+  if (lang === 'sl' && action.key === 'findings' && action.text === 'In die Mängelliste übernommen') return 'Preneseno na seznam pomanjkljivosti';
+  const original = definition.correctiveActions.find((a) => a.key === action.key);
+  return original && original.label === action.text && action.key ? (texts.correctiveActions?.[action.key] ?? action.text) : action.text;
+}
+
+/** A generated finding keeps its historical field label; translate only an exact match. */
+export function findingTitleFor(title: string, fieldKey: string, definition: TemplateDefinition, texts: TemplateTexts): string {
+  const field = definition.fields.find((f) => f.key === fieldKey);
+  return field && field.label === title ? (texts.fields?.[fieldKey]?.label ?? title) : title;
+}
+
 /**
  * The capture form of a template for one unit: current version, resolved limits, suppliers for supplier choices and
  * the texts of the language. Used by the capture route and the offline bundle, so both show the same form.

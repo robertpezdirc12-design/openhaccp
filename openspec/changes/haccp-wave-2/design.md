@@ -2,100 +2,58 @@
 
 ## Context
 
-`haccp-core` (design.md of that change) is fully merged before this change starts. It gives: the engine in
-`src/server/haccp/` (`canonical`, `chain`, `evaluate`, `due`, `entries.recordEntry`, `query`, `pin`, `performer`,
-`limits`, `staffDue`), migrations `0002`–`0007`, the lane files under `src/server/routes/haccp/`, `src/shared/haccp/`,
-`src/web/pages/haccp/<folder>/`, the hourly housekeeping in `src/server/index.ts`, the inspector PDF
-(`src/server/pdf/inspection.ts`) and the pack installer. This change extends exactly those files and adds new ones; it
-never edits a shipped migration.
+`haccp-core` (design.md te spremembe) je pred začetkom v celoti združen. Vsebuje mehanizem v `src/server/haccp/` (`canonical`, `chain`, `evaluate`, `due`, `entries.recordEntry`, `query`, `pin`, `performer`, `limits`, `staffDue`), migracije `0002`–`0007`, datoteke področij pod `src/server/routes/haccp/`, `src/shared/haccp/`, `src/web/pages/haccp/<folder>/`, urno vzdrževanje v `src/server/index.ts`, PDF za pregled (`src/server/pdf/inspection.ts`) in namestitveni program paketov. Ta sprememba razširi natanko te datoteke in doda nove; nikoli ne ureja že izdane migracije.
 
-Inputs: `openhaccp-research/feature-gap.md` (gap matrix over DIE HACCP APP, CheckTouch, flowtify), the dossier
-(`gates`: offline capture on phones, append-only attributed log, one-tap inspector PDF, printable forms that look like
-paper; `risks`: staff with little German on shared or old phones).
+Vhodi: `openhaccp-research/feature-gap.md` (matrika razlik glede na DIE HACCP APP, CheckTouch, flowtify), dosje (`gates`: vnos brez povezave na telefonih, pripisana evidenca samo z dodajanjem, PDF za pregled z enim dotikom, tiskljivi obrazci podobni papirnatim; `risks`: osebje z malo znanja nemščine na skupnih ali starih telefonih).
 
-Goals: capture without network that an inspector can still trust; capture screens in the staff's language; the owner
-learns about problems without opening the app; structure for kitchens with rooms and a second site; sensors from any
-vendor; checklists and internal inspections; all built by six parallel lanes in one night.
+Cilji: vnos brez omrežja, ki mu pregledovalec lahko zaupa; zasloni v jeziku osebja; lastnik izve za težave brez odpiranja aplikacije; struktura za kuhinje s prostori in drugo lokacijo; senzorji katerega koli proizvajalca; kontrolni seznami in notranji pregledi; vse zgrajeno v šestih vzporednih področjih v eni noči.
 
-Non-goals: see proposal.md (vendor sensor hardware, franchise supervision, extra SSO, native apps, Reg. 853/2004, paid
-third-party services, and the "later" list).
+Ni cilj: glej proposal.md (strojna oprema senzorjev določenega proizvajalca, nadzor franšiz, dodatni SSO, izvorne aplikacije, Uredba 853/2004, plačljive storitve tretjih oseb in seznam »pozneje«).
 
 ## Decisions
 
-### D1 Principles kept
+### D1 Ohranjena načela
 
-- **One engine.** Incidents, checklists and audit rounds are templates of new categories (`incident`, `checklist`,
-  `audit`), not new record types. Sensor values that complete a due become ordinary entries. Findings are derived rows
-  of an audit entry, never a second record of the same fact.
-- **Append-only and chained.** Every new record that has legal weight is a `check_entry`. `sensor_reading` is
-  append-only too (trigger), but outside the chain: it is raw input; the entry it produced is chained.
-- **No backdating.** Offline entries keep the device time in `performed_at`; the late rule of `haccp-core`
-  (`recorded_at` after the window end, or more than `late_grace_minutes` after `performed_at`) is unchanged, so an entry
-  synced two hours later is "nachgetragen". The extra mark "offline erfasst" explains why, it does not excuse it.
-- **Limits with legal basis.** Sensors are judged by the same resolved limits as manual capture; nothing new is
-  hard-coded.
+- **En mehanizem.** Dogodki, kontrolni seznami in ogledi so predloge novih kategorij (`incident`, `checklist`, `audit`), ne nove vrste evidenc. Senzorske vrednosti, ki izpolnijo zapadlost, postanejo običajni vnosi. Pomanjkljivosti so izpeljane vrstice vnosa ogleda, nikoli druga evidenca istega dejstva.
+- **Samo dodajanje in veriga.** Vsak nov zapis s pravno težo je `check_entry`. Tudi `sensor_reading` je samo z dodajanjem (sprožilec), a zunaj verige: je surov vhod; vnos, ki ga je ustvaril, je v verigi.
+- **Brez antidatiranja.** Vnosi brez povezave ohranijo čas naprave v `performed_at`; pravilo poznega vnosa iz `haccp-core` (`recorded_at` po koncu okna ali več kot `late_grace_minutes` po `performed_at`) ostane, zato je vnos, sinhroniziran dve uri pozneje, »nachgetragen«. Dodatna oznaka »offline erfasst« pojasni razlog, ga ne opravičuje.
+- **Omejitve s pravno podlago.** Senzorji se ocenjujejo po enakih razrešenih omejitvah kot ročni vnos; nič novega ni trdo kodirano.
 
-### D2 Canonical form 2
+### D2 Kanonična oblika 2
 
-New entries are hashed with `v: 2`: the payload of form 1 plus `siteId`, `note`, `capture`. `check_entry` gets
-`canonical_version` (1 for every existing row, 2 for new rows); `verifyChain` picks the payload builder by that column,
-so old rows verify unchanged. `capture` is `null` for online capture, otherwise
-`{ mode: 'offline' | 'sensor', deviceId?, queuedAt?, clockSkewMs?, matchedDue?, dueConflict?, sourceId?, readingId? }`
-with absent keys omitted (canonical JSON sorts keys; `undefined` is not allowed, so builders drop absent keys).
-For sensor entries `performedBy` is `null` and `recordedBy` is `sensor:<source id>`. Names still never enter the hash.
+Novi vnosi dobijo zgoščeno vrednost z `v: 2`: vsebina oblike 1 ter `siteId`, `note`, `capture`. `check_entry` dobi `canonical_version` (1 za vse obstoječe vrstice, 2 za nove); `verifyChain` izbere graditelj vsebine po tem stolpcu, zato se stare vrstice preverijo nespremenjene. `capture` je `null` pri spletnem vnosu, sicer `{ mode: 'offline' | 'sensor', deviceId?, queuedAt?, clockSkewMs?, matchedDue?, dueConflict?, sourceId?, readingId? }`, z izpuščenimi manjkajočimi ključi (kanonični JSON razvrsti ključe; `undefined` ni dovoljen, zato graditelji manjkajoče ključe izpustijo). Pri senzorskih vnosih je `performedBy` enak `null`, `recordedBy` pa `sensor:<source id>`. Imena še vedno nikoli niso del zgoščene vrednosti.
 
-### D3 Sites and areas
+### D3 Lokacije in območja
 
-An organisation has one or more **sites** (Standort); every organisation gets one site named like the organisation in
-migration 0008 and `haccp_settings.default_site_id`. **Areas** (Bereich, Raum) belong to a site. Equipment belongs to a
-site and optionally an area. A template has `site_id` (null = every site) and `area_id` (for organisation-scope
-templates such as cleaning; equipment-scope templates take the area of the unit). Closed days have `site_id` (null =
-every site). Dues and entries carry `site_id`. The hash chain stays per organisation (one sequence, one head), so
-moving a unit between sites never touches the record. Station accounts are bound to a site through `station_profile`.
+Organizacija ima eno ali več **lokacij** (Standort); vsaka dobi lokacijo s svojim imenom v migraciji 0008 in `haccp_settings.default_site_id`. **Območja** (Bereich, Raum) pripadajo lokaciji. Naprava pripada lokaciji in po potrebi območju. Predloga ima `site_id` (null = vse lokacije) in `area_id` (za predloge na ravni organizacije, kot je čiščenje; predloge na ravni naprave prevzamejo območje naprave). Dnevi zaprtja imajo `site_id` (null = vse lokacije). Zapadlosti in vnosi vsebujejo `site_id`. Veriga zgoščenih vrednosti ostane po organizaciji (eno zaporedje, ena glava), zato premik naprave med lokacijami nikoli ne spremeni evidence. Računi postaj so vezani na lokacijo prek `station_profile`.
 
-### D4 Offline is a client feature with a strict server
+### D4 Delo brez povezave je funkcija odjemalca s strogim strežnikom
 
-The service worker only serves the app shell and static assets. Data for offline capture comes from an explicit
-bundle (`GET /sync/bundle`) stored in IndexedDB, not from cached API responses. Entries go into a device queue and are
-sent through `POST /sync/entries`, which runs every item through `recordEntry`. The server never trusts the device:
-it re-evaluates, re-checks the PIN, measures the device clock and decides matching and conflicts. Nothing a person
-captured is dropped silently: either it becomes an entry, or a manager discards it with a reason that goes to the
-audit log with the full captured content.
+Storitveni delavec streže samo lupino in statična sredstva. Podatki za vnos brez povezave prihajajo iz izrecnega paketa (`GET /sync/bundle`), shranjenega v IndexedDB, ne iz predpomnjenih odgovorov API. Vnosi gredo v čakalno vrsto naprave in prek `POST /sync/entries`, ki vsak element obdela z `recordEntry`. Strežnik napravi nikoli ne zaupa: znova oceni, preveri PIN, izmeri uro naprave ter odloči o ujemanju in sporih. Nič, kar oseba vnese, se ne zavrže tiho: bodisi postane vnos bodisi ga vodja zavrže z razlogom, ki skupaj s celotno vneseno vsebino pride v revizijski dnevnik.
 
-### D5 Languages only where staff work
+### D5 Jeziki samo tam, kjer dela osebje
 
-Translated: Heute (tiles, staff actions), the capture sheet, batch round, performer picker, PIN pad, offline banners,
-sync conflicts, incident form. German stays: navigation rail, Plan, Team, Protokoll, Abweichungen, Export, settings,
-every PDF and CSV, e-mails (owners), server problem titles. Template texts of shipped packs are translated when the
-organisation's German text still equals the pack text; texts an owner wrote stay German (translation of own templates
-is a later change).
+Prevedeno: Danes (ploščice, dejanja osebja), plošča vnosa, skupinski obhod, izbira izvajalca, tipkovnica PIN, obvestila o delu brez povezave, spori sinhronizacije, obrazec dogodka. Nemški ostanejo: navigacijska vrstica, Načrt, Ekipa, Evidenca, Odstopanja, Izvoz, nastavitve, vsak PDF in CSV, e-pošta (lastniki), naslovi strežniških težav. Besedila predlog priloženih paketov so prevedena, kadar je nemško besedilo organizacije še enako besedilu paketa; besedila, ki jih je napisal lastnik, ostanejo nemška (prevajanje lastnih predlog je poznejša sprememba).
 
-### D6 E-mail only, from an outbox
+### D6 Samo e-pošta iz izhodne vrste
 
-Notifications are e-mails through the existing transport (`src/server/mail/transport.ts`), queued in a
-`notification` outbox with a unique dedupe key, sent by a five-minute loop. No push, no SMS (proposal). Bodies name
-people only by initials.
+Obvestila so e-poštna sporočila prek obstoječega transporta (`src/server/mail/transport.ts`), v čakalni vrsti `notification` z enoličnim ključem za odpravo dvojnikov, poslana v petminutni zanki. Brez potisnih obvestil in SMS (predlog). Vsebina osebe navaja samo z začetnicami.
 
-### D7 Ingest is narrow
+### D7 Omejen sprejem meritev
 
-One token per source, one source per unit and template field, readings in °C. The endpoint stores readings, may
-complete an open due, may raise an alarm. It never creates a deviation itself: a deviation needs a person and a
-corrective action, so an alarm creates a due "measure by hand" instead, and the manual entry runs the normal
-deviation flow.
+En žeton na vir, en vir na napravo in polje predloge, meritve v °C. Končna točka shrani meritve, lahko opravi odprto zapadlost in sproži alarm. Sama nikoli ne ustvari odstopanja: odstopanje potrebuje osebo in korektivni ukrep, zato alarm namesto tega ustvari zapadlost »izmeri ročno«, ročni vnos pa poteka po običajnem postopku odstopanja.
 
-## 1. Database schema
+## 1. Shema podatkovne baze
 
-Conventions as in `haccp-core` (`uuidv7()`, `organization_id` on every table, `updated_at` with `ov_bump_updated_at`,
-`date` for legal days, `numeric(5,1)` temperatures, `ov_reject_change` for immutable tables). Kysely types go into
-`src/server/db.ts`.
+Dogovori kot v `haccp-core` (`uuidv7()`, `organization_id` v vsaki tabeli, `updated_at` z `ov_bump_updated_at`, `date` za pravno pomembne dneve, temperature `numeric(5,1)`, `ov_reject_change` za nespremenljive tabele). Tipi Kysely sodijo v `src/server/db.ts`.
 
-| File | Content |
+| Datoteka | Vsebina |
 |---|---|
-| `0008_haccp_sites.sql` | `site`, `area`, `station_profile`; site and area columns on `equipment`, `check_template`, `closed_day`, `check_due`, `inspector_link`; `check_due.origin`, postpone and note columns; re-created unique indexes |
-| `0009_haccp_entry_v2.sql` | `check_entry`: `canonical_version`, `site_id`, `note`, `capture`, `via = 'sensor'`, nullable performer for sensors; template categories `incident`, `checklist`, `audit`; `sync_receipt` |
+| `0008_haccp_sites.sql` | `site`, `area`, `station_profile`; stolpca lokacije in območja na `equipment`, `check_template`, `closed_day`, `check_due`, `inspector_link`; `check_due.origin`, stolpca prestavitve in opombe; znova ustvarjeni enolični indeksi |
+| `0009_haccp_entry_v2.sql` | `check_entry`: `canonical_version`, `site_id`, `note`, `capture`, `via = 'sensor'`, izvajalec pri senzorjih lahko null; kategorije predlog `incident`, `checklist`, `audit`; `sync_receipt` |
 | `0010_haccp_findings.sql` | `finding` |
-| `0011_haccp_notify.sql` | notification settings on `haccp_settings`, `notification_pref`, `notification`, `file.valid_until` |
-| `0012_haccp_sensors.sql` | `sensor_source`, `sensor_reading` (append-only), `sensor_alarm` |
+| `0011_haccp_notify.sql` | nastavitve obvestil na `haccp_settings`, `notification_pref`, `notification`, `file.valid_until` |
+| `0012_haccp_sensors.sql` | `sensor_source`, `sensor_reading` (samo dodajanje), `sensor_alarm` |
 
 ### 0008_haccp_sites.sql
 
@@ -117,7 +75,7 @@ insert into site (organization_id, name, street, postal_code, city)
   select id, name, street, postal_code, city from organization;
 alter table haccp_settings add column default_site_id uuid references site(id);
 update haccp_settings s set default_site_id = (select id from site where organization_id = s.organization_id);
--- ov_seed_builtin_roles (create or replace) also inserts the first site and sets default_site_id for new organisations.
+-- ov_seed_builtin_roles (create or replace) za nove organizacije vstavi tudi prvo lokacijo in nastavi default_site_id.
 
 create table area (
   id uuid primary key default uuidv7(),
@@ -159,7 +117,7 @@ alter table check_due
   add column site_id uuid references site(id),
   add column origin text not null default 'plan' check (origin in ('plan','follow_up','one_off','sensor')),
   add column note text check (length(note) <= 300),
-  add column postponed_from timestamptz,          -- the window_end before the postponement
+  add column postponed_from timestamptz,          -- window_end pred prestavitvijo
   add column postpone_reason text check (length(postpone_reason) between 3 and 300),
   add column postponed_by uuid references app_user(id),
   add column created_by uuid references app_user(id);
@@ -174,7 +132,7 @@ drop index check_due_slot_key;
 create unique index check_due_slot_key on check_due (template_id, equipment_id, site_id, due_on, slot) nulls not distinct where origin = 'plan';
 create index check_due_site_day_idx on check_due (site_id, due_on, status);
 
-alter table inspector_link add column site_id uuid references site(id);   -- null = every site
+alter table inspector_link add column site_id uuid references site(id);   -- null = vsaka lokacija
 ```
 
 ### 0009_haccp_entry_v2.sql
@@ -192,7 +150,7 @@ alter table check_entry drop constraint check_entry_via_check,
   add constraint check_entry_sensor_ok check (via <> 'sensor' or outcome = 'ok'),
   add constraint check_entry_v2_site check (canonical_version = 1 or site_id is not null);
 create index check_entry_site_time_idx on check_entry (site_id, performed_at desc) where site_id is not null;
--- Existing rows keep site_id null (form 1); queries read coalesce(entry.site_id, due.site_id, equipment.site_id, default site).
+-- Obstoječe vrstice ohranijo site_id null (oblika 1); poizvedbe berejo coalesce(entry.site_id, due.site_id, equipment.site_id, default site).
 
 alter table check_template drop constraint check_template_category_check,
   add constraint check_template_category_check check (category in ('chill','freeze','goods_in','core_temp','hot_holding','cooling','raw_egg','cleaning','pests','frying_oil','calibration','maintenance','water','retained_sample','incident','checklist','audit','other'));
@@ -208,11 +166,10 @@ create table sync_receipt (
   primary key (organization_id, client_id),
   check ((status = 'recorded') = (entry_id is not null))
 );
-create index sync_receipt_created_idx on sync_receipt (created_at);   -- pruned after 30 days
+create index sync_receipt_created_idx on sync_receipt (created_at);   -- očiščeno po 30 dneh
 ```
 
-The append-only trigger on `check_entry` fires on row changes only; `alter table … add column` does not rewrite rows
-through it. The test reset and tenant purge already disable triggers.
+Sprožilec samo za dodajanje na `check_entry` se sproži le ob spremembah vrstic; `alter table … add column` vrstic ne prepiše prek njega. Ponastavitev testov in čiščenje najemnika sprožilce že onemogočita.
 
 ### 0010_haccp_findings.sql
 
@@ -222,10 +179,10 @@ create table finding (
   organization_id uuid not null references organization(id),
   entry_id uuid not null references check_entry(id),
   field_key text not null,
-  title text not null check (length(title) between 1 and 200),     -- field label at the time of the audit
+  title text not null check (length(title) between 1 and 200),     -- oznaka polja ob času ogleda
   site_id uuid not null references site(id),
   area_id uuid references area(id),
-  responsible text check (length(responsible) <= 120),            -- free text like dish_version.responsible
+  responsible text check (length(responsible) <= 120),            -- prosto besedilo kot dish_version.responsible
   due_on date,
   note text check (length(note) <= 1000),
   status text not null default 'open' check (status in ('open','done')),
@@ -246,7 +203,7 @@ create trigger zz_bump_updated_at before update on finding for each row execute 
 ```sql
 alter table haccp_settings
   add column daily_report_time text not null default '21:00' check (daily_report_time ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'),
-  add column reminder_minutes smallint not null default 30 check (reminder_minutes between 0 and 240),   -- 0 = off
+  add column reminder_minutes smallint not null default 30 check (reminder_minutes between 0 and 240),   -- 0 = izklopljeno
   add column escalation_hours smallint not null default 24 check (escalation_hours between 1 and 168);
 
 create table notification_pref (
@@ -276,7 +233,7 @@ create table notification (
   unique (organization_id, user_id, kind, dedupe_key)
 );
 create index notification_queue_idx on notification (next_attempt_at) where status in ('queued','sending');
-create index notification_created_idx on notification (created_at);   -- pruned after 90 days
+create index notification_created_idx on notification (created_at);   -- očiščeno po 90 dneh
 
 alter table file add column valid_until date;
 create index file_valid_until_idx on file (organization_id, valid_until) where valid_until is not null and superseded_at is null;
@@ -293,7 +250,7 @@ create table sensor_source (
   template_id uuid not null references check_template(id),
   field_key text not null check (field_key ~ '^[a-z][a-z0-9_]{0,39}$'),
   token_prefix text not null check (token_prefix ~ '^[a-z0-9]{8}$'),
-  token_hash text not null unique,                 -- sha256 hex of the full token; the token is shown once
+  token_hash text not null unique,                 -- sha256 hex celotnega žetona; žeton se prikaže enkrat
   alarm_after_minutes smallint not null default 30 check (alarm_after_minutes between 5 and 240),
   silence_minutes smallint not null default 60 check (silence_minutes between 15 and 1440),
   last_seen_at timestamptz,
@@ -324,9 +281,9 @@ create table sensor_alarm (
   source_id uuid not null references sensor_source(id),
   kind text not null check (kind in ('limit','silent')),
   opened_at timestamptz not null default now(),
-  since timestamptz not null,                      -- first out-of-limit reading, or last reading before the silence
+  since timestamptz not null,                      -- prva meritev zunaj omejitve ali zadnja pred molkom
   peak_value numeric(5,1),
-  due_id uuid references check_due(id),            -- the "measure by hand" due of a limit alarm
+  due_id uuid references check_due(id),            -- zapadlost »izmeri ročno« alarma omejitve
   status text not null default 'open' check (status in ('open','closed')),
   closed_at timestamptz,
   close_reason text check (close_reason in ('recovered','acknowledged','source_archived')),
@@ -341,325 +298,239 @@ create unique index sensor_alarm_one_open on sensor_alarm (source_id, kind) wher
 create trigger zz_bump_updated_at before update on sensor_alarm for each row execute function ov_bump_updated_at();
 ```
 
-### GDPR wiring (W0)
+### Povezave GDPR (W0)
 
-- `ART15_TABLES` gains `notification_pref`, `notification` (via the linked account `app_user.person_id`; subject,
-  kind, status, time; bodies are left out of the export because they describe the business, not the person).
-- `sync_receipt` holds `user_id` and a device id; it is operational, references accounts rather than persons and is
-  pruned after 30 days; the GDPR coverage test lists it as "account data, pruned".
-- `finding.responsible` is free text; the Art. 15 export does not search free text (same rule as
-  `dish_version.responsible`, documented in the record of processing).
-- Anonymisation: no new person columns. Sensor entries have no person. Housekeeping prunes `notification` after 90
-  days and `sync_receipt` after 30 days.
+- `ART15_TABLES` dobi `notification_pref`, `notification` (prek povezanega računa `app_user.person_id`; zadeva, vrsta, stanje, čas; telesa so iz izvoza izpuščena, ker opisujejo obrat in ne osebe).
+- `sync_receipt` vsebuje `user_id` in ID naprave; je operativen, se nanaša na račune namesto oseb in se očisti po 30 dneh; test pokritosti GDPR ga navaja kot »podatki računa, čiščeni«.
+- `finding.responsible` je prosto besedilo; izvoz po členu 15 ne išče po prostem besedilu (isto pravilo kot pri `dish_version.responsible`, dokumentirano v evidenci dejavnosti obdelave).
+- Anonimizacija: brez novih stolpcev osebe. Senzorski vnosi nimajo osebe. Vzdrževanje očisti `notification` po 90 dneh in `sync_receipt` po 30 dneh.
 
-## 2. Shared schema and engine changes (W0)
+## 2. Spremembe skupne sheme in mehanizma (W0)
 
-### Template definition (`src/shared/haccp/fields.ts`)
+### Definicija predloge (`src/shared/haccp/fields.ts`)
 
 ```ts
-type NotApplicable = { na: true; reason: string };          // reason 3..200; value of any field with allowNa
+type NotApplicable = { na: true; reason: string };          // razlog 3..200; vrednost katerega koli polja z allowNa
 type Field =
-  | …haccp-core field types, each value field may carry allowNa?: boolean
-  | { key: string; type: 'heading'; label: string }                                    // section title, no value
-  | { key: string; type: 'info'; label: string; text: string /* ≤ 1000 */; imageFileId?: string };  // no value
+  | …vrste polj haccp-core, vsako polje z vrednostjo lahko vsebuje allowNa?: boolean
+  | { key: string; type: 'heading'; label: string }                                    // naslov razdelka, brez vrednosti
+  | { key: string; type: 'info'; label: string; text: string /* ≤ 1000 */; imageFileId?: string };  // brez vrednosti
 type TemplateDefinition = {
   …haccp-core,
-  fields: Field[];             // 1..60 (was 20); at least one value field
-  photoOnDeviation?: boolean;  // a deviation needs correctiveAction.photoFileId
-  findings?: boolean;          // only category 'audit': failed check lines become findings
+  fields: Field[];             // 1..60 (prej 20); vsaj eno polje z vrednostjo
+  photoOnDeviation?: boolean;  // odstopanje potrebuje correctiveAction.photoFileId
+  findings?: boolean;          // samo kategorija 'audit': neuspešne vrstice preverjanja postanejo pomanjkljivosti
 };
 type StoredCorrectiveAction = { key?: string; text?: string; photoFileId?: string };
 ```
 
-Evaluation: a value `{ na: true, reason }` produces no check line and is listed in `evaluation.notApplicable`
-(field keys). A required field answered "trifft nicht zu" counts as answered. `heading` and `info` never appear in
-`values`. `evaluate` moves to `src/shared/haccp/evaluate.ts` (pure, already free of server imports);
-`src/server/haccp/evaluate.ts` re-exports it, so the device evaluates offline with exactly the server's code.
+Ocena: vrednost `{ na: true, reason }` ne ustvari vrstice preverjanja in je navedena v `evaluation.notApplicable` (ključi polj). Obvezno polje z odgovorom »trifft nicht zu« šteje za odgovorjeno. `heading` in `info` se nikoli ne pojavita v `values`. `evaluate` se premakne v `src/shared/haccp/evaluate.ts` (čista funkcija, že brez strežniških uvozov); `src/server/haccp/evaluate.ts` jo znova izvozi, tako da naprava brez povezave ocenjuje z natanko isto kodo kot strežnik.
 
-`findings: true` (audit): the entry's outcome is `deviation` when a check line fails, the server sets
-`corrective_action = { key: 'findings', text: 'In die Mängelliste übernommen' }`, creates one `finding` per failed
-check line (title = field label, `due_on` = entry day + 7 days, site and area of the entry), audits
-`finding.created`, and creates **no** `deviation` row; escalation and the inspector PDF read findings instead.
+`findings: true` (ogled): rezultat vnosa je `deviation`, kadar vrstica preverjanja ni uspešna; strežnik nastavi `corrective_action = { key: 'findings', text: 'In die Mängelliste übernommen' }`, ustvari po en `finding` na neuspešno vrstico (naslov = oznaka polja, `due_on` = dan vnosa + 7 dni, lokacija in območje vnosa), zabeleži `finding.created` in **ne** ustvari vrstice `deviation`; eskalacija in PDF za pregled namesto tega bereta pomanjkljivosti.
 
-### Schedules (`src/shared/haccp/schedule.ts`, `src/server/haccp/due.ts`)
+### Urniki (`src/shared/haccp/schedule.ts`, `src/server/haccp/due.ts`)
 
 ```ts
 type Schedule = …haccp-core
-  | { kind: 'every_n_days'; n: number /* 2..90 */; anchor: string /* YYYY-MM-DD, first occurrence */ }
-  | { kind: 'months'; every: 2 | 3 | 6 | 12; day: number /* 1..31, clamped */; anchorMonth: string /* YYYY-MM */ };
+  | { kind: 'every_n_days'; n: number /* 2..90 */; anchor: string /* YYYY-MM-DD, prva ponovitev */ }
+  | { kind: 'months'; every: 2 | 3 | 6 | 12; day: number /* 1..31, omejeno */; anchorMonth: string /* YYYY-MM */ };
 ```
 
-- `every_n_days`: occurrences `anchor + k·n`; slot `day`; `due_on` = occurrence; window `[occurrence 00:00,
-  occurrence + n 00:00)`; generated when `ensureDue(day)` runs on any day inside that window; an occurrence on a closed
-  day moves to the next open day inside the window, none → no row.
-- `months`: generated in months `m` where `(months(anchorMonth → m)) mod every = 0`; slot `month`; same window and
-  closed-day rule as `monthly`.
-- Sites: `ensureDue(db, org, day)` loops over active sites; organisation-scope templates with `site_id` null create one
-  due per site; equipment-scope templates create dues for assigned units of every site; closed days apply when
-  `site_id` is null or equals the due's site.
+- `every_n_days`: ponovitve `anchor + k·n`; termin `day`; `due_on` = ponovitev; okno `[ponovitev 00:00, ponovitev + n 00:00)`; ustvari se, ko `ensureDue(day)` teče kateri koli dan v oknu; ponovitev na dan zaprtja se premakne na naslednji odprti dan znotraj okna, če ga ni, ni vrstice.
+- `months`: ustvari se v mesecih `m`, kjer `(months(anchorMonth → m)) mod every = 0`; termin `month`; enako okno in pravilo dneva zaprtja kot pri `monthly`.
+- Lokacije: `ensureDue(db, org, day)` obišče aktivne lokacije; predloge na ravni organizacije z `site_id` null ustvarijo eno zapadlost na lokacijo; predloge na ravni naprave ustvarijo zapadlosti za dodeljene naprave vseh lokacij; dnevi zaprtja veljajo, ko je `site_id` null ali enak lokaciji zapadlosti.
 
-### Engine functions
+### Funkcije mehanizma
 
-| File | Change |
+| Datoteka | Sprememba |
 |---|---|
-| `canonical.ts`, `chain.ts` | payload v2 (D2); `verifyChain` uses `canonical_version` per row |
-| `entries.ts` | `recordEntry` input gains `siteId?`, `note?`, `capture?`, `correctiveAction.photoFileId`; site resolution `due.site_id → equipment.site_id → input.siteId → default site`; refuses deviation without photo when `photoOnDeviation` (422 `photo-required`); creates findings for audit templates; option `{ fromSync: { skewMs, deviceId, queuedAt } }`: future check on `performedAt − skewMs`, a `done`/`skipped` due records without due (`capture.dueConflict`), an entry without due for a scheduled template is matched to the open or missed due of the same template, unit and site whose window contains `performedAt` (`capture.matchedDue = true`) |
-| `sensorEntries.ts` (new) | `recordSensorEntry(tx, source, reading, dueId)`: via `sensor`, no performer, `recorded_by_label = 'Fühler <name>'`, values `{ [field_key]: value }`, refuses (returns null) unless the evaluation is `ok` |
-| `findings.ts` (new) | `createFindings(tx, entry, definition, evaluation)` |
-| `due.ts` | sites, `every_n_days`, `months`, `origin`; `postponeDue(tx, actor, dueId, reason)`; `createOneOffDue(tx, actor, input)`; `createSensorDue(tx, source, note)`; `areaCompletionValues(definition)` |
-| `forms.ts` (new, extracted from `checks.ts` of haccp-core) | `captureFormFor(db, org, templateId, equipmentId, lang)` with resolved limits and `texts` |
-| `today.ts` (new, extracted from `checks.ts`) | `todayFor(db, actor, day, siteId)` used by Heute and the offline bundle |
-| `query.ts` | `entriesInRange` gains `siteId`, `areaId`, `capture` marks, `note`; `haccpCounts` gains `openFindings`, `overdueFindings`, `sensorAlarms` |
+| `canonical.ts`, `chain.ts` | vsebina v2 (D2); `verifyChain` uporablja `canonical_version` posamezne vrstice |
+| `entries.ts` | vhod `recordEntry` dobi `siteId?`, `note?`, `capture?`, `correctiveAction.photoFileId`; določitev lokacije `due.site_id → equipment.site_id → input.siteId → privzeta lokacija`; ob `photoOnDeviation` zavrne odstopanje brez fotografije (422 `photo-required`); ustvari pomanjkljivosti za predloge ogleda; možnost `{ fromSync: { skewMs, deviceId, queuedAt } }`: preverjanje prihodnosti na `performedAt − skewMs`, zapadlost `done`/`skipped` ustvari vnos brez zapadlosti (`capture.dueConflict`), vnos brez zapadlosti za načrtovano predlogo pa se dodeli odprti ali zamujeni zapadlosti iste predloge, naprave in lokacije, katere okno vsebuje `performedAt` (`capture.matchedDue = true`) |
+| `sensorEntries.ts` (novo) | `recordSensorEntry(tx, source, reading, dueId)`: prek `sensor`, brez izvajalca, `recorded_by_label = 'Fühler <name>'`, vrednosti `{ [field_key]: value }`, zavrne (vrne null), razen če je ocena `ok` |
+| `findings.ts` (novo) | `createFindings(tx, entry, definition, evaluation)` |
+| `due.ts` | lokacije, `every_n_days`, `months`, `origin`; `postponeDue(tx, actor, dueId, reason)`; `createOneOffDue(tx, actor, input)`; `createSensorDue(tx, source, note)`; `areaCompletionValues(definition)` |
+| `forms.ts` (novo, izločeno iz `checks.ts` haccp-core) | `captureFormFor(db, org, templateId, equipmentId, lang)` z razrešenimi omejitvami in `texts` |
+| `today.ts` (novo, izločeno iz `checks.ts`) | `todayFor(db, actor, day, siteId)`, uporabljeno za Danes in paket brez povezave |
+| `query.ts` | `entriesInRange` dobi `siteId`, `areaId`, oznake `capture`, `note`; `haccpCounts` dobi `openFindings`, `overdueFindings`, `sensorAlarms` |
 
-Postponable categories (`labels.ts` `POSTPONABLE_CATEGORIES`): `cleaning`, `pests`, `calibration`, `maintenance`,
-`checklist`, `audit`, `other`. Never: temperature, goods-in, cooking, cooling, raw egg, frying oil, water, samples,
-incident.
+Kategorije, ki jih je mogoče prestaviti (`labels.ts` `POSTPONABLE_CATEGORIES`): `cleaning`, `pests`, `calibration`, `maintenance`, `checklist`, `audit`, `other`. Nikoli: temperatura, prejem blaga, toplotna obdelava, ohlajanje, surova jajca, olje za cvrtje, voda, vzorci, dogodek.
 
-`areaCompletionValues(def)` returns the values to record, or null: every `yes_no` field with `expected: true` gets
-`true`, optional fields of any other kind stay empty; a required field of any other kind, rules, `findings` or
-`photoOnDeviation` block it, and so does a template without a yes-expected `yes_no` field.
+`areaCompletionValues(def)` vrne vrednosti za vnos ali null: vsako polje `yes_no` z `expected: true` dobi `true`, neobvezna polja drugih vrst ostanejo prazna; obvezno polje druge vrste, pravila, `findings` ali `photoOnDeviation` to preprečijo, prav tako predloga brez polja `yes_no`, ki pričakuje da.
 
-### Packs (`src/server/packs/common.ts`, W0)
+### Paketi (`src/server/packs/common.ts`, W0)
 
-Two templates every organisation gets (installed by `installPack` for every pack, and once at server start for
-organisations that finished onboarding and lack the key; additive, audited `pack.installed` with actor "System"):
+Dve predlogi, ki ju dobi vsaka organizacija (namesti ju `installPack` za vsak paket ter enkrat ob zagonu strežnika za organizacije z zaključeno nastavitvijo, ki nimajo ključa; dodajalno, revizija `pack.installed` z akterjem »System«):
 
-- `incident` "Vorfall melden" (category `incident`, on demand): choice `kind` (every option `deviation: true`:
-  Fremdkörper, Schädlinge gesehen, Gerät ausgefallen, Ware verdorben oder verdächtig, Beschwerde eines Gastes, Sonstiges),
-  text `description` (required), photo `photo`, corrective action suggestions; basis VO (EG) 852/2004 Art. 5 Abs. 2
-  Buchst. e and Art. 19 VO (EG) 178/2002. Every report is a deviation with an immediate action.
-- `internal_audit` "Betriebsbegehung" (category `audit`, schedule `monthly` day 1, `findings: true`):
-  headings and about 25 yes/no items with `expected: true` and `allowNa`, written fresh from Reg. 852/2004 Annex II
-  chapters I, II, V, VIII, IX and the BfR leaflet (building, cleanliness, personal hygiene, storage, labelling,
-  waste, pests).
+- `incident` »Vorfall melden« (kategorija `incident`, po potrebi): izbira `kind` (vse možnosti `deviation: true`: Fremdkörper, Schädlinge gesehen, Gerät ausgefallen, Ware verdorben oder verdächtig, Beschwerde eines Gastes, Sonstiges), besedilo `description` (obvezno), fotografija `photo`, predlogi korektivnih ukrepov; podlaga Uredba (ES) št. 852/2004, člen 5, odst. 2, točka e in člen 19 Uredbe (ES) št. 178/2002. Vsaka prijava je odstopanje s takojšnjim ukrepom.
+- `internal_audit` »Betriebsbegehung« (kategorija `audit`, urnik `monthly` prvi dan, `findings: true`): naslovi in približno 25 točk da/ne z `expected: true` in `allowNa`, na novo napisane na podlagi Priloge II, poglavij I, II, V, VIII, IX Uredbe 852/2004 in informativnega lista BfR (stavba, čistoča, osebna higiena, shranjevanje, označevanje, odpadki, škodljivci).
 
-### Translation helper (`src/shared/haccp/i18n.ts`, W0)
+### Pomožna funkcija za prevode (`src/shared/haccp/i18n.ts`, W0)
 
 ```ts
 export const LANGS = ['de','en','tr','pl','ro','uk','ar'] as const;
 export type Lang = (typeof LANGS)[number];
 export const RTL: ReadonlySet<Lang> = new Set(['ar']);
-export interface TemplateTexts {               // all optional; only translated strings are present
+export interface TemplateTexts {               // vse neobvezno; prisotni so samo prevedeni nizi
   name?: string; intro?: string;
   fields?: Record<string, { label?: string; help?: string; text?: string; options?: Record<string, string> }>;
   correctiveActions?: Record<string, string>;
 }
-/** Translated strings whose German original equals the organisation's current German text, string by string. */
+/** Prevedeni nizi, katerih nemški izvirnik je enak trenutnemu nemškemu besedilu organizacije, po posameznih nizih. */
 export function localizeTexts(current: TemplateDefinition & { name: string }, packGerman: (TemplateDefinition & { name: string }) | null, packTexts: TemplateTexts | null): TemplateTexts;
 export function applyTexts<T extends TemplateDefinition>(def: T, texts: TemplateTexts | null): T;
 ```
 
-Pack catalogs: `src/server/packs/i18n/<lang>.ts` exports `Record<'<packKey>/<templateKey>', TemplateTexts>`
-(`common/incident`, `restaurant/chill`, …); `src/server/packs/i18n/index.ts` exports `packTexts(lang, packKey,
-templateKey)`.
+Katalogi paketov: `src/server/packs/i18n/<lang>.ts` izvozi `Record<'<packKey>/<templateKey>', TemplateTexts>` (`common/incident`, `restaurant/chill`, …); `src/server/packs/i18n/index.ts` izvozi `packTexts(lang, packKey, templateKey)`.
 
-## 3. API additions
+## 3. Dodatki API
 
-All under `/api/v1`, zod schemas with OpenAPI `schema`, writes audited in the same transaction. Schema names live in
-the shared file named in the lane table.
+Vse pod `/api/v1`, sheme zod z OpenAPI `schema`, zapisi revidirani v isti transakciji. Imena shem so v skupni datoteki, navedeni v tabeli področij.
 
-### Capture (`checks.ts`, module `checks`, W1)
+### Vnos (`checks.ts`, modul `checks`, W1)
 
-| Method | Path | Level | Request | Response |
+| Metoda | Pot | Raven | Zahteva | Odgovor |
 |---|---|---|---|---|
-| GET | /checks/today | read | `todayQuery` + `siteId?` | `todayView` + areas (id, name, colour, completable count), `siteId`, sites the user may switch to |
-| GET | /checks/templates/:id | read | `captureQuery` + `lang?` | `captureForm` + `texts` |
-| POST | /checks/entries | write | `entryCreate` + `note?`, `siteId?`, `correctiveAction.photoFileId?` | `entry`; 422 `photo-required` |
-| POST | /checks/due/:id/postpone | plan or deviations write | `duePostpone` (reason) | `due`; 409 `not-postponable`, `already-postponed` |
-| POST | /checks/due | plan or deviations write | `dueCreate` (templateId, equipmentId?, siteId?, dueOn ≤ today+365, time?, note?) | `due` (201) |
-| POST | /checks/areas/:id/complete | write | `areaComplete` (performer?) | `areaCompleteResult` (recorded, skipped with reason) |
-| PATCH | /checks/me/language | write (own linked person) | `languageSet` (language) | 204 |
+| GET | /checks/today | branje | `todayQuery` + `siteId?` | `todayView` + območja (id, ime, barva, število zaključljivih), `siteId`, lokacije, na katere lahko uporabnik preklopi |
+| GET | /checks/templates/:id | branje | `captureQuery` + `lang?` | `captureForm` + `texts` |
+| POST | /checks/entries | pisanje | `entryCreate` + `note?`, `siteId?`, `correctiveAction.photoFileId?` | `entry`; 422 `photo-required` |
+| POST | /checks/due/:id/postpone | pisanje plan ali deviations | `duePostpone` (reason) | `due`; 409 `not-postponable`, `already-postponed` |
+| POST | /checks/due | pisanje plan ali deviations | `dueCreate` (templateId, equipmentId?, siteId?, dueOn ≤ today+365, time?, note?) | `due` (201) |
+| POST | /checks/areas/:id/complete | pisanje | `areaComplete` (performer?) | `areaCompleteResult` (zabeleženo, preskočeno z razlogom) |
+| PATCH | /checks/me/language | pisanje (lastna povezana oseba) | `languageSet` (language) | 204 |
 
-`POST /checks/files` joins `IDEMPOTENT_ROUTES` (photo upload from the queue retries with the same key).
-Area completion runs in one transaction: every eligible open due of today at the area gets an entry whose values are
-the expected answers; ineligible dues are listed as skipped; audit `due.area_completed` (area, count) next to the
-`check.recorded` events.
+`POST /checks/files` se pridruži `IDEMPOTENT_ROUTES` (nalaganje fotografije iz čakalne vrste se ponavlja z istim ključem). Zaključek območja poteka v eni transakciji: vsaka primerna odprta današnja zapadlost območja dobi vnos s pričakovanimi odgovori; neprimerne zapadlosti so navedene kot preskočene; poleg dogodkov `check.recorded` se zabeleži `due.area_completed` (območje, število).
 
-### Offline sync (`sync.ts`, module `checks`, W2)
+### Sinhronizacija brez povezave (`sync.ts`, modul `checks`, W2)
 
-| Method | Path | Level | Request | Response |
+| Metoda | Pot | Raven | Zahteva | Odgovor |
 |---|---|---|---|---|
-| GET | /sync/bundle | read | `bundleQuery` (siteId?, langs?) | `offlineBundle` |
-| POST | /sync/entries | write | `syncRequest` | `syncResponse` |
-| POST | /sync/discarded | write + approver | `syncDiscard` | 204 |
-| GET | /manifest.webmanifest (outside `/api`, `manifest.ts`) | public | – | web app manifest from `src/shared/brand.ts` |
+| GET | /sync/bundle | branje | `bundleQuery` (siteId?, langs?) | `offlineBundle` |
+| POST | /sync/entries | pisanje | `syncRequest` | `syncResponse` |
+| POST | /sync/discarded | pisanje + odobritelj | `syncDiscard` | 204 |
+| GET | /manifest.webmanifest (zunaj `/api`, `manifest.ts`) | javno | – | manifest spletne aplikacije iz `src/shared/brand.ts` |
 
-`offlineBundle = { generatedAt, serverNow, siteId, lateGraceMinutes, sites, areas, equipment, closedDays (next 7 days),
-today: todayView for today and tomorrow, forms: captureForm[] (every active template × assigned unit of the site, incl.
-on-demand and incident), texts: { [lang]: { [formKey]: TemplateTexts } }, performers: [{ id, displayName, initials,
-hasPin, locked, preferredLanguage }] }`. No staff records, no phone numbers, no e-mail addresses.
+`offlineBundle = { generatedAt, serverNow, siteId, lateGraceMinutes, sites, areas, equipment, closedDays (naslednjih 7 dni), today: todayView za danes in jutri, forms: captureForm[] (vsaka aktivna predloga × dodeljena naprava lokacije, vključno s predlogami po potrebi in dogodki), texts: { [lang]: { [formKey]: TemplateTexts } }, performers: [{ id, displayName, initials, hasPin, locked, preferredLanguage }] }`. Brez dokazil osebja, telefonskih številk in e-poštnih naslovov.
 
 `syncRequest`:
 
 ```ts
-{ deviceId: string;              // ^[A-Za-z0-9-]{8,64}$, random per installation
-  deviceNow: string;             // device clock when sending, ISO 8601
-  items: Array<{                 // 1..50, the device sends oldest performedAt first
-    clientId: string;            // uuid, created at capture, stable across retries
+{ deviceId: string;              // ^[A-Za-z0-9-]{8,64}$, naključno na namestitev
+  deviceNow: string;             // ura naprave ob pošiljanju, ISO 8601
+  items: Array<{                 // 1..50, naprava najprej pošlje najstarejši performedAt
+    clientId: string;            // uuid, ustvarjen ob vnosu, stalen pri ponovitvah
     kind: 'entry' | 'skip';
-    queuedAt: string;            // device clock at capture
-    entry?: EntryCreate & { note?: string; siteId?: string };   // photo fields hold file ids uploaded before
+    queuedAt: string;            // ura naprave ob vnosu
+    entry?: EntryCreate & { note?: string; siteId?: string };   // polja fotografij vsebujejo prej naložene ID-je datotek
     skip?: { dueId: string; reason: string };
-    performer?: { personId: string; pin: string };               // station accounts only
+    performer?: { personId: string; pin: string };               // samo računi postaj
   }> }
 ```
 
-`syncResponse = { serverNow, clockSkewMs, results: [{ clientId, status: 'recorded' | 'duplicate' | 'obsolete' |
-'conflict', entryId?, code?, detail? }] }`.
+`syncResponse = { serverNow, clockSkewMs, results: [{ clientId, status: 'recorded' | 'duplicate' | 'obsolete' | 'conflict', entryId?, code?, detail? }] }`.
 
-Server rules, per item in its own transaction, in request order:
+Pravila strežnika za vsak element v lastni transakciji, po vrstnem redu zahteve:
 
-1. `sync_receipt` exists for `clientId` → `duplicate` with the stored entry id (retries are safe).
-2. `clockSkewMs = deviceNow − server receive time`. Stored on every offline entry; `|skew| > 120 000` marks the entry
-   "Gerätezeit weicht ab". `performedAt` is stored as sent (device time). The future rule (5 min) is applied to
-   `performedAt − clockSkewMs`; the 30-day rule to `performedAt` as sent.
-3. Performer: personal account → its linked person (no PIN). Station → `performer` required; the PIN is verified once
-   per `(personId, pin)` pair per request with `verifyPin` (one failed pair counts once toward the lockout); a wrong or
-   locked PIN gives `conflict` `pin-invalid` / `pin-locked` for every item of that pair; an archived or inactive
-   person gives `conflict` `performer-inactive`.
-4. `recordEntry(…, { fromSync })` with `capture = { mode: 'offline', deviceId, queuedAt, clockSkewMs, matchedDue?,
-   dueConflict? }`. A due already `done` or `skipped` does not block: the measurement is recorded without due.
-   Template versions: the version current at `performedAt` is used (the newest version created before it).
-5. `kind: 'skip'`: due `open`/`missed` → skipped as in haccp-core; due `done`/`skipped` → `obsolete`.
-6. Validation problems that a person must fix (`corrective-action-required`, `photo-required`,
-   `performed-in-future`, `performed-too-old`, `due-not-found`) → `conflict` with the problem code.
-7. `recorded` and `obsolete` write `sync_receipt`; conflicts do not, so the item can be resent after a fix.
+1. `sync_receipt` za `clientId` obstaja → `duplicate` s shranjenim ID-jem vnosa (ponovitve so varne).
+2. `clockSkewMs = deviceNow − čas prejema strežnika`. Shrani se pri vsakem vnosu brez povezave; `|skew| > 120 000` vnos označi »Gerätezeit weicht ab«. `performedAt` se shrani tako, kot je poslan (čas naprave). Pravilo prihodnjega časa (5 min) se uporablja za `performedAt − clockSkewMs`; 30-dnevno pravilo za poslani `performedAt`.
+3. Izvajalec: osebni račun → povezana oseba (brez PIN). Postaja → obvezen `performer`; PIN se z `verifyPin` preveri enkrat za vsak par `(personId, pin)` na zahtevo (en neuspešen par šteje enkrat pri zaklepu); napačen ali zaklenjen PIN da `conflict` `pin-invalid` / `pin-locked` za vse elemente para; arhivirana ali neaktivna oseba da `conflict` `performer-inactive`.
+4. `recordEntry(…, { fromSync })` s `capture = { mode: 'offline', deviceId, queuedAt, clockSkewMs, matchedDue?, dueConflict? }`. Zapadlost, ki je že `done` ali `skipped`, ne blokira: meritev se zabeleži brez zapadlosti. Različice predlog: uporabi se različica, veljavna ob `performedAt` (najnovejša, ustvarjena pred tem).
+5. `kind: 'skip'`: zapadlost `open`/`missed` → preskočena kot v haccp-core; zapadlost `done`/`skipped` → `obsolete`.
+6. Težave validacije, ki jih mora oseba popraviti (`corrective-action-required`, `photo-required`, `performed-in-future`, `performed-too-old`, `due-not-found`) → `conflict` s kodo težave.
+7. `recorded` in `obsolete` zapišeta `sync_receipt`; spori ga ne, zato je mogoče element po popravku znova poslati.
 
-`syncDiscard = { deviceId, clientId, reason (3..300), summary: { kind, templateId, equipmentId?, performedAt, values,
-performerPersonId? }, approver?: { personId, pin } }`: allowed when the actor has `deviations:write`, or a station
-sends an `approver` whose person has kitchen role `owner` or `kitchen_lead` and a valid PIN. Writes `sync_receipt`
-status `discarded` and audit `sync.discarded` with `summary` as diff, so the content is kept in the audit log.
+`syncDiscard = { deviceId, clientId, reason (3..300), summary: { kind, templateId, equipmentId?, performedAt, values, performerPersonId? }, approver?: { personId, pin } }`: dovoljeno, kadar ima akter `deviations:write` ali postaja pošlje `approver`, katerega oseba ima vlogo v kuhinji `owner` ali `kitchen_lead` in veljavni PIN. Zapiše `sync_receipt` s stanjem `discarded` in revizijo `sync.discarded` z `summary` kot razliko, tako da vsebina ostane v revizijskem dnevniku.
 
-### Sites, areas, stations (`sites.ts`, module `plan`, stations `settings`, W4)
+### Lokacije, območja, postaje (`sites.ts`, modul `plan`, postaje `settings`, W4)
 
-GET/POST /sites, PATCH /sites/:id (If-Match), POST /sites/:id/archive (409 `last-site`, 409 `site-in-use` while active
-units are assigned); GET /areas?siteId, POST /areas, PATCH /areas/:id (If-Match), POST /areas/:id/archive (units and
-templates of the area lose the area); GET /stations (settings read: station accounts with profile), PUT
-/stations/:userId (settings write, `stationProfile`: siteId, defaultLanguage, languages).
+GET/POST /sites, PATCH /sites/:id (If-Match), POST /sites/:id/archive (409 `last-site`, 409 `site-in-use`, dokler so dodeljene aktivne naprave); GET /areas?siteId, POST /areas, PATCH /areas/:id (If-Match), POST /areas/:id/archive (napravam in predlogam območja se dodelitev območja odstrani); GET /stations (branje settings: računi postaj s profilom), PUT /stations/:userId (pisanje settings, `stationProfile`: siteId, defaultLanguage, languages).
 
-### Plan additions (`plan.ts`, module `plan`, W4)
+### Dodatki načrta (`plan.ts`, modul `plan`, W4)
 
-`equipmentCreate|Patch` gain `siteId`, `areaId`; `templateCreate|Patch` gain `siteId`, `areaId`; `closedDayCreate`
-gains `siteId`; schedule kinds as §2; template definitions with the new field types and flags.
-POST /plan/templates/:id/copy (`templateCopy`: name, siteId?) → new template, version 1 = current definition, no
-units assigned, `pack_key` null, audit `template.copied`. POST /plan/equipment/:id/copy (`equipmentCopy`: name?,
-siteId?, areaId?) → new unit with the same kind, profile and template assignments ("Kühlschrank 1 (Kopie)"), audit
-`equipment.copied`. GET/PATCH /plan/settings gain `defaultSiteId`.
+`equipmentCreate|Patch` dobita `siteId`, `areaId`; `templateCreate|Patch` dobita `siteId`, `areaId`; `closedDayCreate` dobi `siteId`; vrste urnikov kot v §2; definicije predlog z novimi vrstami polj in oznakami.
+POST /plan/templates/:id/copy (`templateCopy`: name, siteId?) → nova predloga, različica 1 = trenutna definicija, brez dodeljenih naprav, `pack_key` null, revizija `template.copied`. POST /plan/equipment/:id/copy (`equipmentCopy`: name?, siteId?, areaId?) → nova naprava z enako vrsto, profilom in dodelitvami predlog ("Kühlschrank 1 (Kopie)"), revizija `equipment.copied`. GET/PATCH /plan/settings dobita `defaultSiteId`.
 
-### Record, deviations, findings (`record.ts`, `deviations.ts`, `findings.ts`, W5)
+### Evidenca, odstopanja, pomanjkljivosti (`record.ts`, `deviations.ts`, `findings.ts`, W5)
 
-| Method | Path | Module, level | Request | Response |
+| Metoda | Pot | Modul, raven | Zahteva | Odgovor |
 |---|---|---|---|---|
-| GET | /record/entries | checks read | + `siteId`, `areaId`, `capture` (online/offline/sensor), `clockSkew` | `entryList` with marks and note |
-| GET | /record/entries/:id/pdf | checks read | – | PDF of one entry (A4 portrait) |
-| GET | /record/series | checks read | `seriesQuery` (equipmentId, from, to ≤ 92 days) | `series` (entry points, sensor readings, limit band, gaps) |
-| GET | /deviations | deviations read | + `kind` (check/incident/all), `siteId` | `deviationList` |
-| GET | /findings | deviations read | `findingListQuery` (status, siteId, overdue, cursor) | `findingList` |
-| GET | /findings/:id | deviations read | – | `findingDetail` (with entry) |
-| PATCH | /findings/:id | deviations write (If-Match) | `findingPatch` (responsible, dueOn, note) | `findingDetail` |
-| POST | /findings/:id/close | deviations write | `findingClose` (note) | `findingDetail` |
+| GET | /record/entries | checks branje | + `siteId`, `areaId`, `capture` (online/offline/sensor), `clockSkew` | `entryList` z oznakami in opombo |
+| GET | /record/entries/:id/pdf | checks branje | – | PDF enega vnosa (A4 pokončno) |
+| GET | /record/series | checks branje | `seriesQuery` (equipmentId, from, to ≤ 92 dni) | `series` (točke vnosov, meritve senzorjev, pas omejitve, vrzeli) |
+| GET | /deviations | deviations branje | + `kind` (check/incident/all), `siteId` | `deviationList` |
+| GET | /findings | deviations branje | `findingListQuery` (status, siteId, overdue, cursor) | `findingList` |
+| GET | /findings/:id | deviations branje | – | `findingDetail` (z vnosom) |
+| PATCH | /findings/:id | deviations pisanje (If-Match) | `findingPatch` (responsible, dueOn, note) | `findingDetail` |
+| POST | /findings/:id/close | deviations pisanje | `findingClose` (note) | `findingDetail` |
 
-### Export (`exports.ts`, `inspect.ts`, W6)
+### Izvoz (`exports.ts`, `inspect.ts`, W6)
 
-`inspectionExportRequest`, `csvExportQuery`, `inspectorLinkCreate` gain `siteId?` (null = all sites, one section per
-site). New: GET /exports/checks.xlsx (same query as CSV, one sheet, typed number and date cells, written by
-`src/server/haccp-export/xlsx.ts` with `node:zlib`, read back in tests with `src/shared/xlsx.ts`); GET
-/exports/blank-form.pdf (`blankFormQuery`: templateId, equipmentIds?, from, days 1..31) → printable empty form.
-The XLSX download is audited as `export.csv` with `format: 'xlsx'`; the blank form holds no data and is not audited. The inspection PDF adds: marks "offline erfasst", "Fühler", "Gerätezeit weicht ab (±n min)", postponed dues with
-reason, one-off and sensor dues, an incidents section, a findings section (opened, closed, open at the end of the
-range), sensor alarms, the note column. CSV and XLSX add columns `Standort`, `Bereich`, `Bemerkung`, `Erfassung`,
-`Gerätezeit-Abweichung (min)`.
+`inspectionExportRequest`, `csvExportQuery`, `inspectorLinkCreate` dobijo `siteId?` (null = vse lokacije, en razdelek na lokacijo). Novo: GET /exports/checks.xlsx (ista poizvedba kot CSV, en list, tipizirane številske in datumske celice, zapisuje `src/server/haccp-export/xlsx.ts` z `node:zlib`, v testih prebere `src/shared/xlsx.ts`); GET /exports/blank-form.pdf (`blankFormQuery`: templateId, equipmentIds?, from, days 1..31) → prazen obrazec za tisk.
+Prenos XLSX se zabeleži kot `export.csv` z `format: 'xlsx'`; prazen obrazec nima podatkov in se ne revidira. PDF za pregled doda oznake »offline erfasst«, »Fühler«, »Gerätezeit weicht ab (±n min)«, prestavljene zapadlosti z razlogom, enkratne in senzorske zapadlosti, razdelke dogodkov, pomanjkljivosti (odprte, zaključene, odprte ob koncu obdobja), alarme senzorjev in stolpec opombe. CSV in XLSX dodata stolpce `Standort`, `Bereich`, `Bemerkung`, `Erfassung`, `Gerätezeit-Abweichung (min)`.
 
-### Notifications (`notify.ts`, W3)
+### Obvestila (`notify.ts`, W3)
 
-| Method | Path | Level | Request | Response |
+| Metoda | Pot | Raven | Zahteva | Odgovor |
 |---|---|---|---|---|
-| GET | /notify/prefs | signed in, not station | – | `notifyPrefs` (email, kinds with enabled and default) |
-| PUT | /notify/prefs | signed in, not station | `notifyPrefsSet` | `notifyPrefs`; audit `notification_pref.updated` |
-| POST | /notify/test | signed in, not station, 3 per hour | – | 202 |
-| GET | /notify/settings | plan read | – | `notifySettings` (dailyReportTime, reminderMinutes, escalationHours, mailPaused) |
-| PATCH | /notify/settings | plan write (If-Match) | `notifySettingsPatch` | `notifySettings`; audit `haccp_settings.updated` |
-| GET | /notify/outbox | plan write | `outboxQuery` | last 100 notifications without bodies |
-| POST | /notify/unsubscribe | public, rate limited | `{ token }` | 204 |
+| GET | /notify/prefs | prijavljen, ni postaja | – | `notifyPrefs` (email, vrste z enabled in default) |
+| PUT | /notify/prefs | prijavljen, ni postaja | `notifyPrefsSet` | `notifyPrefs`; revizija `notification_pref.updated` |
+| POST | /notify/test | prijavljen, ni postaja, 3 na uro | – | 202 |
+| GET | /notify/settings | plan branje | – | `notifySettings` (dailyReportTime, reminderMinutes, escalationHours, mailPaused) |
+| PATCH | /notify/settings | plan pisanje (If-Match) | `notifySettingsPatch` | `notifySettings`; revizija `haccp_settings.updated` |
+| GET | /notify/outbox | plan pisanje | `outboxQuery` | zadnjih 100 obvestil brez vsebine |
+| POST | /notify/unsubscribe | javno, omejena pogostost | `{ token }` | 204 |
 
-### Sensors (`sensors.ts`, module `plan`; `ingest.ts`, token; W3)
+### Senzorji (`sensors.ts`, modul `plan`; `ingest.ts`, žeton; W3)
 
-GET /sensors (sources with last value, last seen, open alarms), POST /sensors (`sensorCreate`: name, equipmentId,
-templateId, fieldKey, alarmAfterMinutes, silenceMinutes → `sensorCreated` with the token once), PATCH /sensors/:id
-(If-Match), POST /sensors/:id/rotate-token (token once), POST /sensors/:id/archive (closes open alarms with
-`source_archived`), GET /sensors/:id/readings (from, to ≤ 31 days), GET /sensors/alarms (status), POST
-/sensors/alarms/:id/close (`alarmClose`: note) → `acknowledged`. Creating a source refuses a template that has
-required value fields other than `fieldKey`, or a `fieldKey` that is not a temperature field (422
-`template-not-sensor-ready`).
+GET /sensors (viri z zadnjo vrednostjo, zadnjo zaznavo, odprtimi alarmi), POST /sensors (`sensorCreate`: name, equipmentId, templateId, fieldKey, alarmAfterMinutes, silenceMinutes → `sensorCreated` z enkrat prikazanim žetonom), PATCH /sensors/:id (If-Match), POST /sensors/:id/rotate-token (žeton enkrat), POST /sensors/:id/archive (odprte alarme zaključi z `source_archived`), GET /sensors/:id/readings (from, to ≤ 31 dni), GET /sensors/alarms (status), POST /sensors/alarms/:id/close (`alarmClose`: note) → `acknowledged`. Ustvarjanje vira zavrne predlogo z obveznimi polji vrednosti poleg `fieldKey` ali `fieldKey`, ki ni temperaturno polje (422 `template-not-sensor-ready`).
 
-### Changed chassis routes (W0)
+### Spremenjene poti ogrodja (W0)
 
-`GET /auth/me` adds `staffLanguage` (linked person's preferred language or null) and `stationProfile` (siteId,
-defaultLanguage, languages) for station accounts. `GET /overview/counts` adds `openFindings`, `overdueFindings`,
-`sensorAlarms`. `src/server/routes/documents.ts` `filePatch` gains `validUntil` (W3).
+`GET /auth/me` doda `staffLanguage` (želeni jezik povezane osebe ali null) in `stationProfile` (siteId, defaultLanguage, languages) za račune postaj. `GET /overview/counts` doda `openFindings`, `overdueFindings`, `sensorAlarms`. `filePatch` v `src/server/routes/documents.ts` dobi `validUntil` (W3).
 
-## 4. Ingest contract
+## 4. Pogodba sprejema meritev
 
 ```
 POST /api/v1/ingest/readings
-Authorization: Bearer ohs_<prefix8>_<secret43>      (token of one sensor source; shown once)
+Authorization: Bearer ohs_<prefix8>_<secret43>      (žeton enega senzorskega vira; prikazan enkrat)
 Content-Type: application/json                      (≤ 256 KB)
 { "readings": [ { "at": "2026-12-15T06:55:00+01:00", "value": 4.3 }, … ] }   // 1..500
 ```
 
-- `at`: ISO 8601 with offset or `Z`; accepted within `[now − 7 days, now + 5 min]`. `value`: °C, −50…300, rounded to
-  one decimal. No unit field: the source is configured in °C.
-- 202 `{ "accepted": n, "duplicates": n, "rejected": [ { "index": i, "code": "at-in-future" | "at-too-old" |
-  "value-out-of-range" } ] }`. A reading with the same `at` for the source is a duplicate (unique key), so a gateway may
-  resend a whole buffer.
-- 401 `invalid-token` for an unknown, rotated or archived source; 413 for a larger body; 429 after 120 requests per
-  minute per token. No session, no cookie, no CSRF; the route is excluded from session auth and listed in OpenAPI with
-  tag `ingest` and a bearer scheme.
-- Processing, synchronous in the request after the readings are stored (`src/server/sensors/process.ts`):
-  1. `last_seen_at`, `last_value` updated; an open `silent` alarm closes as `recovered`.
-  2. Auto-record: for each new reading in time order, an `open` due with `origin = 'plan'` of the source's template and
-     unit whose window contains `at` gets one entry through `recordSensorEntry` if the value is within the resolved limit
-     (first in-range reading wins). Out of limit → no entry; the due stays open for a person.
-  3. Limit alarm: when every reading of the source in `[latest − alarm_after_minutes, latest]` is outside the limit and
-     the first reading of that run is at least `alarm_after_minutes` old, and no limit alarm is open: open
-     `sensor_alarm` (kind `limit`, `since`, `peak_value`), create a due with origin `sensor` for the template and unit
-     (slot = local HH:MM of now, window 120 minutes, note "Fühler meldet 9,4 °C seit 35 Minuten – bitte von Hand
-     messen"), queue `sensor_alarm` notifications, audit `sensor_alarm.opened` (actor "Fühler <name>").
-  4. Recovery: an open limit alarm closes as `recovered` when a reading is back within the limit and its due is
-     `done`; the manual entry has run the normal deviation flow.
-- Silence: the notification loop opens a `silent` alarm when an active source has no reading for `silence_minutes`
-  (and the site has no closed day), with a notification; it closes with the next reading.
-- Alarm-after default 30 minutes absorbs defrost cycles and door openings; the owner can set 5 to 240.
+- `at`: ISO 8601 z odmikom ali `Z`; sprejeto znotraj `[now − 7 days, now + 5 min]`. `value`: °C, −50…300, zaokroženo na eno decimalko. Polja za enoto ni: vir je nastavljen na °C.
+- 202 `{ "accepted": n, "duplicates": n, "rejected": [ { "index": i, "code": "at-in-future" | "at-too-old" | "value-out-of-range" } ] }`. Meritev z enakim `at` za vir je dvojnik (enolični ključ), zato lahko prehod znova pošlje celoten medpomnilnik.
+- 401 `invalid-token` za neznan, zamenjan ali arhiviran vir; 413 za večje telo; 429 po 120 zahtevah na minuto na žeton. Brez seje, piškotka ali CSRF; pot je izvzeta iz avtentikacije seje in v OpenAPI navedena z oznako `ingest` in shemo bearer.
+- Obdelava, sinhrono v zahtevi po shranitvi meritev (`src/server/sensors/process.ts`):
+  1. `last_seen_at`, `last_value` se posodobita; odprti alarm `silent` se zaključi kot `recovered`.
+  2. Samodejni vnos: za vsako novo meritev po času odprta zapadlost `open` z `origin = 'plan'` za predlogo in napravo vira, katere okno vsebuje `at`, dobi vnos prek `recordSensorEntry`, če je vrednost znotraj razrešene omejitve (obvelja prva ustrezna meritev). Zunaj omejitve → brez vnosa; zapadlost ostane odprta za osebo.
+  3. Alarm omejitve: ko so vse meritve vira v `[latest − alarm_after_minutes, latest]` zunaj omejitve, je prva meritev tega niza stara vsaj `alarm_after_minutes` in ni odprtega alarma omejitve: odpri `sensor_alarm` (vrsta `limit`, `since`, `peak_value`), ustvari zapadlost z izvorom `sensor` za predlogo in napravo (termin = trenutni lokalni HH:MM, okno 120 minut, opomba »Fühler meldet 9,4 °C seit 35 Minuten – bitte von Hand messen«), dodaj obvestila `sensor_alarm` v čakalno vrsto in zabeleži `sensor_alarm.opened` (akter »Fühler <name>«).
+  4. Obnovitev: odprti alarm omejitve se zaključi kot `recovered`, ko je meritev spet znotraj omejitve in je njegova zapadlost `done`; ročni vnos je šel skozi običajni postopek odstopanja.
+- Molk: zanka obvestil odpre alarm `silent` z obvestilom, ko aktivni vir `silence_minutes` nima meritve (in lokacija nima dneva zaprtja); zaključi se z naslednjo meritvijo.
+- Privzeta zakasnitev alarma 30 minut pokrije cikle odtaljevanja in odpiranje vrat; lastnik lahko nastavi od 5 do 240.
 
-## 5. Offline design (W2, used by W1)
+## 5. Zasnova dela brez povezave (W2, uporablja W1)
 
-### Service worker (`src/web/public/sw.js`, served at `/sw.js`, scope `/`)
+### Storitveni delavec (`src/web/public/sw.js`, na `/sw.js`, obseg `/`)
 
-- Registered from `src/web/main.tsx` (W0) only in production builds and only on HTTPS or localhost.
-- Cache `ohaccp-shell-v1`: on install `/` (the app shell `index.html`); on fetch:
-  - navigation requests: network first with a 4-second timeout, fallback to the cached shell;
-  - same-origin GET `/assets/*` (hashed by Vite) and font files: cache first, stored on first use; at most 300 entries,
-    oldest removed first;
-  - everything under `/api/` and `/pruefung/`: never cached, passed through;
-  - other requests: passed through.
-- New version: `skipWaiting` only after the page posts `ready-to-update`, which it does when the queue is empty; the
-  page shows "Neue Version – neu laden" otherwise after the next successful sync.
-- Manifest from `GET /manifest.webmanifest` (name, short name, theme colour, `start_url: '/'`, `display: standalone`,
-  icons from the brand files); `src/web/index.html` links it (W0).
+- Registriran iz `src/web/main.tsx` (W0) samo v produkcijskih gradnjah in samo prek HTTPS ali localhost.
+- Predpomnilnik `ohaccp-shell-v1`: ob namestitvi `/` (lupina aplikacije `index.html`); ob zahtevi:
+  - navigacijske zahteve: najprej omrežje s časovno omejitvijo 4 sekunde, sicer predpomnjena lupina;
+  - GET `/assets/*` istega izvora (zgoščena imena Vite) in pisave: najprej predpomnilnik, shranjevanje ob prvi uporabi; največ 300 vnosov, najstarejši se odstranijo najprej;
+  - vse pod `/api/` in `/pruefung/`: nikoli v predpomnilnik, zahteve se posredujejo naprej;
+  - druge zahteve: posredujejo se naprej.
+- Nova različica: `skipWaiting` šele, ko stran pošlje `ready-to-update`, kar stori pri prazni čakalni vrsti; sicer po naslednji uspešni sinhronizaciji pokaže »Neue Version – neu laden«.
+- Manifest iz `GET /manifest.webmanifest` (ime, kratko ime, barva teme, `start_url: '/'`, `display: standalone`, ikone iz datotek znamke); `src/web/index.html` ga poveže (W0).
 
-### Device storage (`src/web/offline/`, IndexedDB database `openhaccp`, version 1)
+### Shramba naprave (`src/web/offline/`, baza IndexedDB `openhaccp`, različica 1)
 
-| Store | Key | Content |
+| Shramba | Ključ | Vsebina |
 |---|---|---|
-| `bundle` | `<orgId>:<siteId>` | the last `offlineBundle` with `fetchedAt` |
+| `bundle` | `<orgId>:<siteId>` | zadnji `offlineBundle` s `fetchedAt` |
 | `queue` | `clientId` | `{ clientId, orgId, userId, kind, queuedAt, performedAt, entry?, skip?, performer?: { personId, pinCipher, iv }, photos: [{ fieldKey, blobId, fileId? }], state: 'pending' \| 'sending' \| 'conflict', attempts, lastError?: { code, detail }, summary: { templateName, equipmentName, performerName } }` |
-| `blobs` | `blobId` | photo `Blob` (JPEG, resized to ≤ 1600 px by the capture sheet before storing) |
-| `meta` | key | `deviceId` (random, created once), `deviceKey` (non-extractable AES-GCM 256 `CryptoKey`), `lastSyncAt`, `clockSkewMs` |
+| `blobs` | `blobId` | fotografija `Blob` (JPEG, plošča vnosa jo pred shranitvijo zmanjša na največ 1600 px) |
+| `meta` | ključ | `deviceId` (naključen, enkrat ustvarjen), `deviceKey` (neizvozljiv `CryptoKey` AES-GCM 256), `lastSyncAt`, `clockSkewMs` |
 
-- Limits: at most 500 queued items and 150 MB of photos; capture refuses beyond that with "Speicher voll – bitte online
-  gehen". The oldest pending item older than 24 hours shows a warning banner; older than 25 days a red banner (the
-  server refuses after 30 days).
-- `src/web/offline/index.ts` (interface by W0, implementation by W2):
+- Omejitve: največ 500 elementov v čakalni vrsti in 150 MB fotografij; vnos prek omejitve zavrne z »Speicher voll – bitte online gehen«. Najstarejši čakajoči element, starejši od 24 ur, pokaže opozorilno pasico; starejši od 25 dni rdečo (strežnik po 30 dneh zavrne).
+- `src/web/offline/index.ts` (vmesnik W0, izvedba W2):
 
 ```ts
 export interface SubmitResult { state: 'sent'; entry: Entry } | { state: 'queued'; clientId: string }
@@ -672,171 +543,113 @@ export function useSyncState(): { online: boolean; pending: number; conflicts: n
 export function useConflicts(): { items: QueueItemView[]; resend(clientId: string, performer?: { personId: string; pin: string }): Promise<void>; discard(clientId: string, reason: string, approver?: { personId: string; pin: string }): Promise<void> };
 ```
 
-`submitEntry` tries the network first (online path of haccp-core, `Idempotency-Key = clientId`); on a network error or
-timeout (8 s) it queues. A server answer (2xx or 4xx) is never queued: 4xx is shown at once as in haccp-core.
+`submitEntry` najprej poskusi omrežje (spletna pot haccp-core, `Idempotency-Key = clientId`); ob omrežni napaki ali prekoračitvi časa (8 s) vnos postavi v čakalno vrsto. Odgovor strežnika (2xx ali 4xx) nikoli ne gre v čakalno vrsto: 4xx se takoj prikaže kot v haccp-core.
 
-### Sync loop
+### Zanka sinhronizacije
 
-Runs on `online`, on app start, every 60 seconds while items are pending, and before sign-out. Upload photos first
-(`POST /checks/files` with `Idempotency-Key = blobId`), put the file ids into the values, then send up to 50 items per
-request ordered by `performedAt`. Results: `recorded`/`duplicate`/`obsolete` → remove item, blobs and PIN cipher;
-`conflict` → `state = 'conflict'` with code, shown in the conflict list; HTTP 401 → stop and ask for sign-in (items
-wait for the same user); 5xx or network → back off 1, 2, 5, 10 minutes. The server's `clockSkewMs` is stored; above
-2 minutes Heute shows "Uhr des Geräts prüfen".
+Zažene se ob `online`, zagonu aplikacije, vsakih 60 sekund, dokler elementi čakajo, in pred odjavo. Najprej naloži fotografije (`POST /checks/files` z `Idempotency-Key = blobId`), doda ID-je datotek v vrednosti, nato pošlje do 50 elementov na zahtevo po vrstnem redu `performedAt`. Rezultati: `recorded`/`duplicate`/`obsolete` → odstrani element, podatke fotografij in šifrirani PIN; `conflict` → `state = 'conflict'` s kodo, prikazano na seznamu sporov; HTTP 401 → ustavi in zahteva prijavo (elementi čakajo istega uporabnika); 5xx ali omrežje → zamik 1, 2, 5, 10 minut. Strežnikov `clockSkewMs` se shrani; nad 2 minutama Danes pokaže »Uhr des Geräts prüfen«.
 
-### Conflict rules (summary)
+### Pravila sporov (povzetek)
 
-| Situation | Result |
+| Položaj | Rezultat |
 |---|---|
-| Same item sent twice | `duplicate`, nothing new |
-| Due done on another device meanwhile | recorded without due, mark `dueConflict: done`; both measurements are records |
-| Due skipped meanwhile | recorded without due, mark `dueConflict: skipped` |
-| Skip queued, due done meanwhile | `obsolete`, item removed |
-| Entry without due for a scheduled template | matched to the open or missed due whose window contains `performedAt` |
-| Template version changed meanwhile | evaluated against the version current at `performedAt`; limits resolved now are not used for older captures |
-| Wrong or locked PIN | `conflict`; the person picks the name again and enters the PIN, item resent |
-| Person archived meanwhile | `conflict` `performer-inactive`; a manager discards with reason (audit) |
-| Older than 30 days | `conflict` `performed-too-old`; only discard with reason |
-| Device clock off by more than 2 minutes | recorded, mark "Gerätezeit weicht ab", skew stored in the hash |
+| Isti element poslan dvakrat | `duplicate`, nič novega |
+| Zapadlost medtem opravljena na drugi napravi | shranjeno brez zapadlosti, oznaka `dueConflict: done`; obe meritvi sta evidentirani |
+| Zapadlost medtem preskočena | shranjeno brez zapadlosti, oznaka `dueConflict: skipped` |
+| Preskok v vrsti, zapadlost medtem opravljena | `obsolete`, element odstranjen |
+| Vnos brez zapadlosti za načrtovano predlogo | dodeljen odprti ali zamujeni zapadlosti, katere okno vsebuje `performedAt` |
+| Različica predloge se je medtem spremenila | ocenjena po različici, veljavni ob `performedAt`; trenutno razrešene omejitve ne veljajo za starejše vnose |
+| Napačni ali zaklenjeni PIN | `conflict`; oseba znova izbere ime, vnese PIN in element se znova pošlje |
+| Oseba medtem arhivirana | `conflict` `performer-inactive`; vodja zavrže z razlogom (revizija) |
+| Starejše od 30 dni | `conflict` `performed-too-old`; samo zavrženje z razlogom |
+| Ura naprave odstopa več kot 2 minuti | shranjeno, oznaka »Gerätezeit weicht ab«, odstopanje shranjeno v zgoščeni vrednosti |
 
-### PIN offline
+### PIN brez povezave
 
-The device never stores or checks PIN hashes. At a station the person taps the name and enters the PIN as online; the
-PIN is encrypted with the non-extractable device key (AES-GCM, random IV) and stored only in that queue item, removed
-after a final result. The capture sheet says "PIN wird beim Senden geprüft" while offline. The server verifies with the
-normal lockout at sync (rule 3). Locked persons in the bundle are shown as locked offline as well. Personal accounts
-need no PIN; their items carry `userId` and only that user's session can send them.
+Naprava nikoli ne shranjuje ali preverja zgoščenih vrednosti kod PIN. Na postaji oseba izbere ime in vnese PIN kot pri spletni uporabi; PIN se šifrira z neizvozljivim ključem naprave (AES-GCM, naključni IV) in shrani samo v tem elementu čakalne vrste ter odstrani po dokončnem rezultatu. Plošča vnosa brez povezave pravi »PIN wird beim Senden geprüft«. Strežnik ob sinhronizaciji preveri običajni zaklep (pravilo 3). Zaklenjene osebe v paketu so tudi brez povezave prikazane kot zaklenjene. Osebni računi ne potrebujejo PIN; njihovi elementi vsebujejo `userId` in pošlje jih lahko samo seja tega uporabnika.
 
-### Sign-out
+### Odjava
 
-Sign-out with pending items asks to sync first; if that fails, sign-out keeps the queue (encrypted PINs, values) but
-deletes the bundle (staff names). The items are sent after the next sign-in of the same account.
+Odjava s čakajočimi elementi najprej predlaga sinhronizacijo; če ne uspe, odjava ohrani čakalno vrsto (šifrirane kode PIN, vrednosti), izbriše pa paket (imena osebja). Elementi se pošljejo po naslednji prijavi istega računa.
 
-## 6. Translation approach (W0 runtime, W1 wiring, W2 catalogs)
+## 6. Pristop k prevajanju (izvajalno okolje W0, povezave W1, katalogi W2)
 
-- Runtime `src/web/i18n/index.ts` (W0): `I18nProvider lang`, `useT()` returning `t(key, vars)`, fallback `lang → de`,
-  `<CaptureScope lang>` wrapper that sets `lang` and `dir` (`rtl` for `ar`) on its element only, `formatValue(lang, n,
-  decimals)` with `Intl.NumberFormat(lang + '-u-nu-latn')` (Latin digits everywhere, exact temperatures), and a
-  parser that accepts comma and dot.
-- Catalogs: `src/web/i18n/de.ts` is the source (`export const de = { 'capture.save': 'Speichern', … } as const`,
-  `type Key = keyof typeof de`); `en.ts`, `tr.ts`, `pl.ts`, `ro.ts`, `uk.ts`, `ar.ts` export `Partial<Record<Key,
-  string>>`. Key groups: `today.*`, `capture.*`, `field.*`, `round.*`, `area.*`, `station.*`, `pin.*`, `offline.*`,
-  `sync.*`, `conflict.*`, `incident.*`, `language.*`, `problem.<code>` (every problem code the capture can receive).
-  W0 writes `de.ts` with every string of the haccp-core capture UI and the wave-2 keys of this list; W1 may add keys;
-  W7 closes gaps so that the completeness test passes.
-- Choice of language:
-  - Personal account: the linked person's `preferred_language`, else `de`. A language button on Heute switches the
-    device language (`localStorage ohaccp.lang`) and offers "Als meine Sprache speichern" (`PATCH
-    /checks/me/language`).
-  - Station: `station_profile.default_language`; the language button offers `station_profile.languages`. After a
-    person is picked in the performer picker, the capture sheet uses that person's `preferredLanguage` until the entry
-    is saved or 60 seconds pass without input, then the station language returns.
-  - Owner screens are not affected.
-- Template texts: `GET /checks/templates/:id?lang=` and the offline bundle return `texts` from `localizeTexts`.
-- Right-to-left: only inside `CaptureScope`; capture CSS uses logical properties (`margin-inline-start`, `inset-inline`,
-  `text-align: start`); directional icons get `.dir-icon` (mirrored under `[dir=rtl]`); numbers, temperatures, times
-  and limits are wrapped in `<bdi dir="ltr">`.
-- Server problems keep German titles; the capture maps `type` slugs to `problem.<code>`, unknown codes show the German
-  title.
-- Quality: catalogs and pack texts are written fresh for kitchen staff (short sentences, Du-form equivalents, no
-  idioms); open question 2 asks for native-speaker review before release.
+- Izvajalno okolje `src/web/i18n/index.ts` (W0): `I18nProvider lang`, `useT()` vrne `t(key, vars)`, nadomestni jezik `lang → de`, ovoj `<CaptureScope lang>`, ki `lang` in `dir` (`rtl` za `ar`) nastavi samo na svojem elementu, `formatValue(lang, n, decimals)` z `Intl.NumberFormat(lang + '-u-nu-latn')` (povsod latinske števke, natančne temperature) in razčlenjevalnik, ki sprejema vejico in piko.
+- Katalogi: `src/web/i18n/de.ts` je izvor (`export const de = { 'capture.save': 'Speichern', … } as const`, `type Key = keyof typeof de`); `en.ts`, `tr.ts`, `pl.ts`, `ro.ts`, `uk.ts`, `ar.ts` izvozijo `Partial<Record<Key, string>>`. Skupine ključev: `today.*`, `capture.*`, `field.*`, `round.*`, `area.*`, `station.*`, `pin.*`, `offline.*`, `sync.*`, `conflict.*`, `incident.*`, `language.*`, `problem.<code>` (vsaka koda težave, ki jo lahko prejme vnos). W0 napiše `de.ts` z vsemi nizi vmesnika vnosa haccp-core in ključi drugega vala s tega seznama; W1 lahko doda ključe; W7 odpravi vrzeli za uspeh testa popolnosti.
+- Izbira jezika:
+  - Osebni račun: `preferred_language` povezane osebe, sicer `de`. Gumb jezika na strani Danes preklopi jezik naprave (`localStorage ohaccp.lang`) in ponudi »Als meine Sprache speichern« (`PATCH /checks/me/language`).
+  - Postaja: `station_profile.default_language`; gumb jezika ponuja `station_profile.languages`. Po izbiri osebe pri izvajalcih plošča vnosa uporablja njen `preferredLanguage` do shranitve ali 60 sekund brez vnosa, nato se vrne jezik postaje.
+  - Zasloni lastnika se ne spremenijo.
+- Besedila predlog: `GET /checks/templates/:id?lang=` in paket brez povezave vrneta `texts` iz `localizeTexts`.
+- Desno proti levi: samo znotraj `CaptureScope`; CSS vnosa uporablja logične lastnosti (`margin-inline-start`, `inset-inline`, `text-align: start`); smerne ikone dobijo `.dir-icon` (zrcaljene pod `[dir=rtl]`); številke, temperature, ure in omejitve so obdane z `<bdi dir="ltr">`.
+- Strežniške težave ohranijo nemške naslove; vnos preslika identifikatorje `type` v `problem.<code>`, neznane kode pokažejo nemški naslov.
+- Kakovost: katalogi in besedila paketov so na novo napisani za kuhinjsko osebje (kratki stavki, ustrezniki tikanja, brez idiomov); odprto vprašanje 2 zahteva pregled maternih govorcev pred izdajo.
 
-## 7. Reminder and escalation rules (W3)
+## 7. Pravila opomnikov in eskalacije (W3)
 
-Recipients are accounts (`app_user`) with an e-mail address, active, not a pure station account. Without a
-`notification_pref` row a kind uses its default:
+Prejemniki so aktivni računi (`app_user`) z e-poštnim naslovom, ki niso izključno računi postaje. Brez vrstice `notification_pref` vrsta uporablja privzeto nastavitev:
 
-| Kind | Default on for | Content | Trigger | Dedupe key |
+| Vrsta | Privzeto vključeno za | Vsebina | Sprožilec | Ključ za odpravo dvojnikov |
 |---|---|---|---|---|
-| `deviation_alert` | `deviations:write` | template, unit, value, limit, action, link | deviation created (and still open) within the last 24 h | `deviation:<id>` |
-| `due_reminder` | `deviations:write` | open dues of one window end, per site | `window_end` within `(now, now + reminder_minutes]`, window ≤ 24 h, status `open` | `reminder:<siteId>:<window_end>` |
-| `daily_report` | `deviations:write` | per site: done, late, missed, skipped, open; deviations opened and still open; findings due or overdue; staff records due within 14 days (initials); documents expiring within 30 days; sensor alarms | local time ≥ `daily_report_time`, once per local date; not sent when every site has a closed day and nothing is open or new | `daily:<YYYY-MM-DD>` |
-| `escalation` | stage 1: `deviations:write` and `escalation` on; stage 2: built-in role Inhaber:in | open deviations and overdue findings | stage 1: deviation open ≥ `escalation_hours` or finding `due_on` < today; stage 2: open ≥ 2 × `escalation_hours` (finding: overdue ≥ `escalation_hours`) | `esc1:<id>`, `esc2:<id>` |
-| `sensor_alarm` | `deviations:write` | source, unit, value, since, link | alarm opened (limit or silent) | `alarm:<alarmId>` |
-| `document_expiry` | `documents:write` | file name, folder, valid until | `valid_until = today + 30` and `valid_until = today`, at report time | `doc30:<fileId>`, `doc0:<fileId>` |
+| `deviation_alert` | `deviations:write` | predloga, naprava, vrednost, omejitev, ukrep, povezava | odstopanje ustvarjeno (in še odprto) v zadnjih 24 h | `deviation:<id>` |
+| `due_reminder` | `deviations:write` | odprte zapadlosti istega konca okna, po lokaciji | `window_end` znotraj `(now, now + reminder_minutes]`, okno ≤ 24 h, stanje `open` | `reminder:<siteId>:<window_end>` |
+| `daily_report` | `deviations:write` | po lokaciji: opravljeno, pozno, zamujeno, preskočeno, odprto; odprta in še odprta odstopanja; zapadle ali zamujene pomanjkljivosti; dokazila osebja, ki zapadejo v 14 dneh (začetnice); dokumenti, ki potečejo v 30 dneh; alarmi senzorjev | lokalni čas ≥ `daily_report_time`, enkrat na lokalni datum; brez pošiljanja, kadar imajo vse lokacije dan zaprtja in ni nič odprtega ali novega | `daily:<YYYY-MM-DD>` |
+| `escalation` | stopnja 1: `deviations:write` in vklopljena `escalation`; stopnja 2: vgrajena vloga lastnika | odprta odstopanja in zamujene pomanjkljivosti | stopnja 1: odstopanje odprto ≥ `escalation_hours` ali pomanjkljivost `due_on` < danes; stopnja 2: odprto ≥ 2 × `escalation_hours` (pomanjkljivost: zamuda ≥ `escalation_hours`) | `esc1:<id>`, `esc2:<id>` |
+| `sensor_alarm` | `deviations:write` | vir, naprava, vrednost, od kdaj, povezava | odprt alarm (omejitev ali molk) | `alarm:<alarmId>` |
+| `document_expiry` | `documents:write` | ime datoteke, mapa, veljavnost do | `valid_until = today + 30` in `valid_until = today`, ob času poročila | `doc30:<fileId>`, `doc0:<fileId>` |
 
-Job schedule (`src/server/index.ts`, W0 wires, W3 fills `src/server/notify/`):
+Urnik opravil (`src/server/index.ts`, W0 poveže, W3 dopolni `src/server/notify/`):
 
-- Every 5 minutes: `runNotifications(db, now)` → for each organisation not demo: collect the triggers above in this
-  order (deviation alerts, sensor silence, reminders, escalations, at report time daily report and document expiry),
-  insert rows `on conflict do nothing` on the dedupe key; then `sendNotifications(db)`.
-- `sendNotifications`: claims queued rows with `for update skip locked` (claim older than 10 minutes counts as
-  crashed), skips organisations with `mail_paused_reason` (rows stay queued), sends with `mailer()` and `senderOf(org)`,
-  retries 3 times after 5, 15 and 60 minutes, then `failed`. A row whose user lost the right or the e-mail address is
-  `skipped`.
-- Hourly housekeeping: delete notifications older than 90 days and sync receipts older than 30 days.
-- Every mail has a plain-text body plus `textToHtml`, a link into the app, and an unsubscribe link
-  `/benachrichtigungen/abmelden?t=<notificationId>.<mac>` (mac = `blindIndex('notify:' + id)`) that turns off this kind
-  for this account (`POST /notify/unsubscribe`, audit `notification_pref.updated` with actor "Abmeldelink").
-- Times are the organisation's time zone; DST through `zonedInstant` of the engine.
+- Vsakih 5 minut: `runNotifications(db, now)` → za vsako organizacijo, ki ni predstavitvena, zberi zgornje sprožilce po vrstnem redu (obvestila o odstopanjih, molk senzorjev, opomniki, eskalacije, ob času poročila dnevno poročilo in potek dokumentov), vstavi vrstice `on conflict do nothing` po ključu za odpravo dvojnikov; nato `sendNotifications(db)`.
+- `sendNotifications`: prevzame čakajoče vrstice z `for update skip locked` (prevzem, starejši od 10 minut, šteje za prekinjen), preskoči organizacije z `mail_paused_reason` (vrstice ostanejo v vrsti), pošlje z `mailer()` in `senderOf(org)`, ponovi trikrat po 5, 15 in 60 minutah, nato `failed`. Vrstica, katere uporabnik je izgubil pravico ali e-poštni naslov, postane `skipped`.
+- Urno vzdrževanje: izbriši obvestila, starejša od 90 dni, in potrdila sinhronizacije, starejša od 30 dni.
+- Vsaka e-pošta ima telo z navadnim besedilom in `textToHtml`, povezavo v aplikacijo in povezavo za odjavo `/benachrichtigungen/abmelden?t=<notificationId>.<mac>` (mac = `blindIndex('notify:' + id)`), ki za ta račun izklopi to vrsto (`POST /notify/unsubscribe`, revizija `notification_pref.updated` z akterjem »Abmeldelink«).
+- Časi uporabljajo časovni pas organizacije; sprememba poletnega časa prek `zonedInstant` mehanizma.
 
-## 8. Build lanes
+## 8. Izvedbena področja
 
-W0 runs alone. W1-W6 run in parallel after W0, each in its own git worktree, and edit only the files they own. W7
-runs alone last. "Owns" means exclusive write access during the parallel phase; every lane reads everything. A lane
-needing a change elsewhere writes it into `HANDOFF-<lane>.md` for W7.
+W0 poteka samostojno. W1–W6 po W0 potekajo vzporedno, vsako v svojem delovnem drevesu git, in urejajo samo svoje datoteke. W7 poteka samostojno na koncu. »Pripada« pomeni izključni dostop za pisanje med vzporedno fazo; vsako področje lahko bere vse. Potrebno spremembo drugje področje zapiše v `HANDOFF-<lane>.md` za W7.
 
-| Lane | Owns (files and folders) | Web routes it fills | API it fills |
+| Področje | Pripadajoče datoteke in mape | Spletne poti, ki jih izpolni | API, ki ga izpolni |
 |---|---|---|---|
-| W0 Foundation (alone, may touch any existing file it must adapt) | `migrations/0008_haccp_sites.sql` … `0012_haccp_sensors.sql`; `src/server/db.ts`, `policy.ts`, `app.ts`, `index.ts`; `src/server/haccp/**` (`canonical.ts`, `chain.ts`, `entries.ts`, `due.ts`, `query.ts`, `evaluate.ts`, new `forms.ts`, `today.ts`, `sensorEntries.ts`, `findings.ts`); `src/server/packs/common.ts`, `src/server/packs/install.ts`, `src/server/packs/index.ts`; `src/server/routes/access.ts`, `privacy.ts`, `src/server/gdpr/service.ts`, `src/server/http/idempotency.ts`; `src/shared/access.ts`, `auth.ts`, `webhooks.ts`, `src/shared/haccp/{fields,labels,format,schedule,evaluate,i18n}.ts`; `src/web/App.tsx`, `src/web/main.tsx`, `src/web/index.html`, `src/web/lib/nav.ts`, `src/web/lib/waiting.ts`, `src/web/i18n/index.ts`, `src/web/pages/settings/SettingsLayout.tsx`; first versions of every lane file below that registration needs; `tests/haccp/fixtures.ts`, `tests/haccp/wave2-engine.test.ts`, `tests/haccp/wave2-foundation.test.ts`; `e2e/20-a11y.spec.ts` | placeholders in `notify/`, `sensors/`, `stations/` | stubs in `sync.ts`, `sites.ts`, `findings.ts`, `notify.ts`, `sensors.ts`, `ingest.ts`, `manifest.ts`; schema names added to the existing lane shared files |
-| W1 Capture | `src/server/routes/haccp/checks.ts`, `src/shared/haccp/checks.ts`, `src/web/pages/haccp/capture/**`, `src/web/i18n/de.ts`, `tests/haccp/capture-wave2.test.ts`, `tests/haccp/due-actions.test.ts`, `e2e/51-capture-wave2.spec.ts` | `/` (Heute with site switch, areas, area completion, postpone, one-off due, incident button, round), capture sheet (note, n/a, heading, info, photo on deviation, language, RTL) | /checks/** additions |
-| W2 Field: offline + languages | `src/web/offline/**`, `src/web/public/sw.js`, `src/server/routes/haccp/sync.ts`, `src/server/routes/manifest.ts`, `src/shared/haccp/sync.ts`, `src/web/i18n/{en,tr,pl,ro,uk,ar}.ts`, `src/server/packs/i18n/**`, `tests/haccp/sync.test.ts`, `tests/haccp/offline-queue.test.ts`, `tests/haccp/i18n.test.ts` | – (used by W1 pages through `src/web/offline/index.ts`) | /sync/**, /manifest.webmanifest |
-| W3 Alerts: notifications, sensors, document validity | `src/server/notify/**`, `src/server/sensors/**`, `src/server/routes/haccp/notify.ts`, `src/server/routes/haccp/sensors.ts`, `src/server/routes/haccp/ingest.ts`, `src/shared/haccp/notify.ts`, `src/shared/haccp/sensors.ts`, `src/web/pages/haccp/notify/**`, `src/web/pages/haccp/sensors/**`, `src/server/routes/documents.ts`, `src/shared/documents.ts`, `src/web/pages/Documents.tsx`, `tests/haccp/notify.test.ts`, `tests/haccp/sensors.test.ts`, `tests/haccp/ingest.test.ts`, `tests/haccp/document-validity.test.ts`, `e2e/53-notify.spec.ts`, `e2e/54-sensors.spec.ts` | `/einstellungen/benachrichtigungen`, `/benachrichtigungen/abmelden`, `/sensoren/:id?`, Dokumente (gültig bis) | /notify/**, /sensors/**, /ingest/** |
-| W4 Plan and sites | `src/server/routes/haccp/plan.ts`, `src/server/routes/haccp/sites.ts`, `src/shared/haccp/plan.ts`, `src/shared/haccp/sites.ts`, `src/web/pages/haccp/plan/**`, `src/web/pages/haccp/stations/**`, `tests/haccp/plan-wave2.test.ts`, `tests/haccp/sites.test.ts`, `e2e/55-plan-wave2.spec.ts` | `/plan/*` (Standorte, Bereiche, units and templates with site and area, copy, schedule editor, field editor), `/einstellungen/stationen` | /plan/** additions, /sites/**, /areas/**, /stations/** |
-| W5 Record and deviations | `src/server/routes/haccp/record.ts`, `src/server/routes/haccp/deviations.ts`, `src/server/routes/haccp/findings.ts`, `src/server/pdf/entry.ts`, `src/shared/haccp/record.ts`, `src/shared/haccp/deviations.ts`, `src/shared/haccp/findings.ts`, `src/web/pages/haccp/record/**`, `src/web/pages/haccp/deviations/**`, `tests/haccp/record-wave2.test.ts`, `tests/haccp/findings.test.ts`, `tests/haccp/entry-pdf.test.ts`, `e2e/56-findings.spec.ts` | `/protokoll/:id?` (site, marks, note, chart, entry PDF), `/abweichungen/:id?` (kind filter, Vorfälle, Mängel tab) | /record/** additions, /deviations/** additions, /findings/** |
-| W6 Export | `src/server/routes/haccp/exports.ts`, `src/server/routes/haccp/inspect.ts`, `src/server/pdf/inspection.ts`, `src/server/pdf/blank-form.ts`, `src/server/haccp-export/**`, `src/shared/haccp/exports.ts`, `src/web/pages/haccp/export/**`, `src/web/pages/haccp/inspect/**`, `tests/haccp/export-wave2.test.ts`, `tests/haccp/blank-form.test.ts`, `e2e/57-export-wave2.spec.ts` | `/export` (site, XLSX, Papierformular), `/pruefung/:token` (site scope, marks) | /exports/** additions, /inspect/** |
-| W7 Integration (alone) | everything; adds `e2e/58-offline.spec.ts`, `e2e/59-wave2-happy-path.spec.ts` | – | – |
+| W0 Temelji (samostojno, lahko spreminja obstoječe datoteke, ki jih mora prilagoditi) | `migrations/0008_haccp_sites.sql` … `0012_haccp_sensors.sql`; `src/server/db.ts`, `policy.ts`, `app.ts`, `index.ts`; `src/server/haccp/**` (`canonical.ts`, `chain.ts`, `entries.ts`, `due.ts`, `query.ts`, `evaluate.ts`, novi `forms.ts`, `today.ts`, `sensorEntries.ts`, `findings.ts`); `src/server/packs/common.ts`, `src/server/packs/install.ts`, `src/server/packs/index.ts`; `src/server/routes/access.ts`, `privacy.ts`, `src/server/gdpr/service.ts`, `src/server/http/idempotency.ts`; `src/shared/access.ts`, `auth.ts`, `webhooks.ts`, `src/shared/haccp/{fields,labels,format,schedule,evaluate,i18n}.ts`; `src/web/App.tsx`, `src/web/main.tsx`, `src/web/index.html`, `src/web/lib/nav.ts`, `src/web/lib/waiting.ts`, `src/web/i18n/index.ts`, `src/web/pages/settings/SettingsLayout.tsx`; prve različice vseh spodnjih datotek področij, potrebnih za registracijo; `tests/haccp/fixtures.ts`, `tests/haccp/wave2-engine.test.ts`, `tests/haccp/wave2-foundation.test.ts`; `e2e/20-a11y.spec.ts` | nadomestne strani v `notify/`, `sensors/`, `stations/` | ogrodja v `sync.ts`, `sites.ts`, `findings.ts`, `notify.ts`, `sensors.ts`, `ingest.ts`, `manifest.ts`; imena shem, dodana v obstoječe skupne datoteke področij |
+| W1 Vnos | `src/server/routes/haccp/checks.ts`, `src/shared/haccp/checks.ts`, `src/web/pages/haccp/capture/**`, `src/web/i18n/de.ts`, `tests/haccp/capture-wave2.test.ts`, `tests/haccp/due-actions.test.ts`, `e2e/51-capture-wave2.spec.ts` | `/` (Danes s preklopom lokacije, območji, zaključkom območja, prestavitvijo, enkratno zapadlostjo, gumbom dogodka, obhodom), plošča vnosa (opomba, ne velja, naslov, informacija, fotografija ob odstopanju, jezik, RTL) | /checks/** dodatki |
+| W2 Teren: brez povezave + jeziki | `src/web/offline/**`, `src/web/public/sw.js`, `src/server/routes/haccp/sync.ts`, `src/server/routes/manifest.ts`, `src/shared/haccp/sync.ts`, `src/web/i18n/{en,tr,pl,ro,uk,ar}.ts`, `src/server/packs/i18n/**`, `tests/haccp/sync.test.ts`, `tests/haccp/offline-queue.test.ts`, `tests/haccp/i18n.test.ts` | – (strani W1 uporabljajo prek `src/web/offline/index.ts`) | /sync/**, /manifest.webmanifest |
+| W3 Opozorila: obvestila, senzorji, veljavnost dokumentov | `src/server/notify/**`, `src/server/sensors/**`, `src/server/routes/haccp/notify.ts`, `src/server/routes/haccp/sensors.ts`, `src/server/routes/haccp/ingest.ts`, `src/shared/haccp/notify.ts`, `src/shared/haccp/sensors.ts`, `src/web/pages/haccp/notify/**`, `src/web/pages/haccp/sensors/**`, `src/server/routes/documents.ts`, `src/shared/documents.ts`, `src/web/pages/Documents.tsx`, `tests/haccp/notify.test.ts`, `tests/haccp/sensors.test.ts`, `tests/haccp/ingest.test.ts`, `tests/haccp/document-validity.test.ts`, `e2e/53-notify.spec.ts`, `e2e/54-sensors.spec.ts` | `/einstellungen/benachrichtigungen`, `/benachrichtigungen/abmelden`, `/sensoren/:id?`, Dokumente (gültig bis) | /notify/**, /sensors/**, /ingest/** |
+| W4 Načrt in lokacije | `src/server/routes/haccp/plan.ts`, `src/server/routes/haccp/sites.ts`, `src/shared/haccp/plan.ts`, `src/shared/haccp/sites.ts`, `src/web/pages/haccp/plan/**`, `src/web/pages/haccp/stations/**`, `tests/haccp/plan-wave2.test.ts`, `tests/haccp/sites.test.ts`, `e2e/55-plan-wave2.spec.ts` | `/plan/*` (lokacije, območja, naprave in predloge z lokacijo in območjem, kopiranje, urejevalnik urnika in polj), `/einstellungen/stationen` | /plan/** dodatki, /sites/**, /areas/**, /stations/** |
+| W5 Evidenca in odstopanja | `src/server/routes/haccp/record.ts`, `src/server/routes/haccp/deviations.ts`, `src/server/routes/haccp/findings.ts`, `src/server/pdf/entry.ts`, `src/shared/haccp/record.ts`, `src/shared/haccp/deviations.ts`, `src/shared/haccp/findings.ts`, `src/web/pages/haccp/record/**`, `src/web/pages/haccp/deviations/**`, `tests/haccp/record-wave2.test.ts`, `tests/haccp/findings.test.ts`, `tests/haccp/entry-pdf.test.ts`, `e2e/56-findings.spec.ts` | `/protokoll/:id?` (lokacija, oznake, opomba, graf, PDF vnosa), `/abweichungen/:id?` (filter vrste, dogodki, zavihek pomanjkljivosti) | /record/** dodatki, /deviations/** dodatki, /findings/** |
+| W6 Export | `src/server/routes/haccp/exports.ts`, `src/server/routes/haccp/inspect.ts`, `src/server/pdf/inspection.ts`, `src/server/pdf/blank-form.ts`, `src/server/haccp-export/**`, `src/shared/haccp/exports.ts`, `src/web/pages/haccp/export/**`, `src/web/pages/haccp/inspect/**`, `tests/haccp/export-wave2.test.ts`, `tests/haccp/blank-form.test.ts`, `e2e/57-export-wave2.spec.ts` | `/export` (lokacija, XLSX, papirni obrazec), `/pruefung/:token` (obseg lokacije, oznake) | /exports/** dodatki, /inspect/** |
+| W7 Integracija (samostojno) | vse; doda `e2e/58-offline.spec.ts`, `e2e/59-wave2-happy-path.spec.ts` | – | – |
 
-Read-only for W1-W6: the engine (`src/server/haccp/**`), `src/shared/haccp/{fields,labels,format,schedule,evaluate,i18n}.ts`,
-`src/web/i18n/index.ts`, `src/server/packs/{common,install,index}.ts`, migrations, `db.ts`, `policy.ts`, `app.ts`,
-`index.ts`, `App.tsx`, `main.tsx`, `nav.ts`, `Shell.tsx`, `SettingsLayout.tsx`, `tests/helpers.ts`,
-`tests/haccp/fixtures.ts`, the chassis (`src/web/components/**`, `src/web/styles/**`, `src/web/lib/**`,
-`src/server/http/**`, `src/server/mail/**`, `src/server/pdf/{brand,letter,table}.ts`), and every haccp-core lane file
-not listed above (team, suppliers, allergens, concept, packs routes and pages, pack files of the seven trades).
+Samo za branje za W1–W6: mehanizem (`src/server/haccp/**`), `src/shared/haccp/{fields,labels,format,schedule,evaluate,i18n}.ts`, `src/web/i18n/index.ts`, `src/server/packs/{common,install,index}.ts`, migracije, `db.ts`, `policy.ts`, `app.ts`, `index.ts`, `App.tsx`, `main.tsx`, `nav.ts`, `Shell.tsx`, `SettingsLayout.tsx`, `tests/helpers.ts`, `tests/haccp/fixtures.ts`, ogrodje (`src/web/components/**`, `src/web/styles/**`, `src/web/lib/**`, `src/server/http/**`, `src/server/mail/**`, `src/server/pdf/{brand,letter,table}.ts`) in vse datoteke področij haccp-core, ki niso navedene zgoraj (poti in strani ekipe, dobaviteljev, alergenov, koncepta in paketov ter datoteke paketov sedmih vrst obratov).
 
-Cross-lane contracts fixed by W0 so lanes need not wait for each other:
+Pogodbe med področji, ki jih določi W0, da področjem ni treba čakati drug na drugega:
 
-- W1 calls only the functions of `src/web/offline/index.ts` (W0 writes them as online-only versions over `api()`;
-  W2 replaces the bodies, never the signatures).
-- W1 calls `captureFormFor`/`todayFor` (engine) and `packTexts` (`src/server/packs/i18n/index.ts`, W0 stub returning
-  null, W2 fills the catalogs).
-- W3 sends mail with the chassis transport and reads deviations, findings, dues and files directly with Kysely; it
-  does not import W5 route files.
-- W6 reads findings, incidents and sensor alarms through `entriesInRange` and plain queries, not through W5 routes.
-- W4 creates sites and areas; W1, W5, W6 only read them through the engine and their own queries.
-- W2's sync route calls `recordEntry` with `fromSync`; W1's online path calls it without.
+- W1 kliče samo funkcije `src/web/offline/index.ts` (W0 jih napiše kot različice samo za splet prek `api()`; W2 zamenja telesa, nikoli podpisov).
+- W1 kliče `captureFormFor`/`todayFor` (mehanizem) in `packTexts` (`src/server/packs/i18n/index.ts`, ogrodje W0 vrne null, W2 dopolni kataloge).
+- W3 pošilja pošto s transportom ogrodja in bere odstopanja, pomanjkljivosti, zapadlosti ter datoteke neposredno s Kysely; ne uvaža datotek poti W5.
+- W6 bere pomanjkljivosti, dogodke in alarme senzorjev prek `entriesInRange` in navadnih poizvedb, ne prek poti W5.
+- W4 ustvarja lokacije in območja; W1, W5 in W6 jih samo berejo prek mehanizma in svojih poizvedb.
+- Sinhronizacijska pot W2 kliče `recordEntry` z `fromSync`; spletna pot W1 brez njega.
 
-Disjointness: every owned path is a distinct file or a folder that contains no file of another lane
-(`routes/haccp/` and `src/shared/haccp/` split by file name, `src/web/pages/haccp/` by sub-folder, `src/web/i18n/`
-by file, `tests/haccp/` by file, `e2e/` by number 51-57). W0 creates every file in this table, so no lane edits
-`app.ts`, `App.tsx`, `nav.ts` or `SettingsLayout.tsx`. W0 checks the table with a script (no owned path of one lane
-equal to or inside a path of another among W1-W6), as haccp-core task 1.13 did.
+Ločenost: vsaka pripadajoča pot je ločena datoteka ali mapa, ki ne vsebuje datoteke drugega področja (`routes/haccp/` in `src/shared/haccp/` razdeljena po imenih datotek, `src/web/pages/haccp/` po podmapah, `src/web/i18n/` in `tests/haccp/` po datotekah, `e2e/` po številkah 51–57). W0 ustvari vsako datoteko iz tabele, zato nobeno področje ne ureja `app.ts`, `App.tsx`, `nav.ts` ali `SettingsLayout.tsx`. W0 preveri tabelo s skripto (nobena pot področja W1–W6 ni enaka poti drugega ali znotraj nje), kot pri nalogi 1.13 haccp-core.
 
-Navigation added by W0: rail entry "Sensoren" (`/sensoren`, module `plan`, group `main`, after Plan); settings
-sub-navigation "Benachrichtigungen" (every non-station account) and "Stationen" (`settings` read); Standorte and
-Bereiche are tabs inside Plan; Vorfälle and Mängel are views inside Abweichungen (`?ansicht=vorfaelle|maengel`).
-`navCount('/abweichungen')` = open deviations + overdue findings; `navCount('/sensoren')` = open sensor alarms.
+Navigacija, ki jo doda W0: vnos vrstice »Sensoren« (`/sensoren`, modul `plan`, skupina `main`, za Načrtom); podnavigacija nastavitev »Benachrichtigungen« (vsak račun, ki ni postaja) in »Stationen« (`settings` branje); Standorte in Bereiche sta zavihka v Načrtu; Vorfälle in Mängel sta pogleda v Odstopanjih (`?ansicht=vorfaelle|maengel`). `navCount('/abweichungen')` = odprta odstopanja + zamujene pomanjkljivosti; `navCount('/sensoren')` = odprti alarmi senzorjev.
 
-## 9. Risks and open questions
+## 9. Tveganja in odprta vprašanja
 
-Risks
-- **Offline credibility.** A device with a wrong clock could make captures look earlier. Mitigation: skew measured on
-  every sync and stored in the hash; future rule on corrected time; late rule unchanged; the PDF shows the marks.
-- **Translations by non-native writers** may confuse staff. Mitigation: German always one tap away, texts short,
-  review before release (question 2).
-- **Mail deliverability**: SMTP acceptance is not delivery. Mitigation: outbox with status, test mail, the app's
-  counts stay the source of truth; push later.
-- **Sensor floods**: a gateway sending every minute for 20 units is 30 000 readings a day; one insert per reading in
-  one request batch is fine at that size; pruning readings after the template's retention is a later change.
-- **Lane load**: W1 and W3 are the largest. If W1 runs late, the round page (task 2.5) is the first to drop to W7.
-- **Site migration** changes the unique key of equipment names; two equal names in one organisation were impossible
-  before, so the migration cannot fail on existing data.
+Tveganja
+- **Verodostojnost brez povezave.** Naprava z napačno uro bi lahko vnose prikazala kot zgodnejše. Ukrepi: odstopanje se izmeri ob vsaki sinhronizaciji in shrani v zgoščeni vrednosti; pravilo prihodnjega časa uporablja popravljeni čas; pravilo poznega vnosa ostane; PDF kaže oznake.
+- **Prevodi avtorjev, ki niso materni govorci**, lahko zmedejo osebje. Ukrepi: nemščina vedno en dotik stran, kratka besedila, pregled pred izdajo (vprašanje 2).
+- **Dostava e-pošte**: sprejem SMTP ne pomeni dostave. Ukrepi: izhodna vrsta s stanjem, testna pošta, števci aplikacije ostanejo vir resnice; potisna obvestila pozneje.
+- **Poplava senzorskih podatkov**: prehod, ki pošilja vsako minuto za 20 naprav, ustvari 30.000 meritev na dan; en vstavek na meritev v eni paketni zahtevi pri tej velikosti zadostuje; čiščenje meritev po poteku hrambe predloge je poznejša sprememba.
+- **Obremenitev področij**: W1 in W3 sta največji. Če W1 zamuja, se stran obhoda (naloga 2.5) najprej prenese na W7.
+- **Migracija lokacij** spremeni enolični ključ imen naprav; dve enaki imeni v eni organizaciji prej nista bili mogoči, zato migracija na obstoječih podatkih ne more odpovedati.
 
-Open questions for the product owner
-1. Escalation stage 2 goes to the built-in role Inhaber:in only. Should a named deputy be possible?
-2. Who reviews the tr, pl, ro, uk, ar texts before release (native speakers from a pilot kitchen)?
-3. Daily report default 21:00 local time: right for most kitchens, or rather the next morning at 07:00?
-4. Should a station be allowed to capture offline at all for templates with a signature field (signatures are kept as
-   images and sent later)? Default in this design: yes.
-5. Sensor readings: keep forever (as now) or prune after the template's retention?
-6. Is "Betriebsbegehung" monthly the right default for every trade pack?
+Odprta vprašanja za lastnika izdelka
+1. Druga stopnja eskalacije gre samo vgrajeni vlogi lastnika. Naj bo mogoč imenovani namestnik?
+2. Kdo pred izdajo pregleda besedila tr, pl, ro, uk, ar (materni govorci iz pilotske kuhinje)?
+3. Privzeti čas dnevnega poročila je 21:00 po lokalnem času: ustreza večini kuhinj ali raje naslednje jutro ob 07:00?
+4. Ali naj postaja sploh sme vnašati brez povezave pri predlogah s poljem podpisa (podpisi se ohranijo kot slike in pošljejo pozneje)? Privzeto v tej zasnovi: da.
+5. Meritve senzorjev: hraniti za vedno (kot zdaj) ali očistiti po poteku hrambe predloge?
+6. Je mesečni »Betriebsbegehung« prava privzeta vrednost za vsak paket vrste obrata?

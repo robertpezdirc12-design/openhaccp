@@ -1,27 +1,27 @@
 ## ADDED Requirements
 
-### Requirement: Erweiterungen eines Forks ohne Änderung gemeinsamer Dateien
-Das System MUSS (SHALL) eine Datei `src/cloud/server/index.ts` laden, wenn sie existiert, und deren Default-Export (`ServerExtension` oder Liste) vor den Migrationen und vor dem Aufbau der App registrieren: Fastify-Plugins, weitere Job-Arten, stündliche Arbeit, Migrationsordner, Konfigurationsprüfungen und Grenz-Hooks. Die Web-App MUSS (SHALL) `src/cloud/web/index.ts` oder `.tsx` einbinden, wenn sie existiert, und deren Routen, Navigationseinträge, Banner und Texte zeigen. Ohne diese Dateien MUSS sich das System unverändert verhalten.
+### Requirement: Razširitve razcepa brez spreminjanja skupnih datotek
+Sistem MORA (SHALL) naložiti datoteko `src/cloud/server/index.ts`, če obstaja, in njen privzeti izvoz (`ServerExtension` ali seznam) registrirati pred migracijami in gradnjo aplikacije: vtičnike Fastify, dodatne vrste opravil, urna opravila, mape migracij, preverjanja konfiguracije in omejitve. Spletna aplikacija MORA (SHALL) vključiti `src/cloud/web/index.ts` ali `.tsx`, če obstaja, in prikazati njegove poti, navigacijo, pasice in besedila. Brez teh datotek se MORA sistem vesti nespremenjeno.
 
-#### Scenario: Nichts registriert
-- **WHEN** keine Erweiterung existiert
-- **THEN** laufen alle bisherigen Tests unverändert grün und die Oberfläche zeigt keine zusätzlichen Einträge
+#### Scenario: Ni registriranih razširitev
+- **WHEN** nobena razširitev ne obstaja
+- **THEN** vsi dosedanji testi uspejo nespremenjeni in vmesnik ne pokaže dodatnih vnosov
 
-#### Scenario: Migrationen einer Erweiterung
-- **WHEN** eine Erweiterung einen Ordner mit `*.sql` nennt
-- **THEN** laufen dessen Dateien nach den eingebauten, und ein Dateiname, den es schon gibt, stoppt die Migration mit einer klaren Meldung
+#### Scenario: Migracije razširitve
+- **WHEN** razširitev navede mapo z `*.sql`
+- **THEN** se njene datoteke izvedejo za vgrajenimi, podvojeno ime pa ustavi migracijo z jasnim sporočilom
 
-#### Scenario: Falsche Konfiguration
-- **WHEN** die Konfigurationsprüfung einer Erweiterung wirft
-- **THEN** startet der Server nicht und nennt den Grund
+#### Scenario: Napačna konfiguracija
+- **WHEN** preverjanje konfiguracije razširitve sproži napako
+- **THEN** se strežnik ne zažene in navede razlog
 
-### Requirement: Grenzen und Schreibsperre als Hooks
-Das System MUSS (SHALL) vor dem Anlegen eines Standorts, einer Messquelle und vor jedem Datei-Upload `assertCanAdd` fragen und vor jeder schreibenden API-Anfrage `writeGuard`. Ohne registrierte Erweiterung DÜRFEN beide nichts ablehnen; ein von einer Erweiterung geworfenes Problem-Dokument MUSS die Anfrage ablehnen, ohne dass etwas gespeichert wird. Lesende Anfragen DÜRFEN NICHT durch `writeGuard` laufen.
+### Requirement: Razširitveni točki za omejitve in prepoved pisanja
+Sistem MORA (SHALL) pred ustvarjanjem lokacije in vira meritev ter pred vsakim nalaganjem datoteke poklicati `assertCanAdd`, pred vsako zapisovalno zahtevo API pa `writeGuard`. Brez registrirane razširitve nobeden NE SME ničesar zavrniti; dokument o napaki, ki ga sproži razširitev, MORA zavrniti zahtevo brez shranjevanja. Bralne zahteve NE SMEJO skozi `writeGuard`.
 
-#### Scenario: Kontingent erreicht
-- **WHEN** eine Erweiterung beim Anlegen eines Standorts ablehnt
-- **THEN** antwortet die API mit deren Problem-Dokument und der Standort entsteht nicht
+#### Scenario: Kvota dosežena
+- **WHEN** razširitev zavrne ustvarjanje lokacije
+- **THEN** API odgovori z njenim dokumentom o napaki in lokacija ne nastane
 
-#### Scenario: Nur lesen
-- **WHEN** eine Erweiterung alle Schreibzugriffe ablehnt
-- **THEN** scheitern schreibende Anfragen, und Listen, Einträge und Exporte bleiben lesbar
+#### Scenario: Samo branje
+- **WHEN** razširitev zavrne vse zapise
+- **THEN** zapisovalne zahteve ne uspejo, seznami, vnosi in izvozi pa ostanejo berljivi

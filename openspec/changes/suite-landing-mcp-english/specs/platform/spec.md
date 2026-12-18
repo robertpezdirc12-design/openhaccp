@@ -1,40 +1,40 @@
 ## MODIFIED Requirements
 
-### Requirement: Deutschsprachige Oberfläche mit „Du“-Ansprache
-Das System MUSS (SHALL) die Oberfläche, E-Mails und Systemmeldungen auf Deutsch und auf Englisch ausliefern. Deutsch spricht Nutzer:innen mit dem informellen „Du“ an, Englisch mit „you“. Die Sprachwahl regelt die Anforderung „Sprache der Oberfläche“ der Fähigkeit `ui-language`.
+### Requirement: Nemški vmesnik s tikanjem
+Sistem MORA (SHALL) ponuditi vmesnik, e-pošto in sistemska sporočila v nemščini in angleščini. V nemščini uporabnika tika z »Du«, v angleščini z »you«. Izbiro jezika ureja zahteva »Jezik vmesnika« zmožnosti `ui-language`.
 
-#### Scenario: Informelle Ansprache
-- **WHEN** eine Nutzer:in mit deutscher Oberfläche einen beliebigen Bildschirm öffnet oder eine System-E-Mail erhält
-- **THEN** spricht der Text sie mit „Du“ und niemals mit „Sie“ an
+#### Scenario: Neformalno nagovarjanje
+- **WHEN** uporabnik z nemškim vmesnikom odpre kateri koli zaslon ali prejme sistemsko e-pošto
+- **THEN** ga besedilo nagovarja z »Du« in nikoli z »Sie«
 
-#### Scenario: Englische Oberfläche
-- **WHEN** eine Nutzer:in die Oberfläche auf Englisch umstellt
-- **THEN** spricht der Text sie mit „you“ an, in einer durchgehend gleichen Schreibweise
+#### Scenario: Angleški vmesnik
+- **WHEN** uporabnik preklopi vmesnik v angleščino
+- **THEN** ga besedilo nagovarja z »you« v dosledno enakem zapisu
 
-### Requirement: Keine Indexierung ohne Freigabe
-Das System MUSS (SHALL) jede Antwort unter `/app`, `/api` und jeder anderen Adresse außer der Landingpage mit `X-Robots-Tag: noindex, nofollow` ausliefern, und die App-Hülle MUSS immer `<meta name="robots" content="noindex, nofollow">` tragen. Die Landingpage (`/` und `/landing/…`) DARF nur dann ohne diesen Header ausgeliefert werden, wenn `ALLOW_INDEXING=true` gesetzt ist.
+### Requirement: Brez indeksiranja brez dovoljenja
+Sistem MORA (SHALL) vsak odgovor pod `/app`, `/api` in na vsakem drugem naslovu razen pristajalne strani poslati z `X-Robots-Tag: noindex, nofollow`; lupina aplikacije MORA vedno vsebovati `<meta name="robots" content="noindex, nofollow">`. Pristajalna stran (`/` in `/landing/…`) SME biti brez te glave samo pri `ALLOW_INDEXING=true`.
 
-#### Scenario: Standard
-- **WHEN** eine Suchmaschine `/`, `/app/anmelden` oder `/api/v1/health` einer Installation ohne `ALLOW_INDEXING` abruft
-- **THEN** tragen alle drei Antworten noindex
+#### Scenario: Privzeto
+- **WHEN** iskalnik zahteva `/`, `/app/anmelden` ali `/api/v1/health` namestitve brez `ALLOW_INDEXING`
+- **THEN** vsi trije odgovori vsebujejo noindex
 
-#### Scenario: Freigegeben
-- **WHEN** `ALLOW_INDEXING=true` gesetzt ist
-- **THEN** fehlt der Header an `/`, während `/app/anmelden` und `/api/v1/health` weiter noindex tragen
+#### Scenario: Dovoljeno
+- **WHEN** je nastavljen `ALLOW_INDEXING=true`
+- **THEN** na `/` glava manjka, `/app/anmelden` in `/api/v1/health` pa še vedno vsebujeta noindex
 
 ## ADDED Requirements
 
-### Requirement: App unter /app
-Das System MUSS (SHALL) die Single-Page-App mit Anmeldung und allen App-Seiten unter `/app` ausliefern (`/app/anmelden`, `/app/`, `/app/pruefung/<token>`), die API unter `/api/v1`, die API-Dokumentation unter `/api/docs` und den MCP-Zugang unter `/mcp`. Manifest (`/app/manifest.webmanifest`, Start und Geltungsbereich `/app/`) und Service Worker (`/app/sw.js`, Geltungsbereich `/app/`) MÜSSEN unter `/app` liegen. Links in E-Mails, Einladungen, Passwort-Links, Abmeldelinks, Prüferlinks und die Rückkehr vom Identitätsanbieter MÜSSEN auf `/app/…` zeigen. Alte Adressen ohne `/app` DÜRFEN NICHT umgeleitet werden.
+### Requirement: Aplikacija pod /app
+Sistem MORA (SHALL) enostransko aplikacijo s prijavo in vsemi stranmi ponuditi pod `/app` (`/app/anmelden`, `/app/`, `/app/pruefung/<token>`), API pod `/api/v1`, dokumentacijo API pod `/api/docs` in dostop MCP pod `/mcp`. Manifest (`/app/manifest.webmanifest`, začetek in obseg `/app/`) ter storitveni delavec (`/app/sw.js`, obseg `/app/`) MORATA biti pod `/app`. Povezave v e-pošti, povabilih, za geslo, odjavo in pregled ter vrnitev od ponudnika identitete MORAJO kazati na `/app/…`. Stari naslovi brez `/app` se NE SMEJO preusmeriti.
 
-#### Scenario: Einladung
-- **WHEN** eine Inhaber:in einen Zugang einlädt
-- **THEN** enthält die E-Mail einen Link auf `<PUBLIC_URL>/app/einladung#…`
+#### Scenario: Povabilo
+- **WHEN** lastnik povabi račun
+- **THEN** e-pošta vsebuje povezavo na `<PUBLIC_URL>/app/einladung#…`
 
-#### Scenario: Alte Adresse
-- **WHEN** jemand `/anmelden` aufruft
-- **THEN** antwortet das System mit 404 und leitet nicht um
+#### Scenario: Stari naslov
+- **WHEN** nekdo odpre `/anmelden`
+- **THEN** sistem odgovori s 404 in ne preusmeri
 
-#### Scenario: Ohne Netz
-- **WHEN** ein Telefon, das die App unter `/app/` einmal online geöffnet hat, ohne Netz `/app/` startet
-- **THEN** erscheint die App aus dem Zwischenspeicher, und die Landingpage unter `/` wird nicht zwischengespeichert
+#### Scenario: Brez omrežja
+- **WHEN** telefon, ki je aplikacijo na `/app/` že odprl s povezavo, brez omrežja odpre `/app/`
+- **THEN** se aplikacija prikaže iz predpomnilnika, pristajalna stran `/` pa se ne predpomni

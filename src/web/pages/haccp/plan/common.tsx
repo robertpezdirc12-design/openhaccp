@@ -60,7 +60,7 @@ export function Basis({ basis, sourceUrl }: { basis: string; sourceUrl: string }
 }
 
 /** A timestamp as the local day, "15.12.2026" ("15/12/2026" in English). */
-export const dateDe = (iso: string, lang: UiLang = 'de') => new Date(iso).toLocaleDateString(lang === 'en' ? 'en-GB' : 'de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' });
+export const dateDe = (iso: string, lang: UiLang = 'de') => new Date(iso).toLocaleDateString(lang === 'en' ? 'en-GB' : lang === 'sl' ? 'sl-SI' : 'de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' });
 
 /** German decimals: "7,5" and "-18" both parse; empty is undefined. */
 export function parseNum(s: string): number | undefined {

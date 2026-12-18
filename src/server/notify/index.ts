@@ -2,6 +2,9 @@ import { timingSafeEqual } from 'node:crypto';
 import { sql } from 'kysely';
 import { BRAND } from '../../shared/brand.ts';
 import { formatDate, initialsOf } from '../../shared/haccp/format.ts';
+import type { Evaluation, TemplateDefinition } from '../../shared/haccp/fields.ts';
+import { actionTextFor, findingTitleFor, nameFor, textsFor } from '../haccp/forms.ts';
+import { summaryFor } from '../haccp/summary.ts';
 import type { UiLang } from '../../shared/lang.ts';
 import { formatTempIn, labelIn, textsIn } from '../haccp-export/lang.ts';
 import { STAFF_RECORD_KIND, type NotificationKindKey } from '../../shared/haccp/labels.ts';
@@ -107,6 +110,18 @@ const timeOf = (at: Date, tz: string) => new Intl.DateTimeFormat('de-DE', { time
 const hoursSince = (from: Date, now: Date) => Math.floor((now.getTime() - from.getTime()) / 3_600_000);
 const initials = (p: { initials: string | null; first_name: string | null; last_name: string | null }) => p.initials ?? initialsOf(p.first_name, p.last_name);
 const where = (template: string, unit: string | null) => (unit ? `${unit} – ${template}` : template);
+type PackRef = { template: string; template_key: string; template_pack_key: string | null };
+const templateRef = (r: PackRef) => ({ name: r.template, key: r.template_key, pack_key: r.template_pack_key });
+const templateIn = (r: PackRef, lang: UiLang) => lang === 'sl' ? nameFor(templateRef(r), 'sl') : r.template;
+const summaryIn = (r: PackRef & { summary: string; unit: string | null; definition: unknown; evaluation: unknown }, lang: UiLang) =>
+  lang === 'sl' ? summaryFor(r.summary, templateRef(r), r.unit, r.definition as TemplateDefinition, r.evaluation as Evaluation, lang) : r.summary;
+const findingIn = (r: PackRef & { title: string; field_key: string; definition: unknown }, lang: UiLang) => {
+  if (lang !== 'sl') return r.title;
+  const def = r.definition as TemplateDefinition;
+  return findingTitleFor(r.title, r.field_key, def, textsFor(templateRef(r), def, 'sl'));
+};
+const dateIn = (day: string, lang: UiLang) => formatDate(day, lang === 'sl' ? 'sl' : 'de');
+
 
 // ---------- Triggers ----------
 
@@ -127,21 +142,24 @@ async function deviationAlerts(db: Db, org: OrgRow, rs: Recipient[], now: Date, 
     .selectFrom('deviation as d')
     .innerJoin('check_template as t', 't.id', 'd.template_id')
     .innerJoin('check_entry as ce', 'ce.id', 'd.entry_id')
+    .innerJoin('check_template_version as v', 'v.id', 'ce.template_version_id')
     .leftJoin('equipment as e', 'e.id', 'd.equipment_id')
     .leftJoin('person as p', 'p.id', 'ce.performed_by_person_id')
-    .select(['d.id', 'd.summary', 'd.corrective_action', 'd.detected_at', 't.name as template', 'e.name as unit', 'p.initials', 'p.first_name', 'p.last_name'])
+    .select(['d.id', 'd.summary', 'd.corrective_action', 'd.detected_at', 't.name as template', 't.key as template_key', 't.pack_key as template_pack_key', 'v.definition', 'ce.evaluation', 'e.name as unit', 'p.initials', 'p.first_name', 'p.last_name'])
     .where('d.organization_id', '=', org.id)
     .where('d.status', '=', 'open')
     .where('d.created_at', '>', new Date(now.getTime() - 86_400_000))
     .execute();
   let n = 0;
   for (const d of devs) {
-    const what = where(d.template, d.unit);
     n += await queue(db, org.id, to, 'deviation_alert', `deviation:${d.id}`, (lang) => {
       const t = textsIn(lang);
+      const what = where(templateIn(d, lang), d.unit);
+      const def = d.definition as TemplateDefinition;
+      const action = lang === 'sl' ? actionTextFor(d.corrective_action, def, textsFor(templateRef(d), def, 'sl'), 'sl') : d.corrective_action?.text;
       return {
         subject: t('notify.deviation.subject', { what }),
-        body: t('notify.deviation.body', { time: timeOf(d.detected_at, org.time_zone), what, summary: d.summary, action: d.corrective_action?.text ?? '–', initials: initials(d), link: `${base}/abweichungen/${d.id}` }),
+        body: t('notify.deviation.body', { time: timeOf(d.detected_at, org.time_zone), what, summary: summaryIn(d, lang), action: action || '–', initials: initials(d), link: `${base}/abweichungen/${d.id}` }),
       };
     });
   }
@@ -191,7 +209,7 @@ async function reminders(db: Db, org: OrgRow, rs: Recipient[], now: Date, base: 
     .innerJoin('check_template as t', 't.id', 'd.template_id')
     .innerJoin('site as s', 's.id', 'd.site_id')
     .leftJoin('equipment as e', 'e.id', 'd.equipment_id')
-    .select(['d.site_id', 'd.window_end', 't.name as template', 'e.name as unit', 's.name as site'])
+    .select(['d.site_id', 'd.window_end', 't.name as template', 't.key as template_key', 't.pack_key as template_pack_key', 'e.name as unit', 's.name as site'])
     .where('d.organization_id', '=', org.id)
     .where('d.status', '=', 'open')
     .where('d.window_end', '>', now)
@@ -211,8 +229,8 @@ async function reminders(db: Db, org: OrgRow, rs: Recipient[], now: Date, base: 
     n += await queue(db, org.id, to, 'due_reminder', `reminder:${k}`, (lang) => {
       const t = textsIn(lang);
       return {
-        subject: list.length === 1 ? t('notify.reminder.subject.one', { time: end, what: where(list[0]!.template, list[0]!.unit) }) : t('notify.reminder.subject.many', { time: end, n: list.length }),
-        body: [t('notify.reminder.body', { site: list[0]!.site, time: end }), '', ...list.map((d) => `- ${where(d.template, d.unit)}`), '', t('notify.reminder.link', { link: `${base}/` })].join('\n'),
+        subject: list.length === 1 ? t('notify.reminder.subject.one', { time: end, what: where(templateIn(list[0]!, lang), list[0]!.unit) }) : t('notify.reminder.subject.many', { time: end, n: list.length }),
+        body: [t('notify.reminder.body', { site: list[0]!.site, time: end }), '', ...list.map((d) => `- ${where(templateIn(d, lang), d.unit)}`), '', t('notify.reminder.link', { link: `${base}/` })].join('\n'),
       };
     });
   }
@@ -226,8 +244,10 @@ async function escalations(db: Db, org: OrgRow, rs: Recipient[], now: Date, toda
   const devs = await db
     .selectFrom('deviation as d')
     .innerJoin('check_template as t', 't.id', 'd.template_id')
+    .innerJoin('check_entry as ce', 'ce.id', 'd.entry_id')
+    .innerJoin('check_template_version as v', 'v.id', 'ce.template_version_id')
     .leftJoin('equipment as e', 'e.id', 'd.equipment_id')
-    .select(['d.id', 'd.summary', 'd.detected_at', 't.name as template', 'e.name as unit'])
+    .select(['d.id', 'd.summary', 'd.detected_at', 't.name as template', 't.key as template_key', 't.pack_key as template_pack_key', 'v.definition', 'ce.evaluation', 'e.name as unit'])
     .where('d.organization_id', '=', org.id)
     .where('d.status', '=', 'open')
     .where('d.detected_at', '<=', new Date(now.getTime() - h * 3_600_000))
@@ -235,22 +255,23 @@ async function escalations(db: Db, org: OrgRow, rs: Recipient[], now: Date, toda
   let n = 0;
   for (const d of devs) {
     const age = hoursSince(d.detected_at, now);
-    const what = where(d.template, d.unit);
     const mail = (stage: 'notify.escalation.subject' | 'notify.escalation.subject2') => (lang: UiLang) => {
       const t = textsIn(lang);
-      return { subject: t(stage, { hours: age, what }), body: [t('notify.escalation.body', { hours: age }), '', d.summary, '', t('notify.escalation.link', { link: `${base}/abweichungen/${d.id}` })].join('\n') };
+      const what = where(templateIn(d, lang), d.unit);
+      return { subject: t(stage, { hours: age, what }), body: [t('notify.escalation.body', { hours: age }), '', summaryIn(d, lang), '', t('notify.escalation.link', { link: `${base}/abweichungen/${d.id}` })].join('\n') };
     };
     n += await queue(db, org.id, stage1, 'escalation', `esc1:${d.id}`, mail('notify.escalation.subject'));
     if (age >= 2 * h) n += await queue(db, org.id, stage2, 'escalation', `esc2:${d.id}`, mail('notify.escalation.subject2'));
   }
-  const findings = await db.selectFrom('finding').select(['id', 'title', 'due_on', 'responsible']).where('organization_id', '=', org.id).where('status', '=', 'open').where('due_on', '<', today).execute();
+  const findings = await db.selectFrom('finding as f').innerJoin('check_entry as ce', 'ce.id', 'f.entry_id').innerJoin('check_template as t', 't.id', 'ce.template_id').innerJoin('check_template_version as v', 'v.id', 'ce.template_version_id').select(['f.id', 'f.title', 'f.field_key', 'f.due_on', 'f.responsible', 't.name as template', 't.key as template_key', 't.pack_key as template_pack_key', 'v.definition']).where('f.organization_id', '=', org.id).where('f.status', '=', 'open').where('f.due_on', '<', today).execute();
   for (const f of findings) {
     const overdueSince = zonedInstant(addDays(f.due_on!, 1), '00:00', org.time_zone);
     const mail = (stage: 'notify.finding.subject' | 'notify.finding.subject2') => (lang: UiLang) => {
       const t = textsIn(lang);
+      const title = findingIn(f, lang);
       return {
-        subject: t(stage, { title: f.title }),
-        body: [t('notify.finding.body', { date: formatDate(f.due_on!) }), '', f.title, ...(f.responsible ? [t('notify.finding.responsible', { name: f.responsible })] : []), '', t('notify.finding.link', { link: `${base}/abweichungen/${f.id}?ansicht=maengel` })].join('\n'),
+        subject: t(stage, { title }),
+        body: [t('notify.finding.body', { date: dateIn(f.due_on!, lang) }), '', title, ...(f.responsible ? [t('notify.finding.responsible', { name: f.responsible })] : []), '', t('notify.finding.link', { link: `${base}/abweichungen/${f.id}?ansicht=maengel` })].join('\n'),
       };
     };
     n += await queue(db, org.id, stage1, 'escalation', `esc1:${f.id}`, mail('notify.finding.subject'));
@@ -268,7 +289,7 @@ export async function dailyReport(db: Db, org: OrgRow, now: Date, today: string,
     .innerJoin('check_template as t', 't.id', 'd.template_id')
     .leftJoin('equipment as e', 'e.id', 'd.equipment_id')
     .leftJoin('check_entry as ce', 'ce.id', 'd.entry_id')
-    .select(['d.site_id', 'd.status', 'ce.late', 't.name as template', 'e.name as unit'])
+    .select(['d.site_id', 'd.status', 'ce.late', 't.name as template', 't.key as template_key', 't.pack_key as template_pack_key', 'e.name as unit'])
     .where('d.organization_id', '=', org.id)
     .where('d.due_on', '=', today)
     .orderBy('t.name')
@@ -277,12 +298,15 @@ export async function dailyReport(db: Db, org: OrgRow, now: Date, today: string,
   const devs = await db
     .selectFrom('deviation as d')
     .innerJoin('check_template as t', 't.id', 'd.template_id')
-    .select(['d.id', 'd.summary', 'd.status', 'd.detected_at'])
+    .innerJoin('check_entry as ce', 'ce.id', 'd.entry_id')
+    .innerJoin('check_template_version as v', 'v.id', 'ce.template_version_id')
+    .leftJoin('equipment as e', 'e.id', 'd.equipment_id')
+    .select(['d.id', 'd.summary', 'd.status', 'd.detected_at', 't.name as template', 't.key as template_key', 't.pack_key as template_pack_key', 'v.definition', 'ce.evaluation', 'e.name as unit'])
     .where('d.organization_id', '=', org.id)
     .where((w) => w.or([w('d.status', '=', 'open'), w('d.detected_at', '>=', dayStart)]))
     .orderBy('d.detected_at')
     .execute();
-  const findings = await db.selectFrom('finding').select(['title', 'due_on']).where('organization_id', '=', org.id).where('status', '=', 'open').where('due_on', '<=', today).orderBy('due_on').execute();
+  const findings = await db.selectFrom('finding as f').innerJoin('check_entry as ce', 'ce.id', 'f.entry_id').innerJoin('check_template as t', 't.id', 'ce.template_id').innerJoin('check_template_version as v', 'v.id', 'ce.template_version_id').select(['f.title', 'f.field_key', 'f.due_on', 't.name as template', 't.key as template_key', 't.pack_key as template_pack_key', 'v.definition']).where('f.organization_id', '=', org.id).where('f.status', '=', 'open').where('f.due_on', '<=', today).orderBy('f.due_on').execute();
   const alarms = await db
     .selectFrom('sensor_alarm as a')
     .innerJoin('sensor_source as s', 's.id', 'a.source_id')
@@ -310,7 +334,7 @@ export async function dailyReport(db: Db, org: OrgRow, now: Date, today: string,
       kindStates(records.filter((r) => r.person_id === p.id), settings ?? { ifsg_instruction_months: 24, lmhv_refresh_months: null }, today, 14)
         .filter((k) => k.state !== 'ok')
         .map((k) => {
-          const v = { initials: initials(p), kind: labelIn(lang, 'staffRecord', STAFF_RECORD_KIND, k.kind), date: k.nextDueOn ? formatDate(k.nextDueOn) : '' };
+          const v = { initials: initials(p), kind: labelIn(lang, 'staffRecord', STAFF_RECORD_KIND, k.kind), date: k.nextDueOn ? dateIn(k.nextDueOn, lang) : '' };
           return `- ${t(k.state === 'missing' ? 'notify.report.staffMissing' : 'notify.report.staffDue', v)}`;
         }),
     );
@@ -324,7 +348,7 @@ export async function dailyReport(db: Db, org: OrgRow, now: Date, today: string,
 
   const build = (withStaff: boolean, withDocs: boolean, lang: UiLang = 'de') => {
     const t = textsIn(lang);
-    const out: string[] = [t('notify.report.title', { date: formatDate(today) })];
+    const out: string[] = [t('notify.report.title', { date: dateIn(today, lang) })];
     for (const s of sites) {
       const ds = dues.filter((d) => d.site_id === s.id);
       out.push('', `== ${s.name} ==`);
@@ -335,14 +359,14 @@ export async function dailyReport(db: Db, org: OrgRow, now: Date, today: string,
       const count = (st: 'done' | 'missed' | 'skipped' | 'open') => ds.filter((d) => d.status === st).length;
       const late = ds.filter((d) => d.status === 'done' && d.late).length;
       out.push(t('notify.report.counts', { done: count('done'), late: late ? t('notify.report.late', { n: late }) : '', missed: count('missed'), skipped: count('skipped'), open: count('open') }));
-      for (const d of ds.filter((x) => x.status === 'missed' || x.status === 'open')) out.push(`- ${t(d.status === 'missed' ? 'notify.report.status.missed' : 'notify.report.status.open')}: ${where(d.template, d.unit)}`);
+      for (const d of ds.filter((x) => x.status === 'missed' || x.status === 'open')) out.push(`- ${t(d.status === 'missed' ? 'notify.report.status.missed' : 'notify.report.status.open')}: ${where(templateIn(d, lang), d.unit)}`);
     }
     out.push('', `== ${t('notify.report.deviations')} ==`);
     if (!devs.length) out.push(t('notify.report.noDeviations'));
-    for (const d of devs) out.push(`- ${t(d.status === 'open' ? 'notify.report.devOpen' : 'notify.report.devClosed')}: ${d.summary}`);
+    for (const d of devs) out.push(`- ${t(d.status === 'open' ? 'notify.report.devOpen' : 'notify.report.devClosed')}: ${summaryIn(d, lang)}`);
     if (findings.length) {
       out.push('', `== ${t('notify.report.findings')} ==`);
-      for (const f of findings) out.push(`- ${t('notify.report.findingLine', { title: f.title, date: formatDate(f.due_on!) })}`);
+      for (const f of findings) out.push(`- ${t('notify.report.findingLine', { title: findingIn(f, lang), date: dateIn(f.due_on!, lang) })}`);
     }
     if (alarms.length) {
       out.push('', `== ${t('notify.report.alarms')} ==`);
@@ -352,7 +376,7 @@ export async function dailyReport(db: Db, org: OrgRow, now: Date, today: string,
     if (staffList.length) out.push('', `== ${t('notify.report.staff')} ==`, ...staffList);
     if (withDocs && docs.length) {
       out.push('', `== ${t('notify.report.documents')} ==`);
-      for (const d of docs) out.push(`- ${t('notify.report.documentLine', { name: d.name, date: formatDate(d.valid_until!) })}`);
+      for (const d of docs) out.push(`- ${t('notify.report.documentLine', { name: d.name, date: dateIn(d.valid_until!, lang) })}`);
     }
     out.push('', t('notify.report.log', { link: `${base}/protokoll` }), t('notify.report.deviationsLink', { link: `${base}/abweichungen` }));
     return out.join('\n');
@@ -368,7 +392,7 @@ async function reportAndDocuments(db: Db, org: OrgRow, rs: Recipient[], now: Dat
     for (const withStaff of [true, false]) {
       for (const withDocs of [true, false]) {
         const group = to.filter((r) => allows(r.grants, 'staff', 'read') === withStaff && allows(r.grants, 'documents', 'read') === withDocs);
-        n += await queue(db, org.id, group, 'daily_report', `daily:${today}`, (lang) => ({ subject: textsIn(lang)('notify.report.subject', { date: formatDate(today), organisation: org.name }), body: build(withStaff, withDocs, lang) }));
+        n += await queue(db, org.id, group, 'daily_report', `daily:${today}`, (lang) => ({ subject: textsIn(lang)('notify.report.subject', { date: dateIn(today, lang), organisation: org.name }), body: build(withStaff, withDocs, lang) }));
       }
     }
   }
@@ -393,7 +417,7 @@ async function reportAndDocuments(db: Db, org: OrgRow, rs: Recipient[], now: Dat
         body: [
           t(expires ? 'notify.doc.today' : 'notify.doc.30', { name: d.name }),
           t('notify.doc.folder', { folder: d.folder ?? t('notify.doc.topLevel') }),
-          t('notify.doc.validUntil', { date: formatDate(d.valid_until!) }),
+          t('notify.doc.validUntil', { date: dateIn(d.valid_until!, lang) }),
           '',
           t('notify.doc.link', { link: `${base}/dokumente/${d.id}` }),
         ].join('\n'),

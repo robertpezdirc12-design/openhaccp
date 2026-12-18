@@ -1,3 +1,5 @@
+import type { UiLang } from '../../shared/lang.ts';
+import { localizeConceptStarter } from './i18n/concept-sl.ts';
 import { sql } from 'kysely';
 import { audit } from '../audit.ts';
 import type { Db } from '../db.ts';
@@ -10,6 +12,7 @@ import { commonPack, COMMON_TEMPLATE_KEYS } from './common.ts';
 import type { BusinessType, EquipmentKind, Pack } from './types.ts';
 
 export interface InstallOptions {
+  language?: UiLang;
   equipment?: { name: string; kind: EquipmentKind; limitProfileKey?: string }[];
   businessType?: BusinessType;
 }
@@ -75,22 +78,25 @@ export async function installPack(tx: Db, actor: Actor, pack: Pack, opts: Instal
     await tx
       .insertInto('haccp_concept_step')
       .values(
-        pack.conceptStarter.map((s, position) => ({
-          organization_id: org,
-          concept_version_id: v.id,
-          position,
-          process_step: s.processStep,
-          hazard: s.hazard,
-          hazard_kind: s.hazardKind,
-          control_measure: s.controlMeasure,
-          classification: s.classification,
-          critical_limit: s.criticalLimit ?? null,
-          monitoring: s.monitoring ?? null,
-          corrective_action: s.correctiveAction ?? null,
-          verification: s.verification ?? null,
-          responsible: s.responsible ?? null,
-          template_id: s.templateKey ? (existing.get(s.templateKey) ?? null) : null,
-        })),
+        pack.conceptStarter.map((source, position) => {
+          const s = localizeConceptStarter(source, opts.language);
+          return {
+            organization_id: org,
+            concept_version_id: v.id,
+            position,
+            process_step: s.processStep,
+            hazard: s.hazard,
+            hazard_kind: s.hazardKind,
+            control_measure: s.controlMeasure,
+            classification: s.classification,
+            critical_limit: s.criticalLimit ?? null,
+            monitoring: s.monitoring ?? null,
+            corrective_action: s.correctiveAction ?? null,
+            verification: s.verification ?? null,
+            responsible: s.responsible ?? null,
+            template_id: s.templateKey ? (existing.get(s.templateKey) ?? null) : null,
+          };
+        }),
       )
       .execute();
     conceptDraft = true;

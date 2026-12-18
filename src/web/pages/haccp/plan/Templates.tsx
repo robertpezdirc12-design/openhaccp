@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Archive, ChevronRight, ClipboardList, Copy, Pause, Pencil, Plus } from 'lucide-react';
 import { Link, useNavigate, useParams } from 'react-router';
+import { applyTexts } from '../../../../shared/haccp/i18n.ts';
 import type { Field as FieldDef } from '../../../../shared/haccp/fields.ts';
 import { basisText, limitText, scheduleLabel } from '../../../../shared/haccp/format.ts';
 import { label, TEMPLATE_CATEGORIES, type TemplateCategory } from '../../../../shared/haccp/labels.ts';
@@ -59,7 +60,7 @@ export function TemplatesPage({ canWrite }: { canWrite: boolean }) {
             <li key={t.id}>
               <Link to={`/plan/vorlagen/${t.id}`}>
                 <span className="plan-row-main">
-                  <span className="plan-row-title">{t.name}</span>
+                  <span className="plan-row-title">{t.displayName ?? t.name}</span>
                   <span className="plan-row-meta">
                     {[label(lang, 'TEMPLATE_CATEGORY', t.category), scheduleLabel(t.schedule, lang), t.scope === 'equipment' ? tx(t.equipmentIds.length === 1 ? 'haccp.common.unit1' : 'haccp.common.unitN', { n: t.equipmentIds.length }) : null, ...where(t)].filter(Boolean).join(' · ')}
                   </span>
@@ -72,7 +73,7 @@ export function TemplatesPage({ canWrite }: { canWrite: boolean }) {
           ))}
         </ul>
       )}
-      <Sheet title={id === 'neu' ? tx('haccp.tpl.new') : (current?.name ?? tx('haccp.tpl.sheet'))} open={!!id} onClose={close} footer={id === 'neu' && canWrite ? <button form="tpl-new" className="btn btn-primary btn-block">{tx('haccp.tpl.saveTemplate')}</button> : undefined}>
+      <Sheet title={id === 'neu' ? tx('haccp.tpl.new') : (current?.displayName ?? current?.name ?? tx('haccp.tpl.sheet'))} open={!!id} onClose={close} footer={id === 'neu' && canWrite ? <button form="tpl-new" className="btn btn-primary btn-block">{tx('haccp.tpl.saveTemplate')}</button> : undefined}>
         {id === 'neu' ? canWrite && <NewTemplate onCreated={(tid) => navigate(`/plan/vorlagen/${tid}`)} /> : id && <TemplateSheet key={id} id={id} canWrite={canWrite} onArchived={close} onCopied={(tid) => navigate(`/plan/vorlagen/${tid}`)} />}
       </Sheet>
     </section>
@@ -217,6 +218,7 @@ function TemplateSheet({ id, canWrite, onArchived, onCopied }: { id: string; can
   if (!detail.data) return detail.error ? <ProblemNote error={detail.error} /> : null;
   const { template: t, versions } = detail.data;
   const current = versions[0]!;
+  const displayed = applyTexts(current.definition, current.texts ?? null);
   const writable = canWrite && !t.archivedAt;
   const refresh = async (d: TemplateDetail) => {
     qc.setQueryData(['plan', 'template', id], d);
@@ -224,13 +226,13 @@ function TemplateSheet({ id, canWrite, onArchived, onCopied }: { id: string; can
   };
 
   async function archive() {
-    if (!confirm(tx('haccp.tpl.archiveConfirm', { name: t.name }))) return;
+    if (!confirm(tx('haccp.tpl.archiveConfirm', { name: t.displayName ?? t.name }))) return;
     await api(`/plan/templates/${id}/archive`, { method: 'POST' });
     await qc.invalidateQueries({ queryKey: ['plan'] });
     onArchived();
   }
 
-  if (editing) return <VersionEditor category={t.category} t={t} definition={current.definition} profiles={profiles.data ?? []} onDone={async (d) => { if (d) await refresh(d); setEditing(false); }} />;
+  if (editing) return <>{current.texts && Object.keys(current.texts).length > 0 && <p className="hint">{tx('haccp.tpl.editOriginal')}</p>}<VersionEditor category={t.category} t={t} definition={current.definition} profiles={profiles.data ?? []} onDone={async (d) => { if (d) await refresh(d); setEditing(false); }} /></>;
 
   return (
     <>
@@ -248,17 +250,17 @@ function TemplateSheet({ id, canWrite, onArchived, onCopied }: { id: string; can
           <h3>{tx('haccp.tpl.fieldsVersion', { n: t.currentVersion })}</h3>
           {writable && <button className="btn" onClick={() => setEditing(true)}><Pencil size={16} aria-hidden />{tx('haccp.tpl.editFields')}</button>}
         </div>
-        {current.definition.intro && <p className="hint">{current.definition.intro}</p>}
+        {displayed.intro && <p className="hint">{displayed.intro}</p>}
         <ol className="plan-versions">
-          {current.definition.fields.map((f) => (
+          {displayed.fields.map((f) => (
             <li key={f.key}>
               <span className="plan-row-title">{f.label}{f.required || f.type === 'heading' || f.type === 'info' ? '' : ` ${tx('haccp.tpl.optional')}`}</span>
               <span className="plan-row-meta">{[label(lang, 'FIELD_TYPE', f.type), fieldSummary(f, profiles.data ?? [], tx, lang), f.type !== 'heading' && f.type !== 'info' && f.allowNa ? tx('haccp.tpl.naAllowed') : null].filter(Boolean).join(' · ')}</span>
             </li>
           ))}
-          {current.definition.rules.map((r, i) => <li key={`r${i}`}><span className="plan-row-title">{r.label}</span><span className="plan-row-meta">{tx('haccp.tpl.ruleLine', { n: r.minutes, basis: basisText(r.basis, lang) })}</span></li>)}
+          {displayed.rules.map((r, i) => <li key={`r${i}`}><span className="plan-row-title">{r.label}</span><span className="plan-row-meta">{tx('haccp.tpl.ruleLine', { n: r.minutes, basis: basisText(r.basis, lang) })}</span></li>)}
         </ol>
-        {current.definition.correctiveActions.length > 0 && <p className="plan-row-meta">{tx('haccp.tpl.onDeviation', { actions: current.definition.correctiveActions.map((a) => a.label).join(' · ') })}</p>}
+        {displayed.correctiveActions.length > 0 && <p className="plan-row-meta">{tx('haccp.tpl.onDeviation', { actions: displayed.correctiveActions.map((a) => a.label).join(' · ') })}</p>}
         {current.definition.photoOnDeviation && <p className="plan-row-meta">{tx('haccp.tpl.photoRequired')}</p>}
         {current.definition.findings && <p className="plan-row-meta">{tx('haccp.tpl.findings')}</p>}
       </div>

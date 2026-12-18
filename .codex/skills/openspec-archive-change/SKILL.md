@@ -1,118 +1,115 @@
 ---
 name: openspec-archive-change
-description: Archive a completed change in the experimental workflow. Use when the user wants to finalize and archive a change after implementation is complete.
+description: Arhiviraj dokončano spremembo v poskusnem delovnem toku po končani izvedbi.
 allowed-tools: Bash(openspec:*)
 license: MIT
-compatibility: Requires openspec CLI.
+compatibility: Zahteva ukazno orodje openspec.
 metadata:
   author: openspec
   version: "1.0"
   generatedBy: "1.6.0"
 ---
 
-Archive a completed change in the experimental workflow.
+Arhiviraj dokončano spremembo v poskusnem delovnem toku.
 
-**Store selection:** If the user names a store (a store is a standalone OpenSpec repo registered on this machine) or the work lives in one, run `openspec store list --json` to discover registered store ids, then pass `--store <id>` on the commands that read or write specs and changes (`new change`, `status`, `instructions`, `list`, `show`, `validate`, `archive`, `doctor`, `context`). Other commands do not take the flag. Hints printed by commands already carry the flag; keep it on follow-ups. Without a store, commands act on the nearest local `openspec/` root.
+**Izbira shrambe:** Če uporabnik navede shrambo (samostojen repozitorij OpenSpec, registriran na tem računalniku) ali delo poteka v njej, za odkrivanje registriranih ID-jev zaženi `openspec store list --json`, nato pri ukazih za branje ali pisanje specifikacij in sprememb (`new change`, `status`, `instructions`, `list`, `show`, `validate`, `archive`, `doctor`, `context`) dodaj `--store <id>`. Drugi ukazi zastavice ne sprejmejo. Namigi ukazov jo že vsebujejo; ohrani jo pri nadaljnjih ukazih. Brez shrambe ukazi delujejo na najbližjem lokalnem korenu `openspec/`.
 
-**Input**: Optionally specify a change name. If omitted, check if it can be inferred from conversation context. If vague or ambiguous you MUST prompt for available changes.
+**Vhod**: Ime spremembe je neobvezno. Če manjka, preveri, ali ga je mogoče sklepati iz pogovora. Če je nejasno ali dvoumno, MORAŠ uporabnika vprašati med razpoložljivimi spremembami.
 
-**Steps**
+**Koraki**
 
-1. **If no change name provided, prompt for selection**
+1. **Če ime spremembe ni podano, vprašaj za izbiro**
 
-   Run `openspec list --json` to get available changes. Use the **AskUserQuestion tool** to let the user select.
+   Zaženi `openspec list --json` za seznam razpoložljivih sprememb. Uporabniku omogoči izbiro z orodjem **AskUserQuestion**.
 
-   Show only active changes (not already archived).
-   Include the schema used for each change if available.
+   Pokaži samo aktivne spremembe (ne že arhiviranih). Če je na voljo, za vsako navedi uporabljeno shemo.
 
-   **IMPORTANT**: Do NOT guess or auto-select a change. Always let the user choose.
+   **POMEMBNO**: Spremembe NE ugibaj in je ne izberi samodejno. Izbiro vedno prepusti uporabniku.
 
-2. **Check artifact completion status**
+2. **Preveri dokončanost artefaktov**
 
-   Run `openspec status --change "<name>" --json` to check artifact completion.
+   Zaženi `openspec status --change "<name>" --json` in iz JSON razberi:
+   - `schemaName`: uporabljeni delovni tok
+   - `planningHome`, `changeRoot`, `artifactPaths` in `actionContext`: kontekst poti in obsega
+   - `artifacts`: seznam artefaktov z njihovim stanjem (`done` ali drugo)
 
-   Parse the JSON to understand:
-   - `schemaName`: The workflow being used
-   - `planningHome`, `changeRoot`, `artifactPaths`, and `actionContext`: path and scope context
-   - `artifacts`: List of artifacts with their status (`done` or other)
+   **Če kateri od artefaktov ni `done`:**
+   - Prikaži opozorilo s seznamom nedokončanih artefaktov
+   - Z orodjem **AskUserQuestion** potrdi, da uporabnik želi nadaljevati
+   - Nadaljuj, če uporabnik potrdi
 
-   **If any artifacts are not `done`:**
-   - Display warning listing incomplete artifacts
-   - Use **AskUserQuestion tool** to confirm user wants to proceed
-   - Proceed if user confirms
+3. **Preveri dokončanost nalog**
 
-3. **Check task completion status**
+   Preberi datoteko nalog (običajno `tasks.md`) in preveri nedokončane naloge.
 
-   Read the tasks file (typically `tasks.md`) to check for incomplete tasks.
+   Preštej naloge z `- [ ]` (nedokončano) in `- [x]` (dokončano).
 
-   Count tasks marked with `- [ ]` (incomplete) vs `- [x]` (complete).
+   **Če najdeš nedokončane naloge:**
+   - Prikaži opozorilo s številom nedokončanih nalog
+   - Z orodjem **AskUserQuestion** potrdi, da uporabnik želi nadaljevati
+   - Nadaljuj, če uporabnik potrdi
 
-   **If incomplete tasks found:**
-   - Display warning showing count of incomplete tasks
-   - Use **AskUserQuestion tool** to confirm user wants to proceed
-   - Proceed if user confirms
+   **Če datoteke nalog ni:** Nadaljuj brez opozorila o nalogah.
 
-   **If no tasks file exists:** Proceed without task-related warning.
+4. **Oceni stanje sinhronizacije delta specifikacij**
 
-4. **Assess delta spec sync state**
+   Z `artifactPaths.specs.existingOutputPaths` iz JSON stanja preveri delta specifikacije. Če jih ni, nadaljuj brez vprašanja o sinhronizaciji.
 
-   Use `artifactPaths.specs.existingOutputPaths` from status JSON to check for delta specs. If none exist, proceed without sync prompt.
+   **Če delta specifikacije obstajajo:**
+   - Vsako primerjaj z ustrezno glavno specifikacijo v `openspec/specs/<capability>/spec.md`
+   - Ugotovi, katere spremembe bi se uporabile (dodatki, spremembe, odstranitve, preimenovanja)
+   - Pred vprašanjem pokaži skupni povzetek
 
-   **If delta specs exist:**
-   - Compare each delta spec with its corresponding main spec at `openspec/specs/<capability>/spec.md`
-   - Determine what changes would be applied (adds, modifications, removals, renames)
-   - Show a combined summary before prompting
+   **Možnosti vprašanja:**
+   - Če so spremembe potrebne: »Sinhroniziraj zdaj (priporočeno)«, »Arhiviraj brez sinhronizacije«
+   - Če je že sinhronizirano: »Arhiviraj zdaj«, »Vseeno sinhroniziraj«, »Prekliči«
 
-   **Prompt options:**
-   - If changes needed: "Sync now (recommended)", "Archive without syncing"
-   - If already synced: "Archive now", "Sync anyway", "Cancel"
+   Če uporabnik izbere sinhronizacijo, uporabi orodje Task (subagent_type: "general-purpose", poziv: "Use Skill tool to invoke openspec-sync-specs for change '<name>'. Delta spec analysis: <include the analyzed delta spec summary>"). Nato nadaljuj z arhiviranjem ne glede na izbiro.
 
-   If user chooses sync, use Task tool (subagent_type: "general-purpose", prompt: "Use Skill tool to invoke openspec-sync-specs for change '<name>'. Delta spec analysis: <include the analyzed delta spec summary>"). Proceed to archive regardless of choice.
+5. **Arhiviraj**
 
-5. **Perform the archive**
-
-   Create an `archive` directory under `planningHome.changesDir` if it doesn't exist:
+   Če še ne obstaja, ustvari mapo `archive` pod `planningHome.changesDir`:
    ```bash
    mkdir -p "<planningHome.changesDir>/archive"
    ```
 
-   Generate target name using current date: `YYYY-MM-DD-<change-name>`
+   Iz trenutnega datuma sestavi ime cilja: `YYYY-MM-DD-<change-name>`
 
-   **Check if target already exists:**
-   - If yes: Fail with error, suggest renaming existing archive or using different date
-   - If no: Move `changeRoot` to the archive directory
+   **Preveri, ali cilj že obstaja:**
+   - Če obstaja: javi napako in predlagaj preimenovanje obstoječega arhiva ali uporabo drugega datuma
+   - Če ne obstaja: premakni `changeRoot` v mapo arhiva
 
    ```bash
    mv "<changeRoot>" "<planningHome.changesDir>/archive/YYYY-MM-DD-<name>"
    ```
 
-6. **Display summary**
+6. **Prikaži povzetek**
 
-   Show archive completion summary including:
-   - Change name
-   - Schema that was used
-   - Archive location
-   - Whether specs were synced (if applicable)
-   - Note about any warnings (incomplete artifacts/tasks)
+   Pokaži povzetek arhiviranja z:
+   - Imenom spremembe
+   - Uporabljeno shemo
+   - Mestom arhiva
+   - Ali so bile specifikacije sinhronizirane (če je relevantno)
+   - Opombo o morebitnih opozorilih (nedokončani artefakti/naloge)
 
-**Output On Success**
+**Izhod ob uspehu**
 
 ```
-## Archive Complete
+## Arhiviranje končano
 
-**Change:** <change-name>
-**Schema:** <schema-name>
-**Archived to:** the archive path derived from `planningHome.changesDir`/YYYY-MM-DD-<name>/
-**Specs:** ✓ Synced to main specs (or "No delta specs" or "Sync skipped")
+**Sprememba:** <change-name>
+**Shema:** <schema-name>
+**Arhivirano v:** pot arhiva iz `planningHome.changesDir`/YYYY-MM-DD-<name>/
+**Specifikacije:** ✓ Sinhronizirane z glavnimi specifikacijami (ali »Brez delta specifikacij« ali »Sinhronizacija preskočena«)
 
-All artifacts complete. All tasks complete.
+Vsi artefakti in vse naloge so dokončani.
 ```
 
-**Guardrails**
-- Always prompt for change selection if not provided
-- Use artifact graph (openspec status --json) for completion checking
-- Don't block archive on warnings - just inform and confirm
-- Preserve .openspec.yaml when moving to archive (it moves with the directory)
-- Show clear summary of what happened
-- If sync is requested, use openspec-sync-specs approach (agent-driven)
-- If delta specs exist, always run the sync assessment and show the combined summary before prompting
+**Varovala**
+- Če sprememba ni navedena, vedno vprašaj za izbiro
+- Za preverjanje dokončanosti uporabi graf artefaktov (openspec status --json)
+- Opozorila ne blokirajo arhiviranja: obvesti in pridobi potrditev
+- Ob premiku v arhiv ohrani .openspec.yaml (premakne se z mapo)
+- Jasno povzemi, kaj se je zgodilo
+- Če je zahtevana sinhronizacija, uporabi pristop openspec-sync-specs (s pomočnikom)
+- Če delta specifikacije obstajajo, vedno oceni sinhronizacijo in pred vprašanjem pokaži skupni povzetek

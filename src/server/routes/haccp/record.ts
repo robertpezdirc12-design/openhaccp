@@ -7,6 +7,9 @@ import { CLOCK_SKEW_MARK_MS, personLabel } from '../../../shared/haccp/format.ts
 import type { Evaluation, EvaluationCheck } from '../../../shared/haccp/fields.ts';
 import { chainVerification, coverage, coverageQuery, entryDetail, entryList, entryListQuery, recordFilters, series, seriesQuery } from '../../../shared/haccp/record.ts';
 import { config } from '../../config.ts';
+import { summaryFor } from '../../haccp/summary.ts';
+import { nameFor, textsFor } from '../../haccp/forms.ts';
+import type { UiLang } from '../../../shared/lang.ts';
 import { currentProfiles } from '../../haccp/limits.ts';
 import { loadEntryDoc, renderEntry } from '../../pdf/entry.ts';
 import { msg } from '../../lang/index.ts';
@@ -42,16 +45,25 @@ export const recordRoutes: FastifyPluginAsyncZod = async (app) => {
     db
       .selectFrom('check_entry as e')
       .innerJoin('check_template as t', 't.id', 'e.template_id')
+      .innerJoin('check_template_version as v', 'v.id', 'e.template_version_id')
       .leftJoin('person as p', 'p.id', 'e.performed_by_person_id')
       .leftJoin('equipment as q', 'q.id', 'e.equipment_id')
       .leftJoin('check_due as dd', 'dd.id', 'e.due_id')
       .leftJoin('check_entry as c', 'c.corrects_entry_id', 'e.id')
       .leftJoin('deviation as d', 'd.entry_id', 'e.id')
       .selectAll('e')
-      .select([effectiveSite.as('effective_site_id'), 't.name as template_name', 'q.name as equipment_name', 'p.first_name', 'p.last_name', 'p.initials', 'p.anonymised_at', 'c.id as corrected_by_entry_id', 'd.id as deviation_id'])
+      .select([effectiveSite.as('effective_site_id'), 't.name as template_name', 't.key as template_key', 't.pack_key as template_pack_key', 'v.definition as entry_definition', 'q.name as equipment_name', 'p.first_name', 'p.last_name', 'p.initials', 'p.anonymised_at', 'c.id as corrected_by_entry_id', 'd.id as deviation_id'])
       .where('e.organization_id', '=', org);
   type Row = Awaited<ReturnType<ReturnType<typeof entriesBase>['execute']>>[number];
-  const dto = (r: Row) => entryDto(r, { templateName: r.template_name, equipmentName: r.equipment_name, performerLabel: performerLabelOf(r), deviationId: r.deviation_id, correctedByEntryId: r.corrected_by_entry_id });
+  const dto = (r: Row, lang: UiLang) => {
+    const template = { key: r.template_key, name: r.template_name, pack_key: r.template_pack_key };
+    const entry = entryDto(r, { templateName: lang === 'sl' ? nameFor(template, 'sl') : r.template_name, equipmentName: r.equipment_name, performerLabel: performerLabelOf(r), deviationId: r.deviation_id, correctedByEntryId: r.corrected_by_entry_id });
+    if (lang !== 'sl') return entry;
+    const definition = templateDefinition.parse(r.entry_definition);
+    const texts = textsFor(template, definition, 'sl');
+    const checks = (r.evaluation as Evaluation).checks;
+    return { ...entry, displayCheckLabels: checks.map((c) => !c.rule && definition.fields.find((f) => f.key === c.field)?.label === c.label ? (texts.fields?.[c.field]?.label ?? c.label) : c.label) };
+  };
 
   app.get('/record/entries', { schema: { tags, summary: 'Protokoll: Einträge mit Filtern, neueste zuerst, seitenweise', querystring: entryListQuery, response: { 200: entryList } } }, async (req) => {
     const actor = requireActor(req);
@@ -86,7 +98,7 @@ export const recordRoutes: FastifyPluginAsyncZod = async (app) => {
     const rows = await q.orderBy('e.performed_at', 'desc').orderBy('e.seq', 'desc').limit(f.limit + 1).execute();
     const page = rows.slice(0, f.limit);
     const last = page[page.length - 1];
-    return { items: page.map(dto), nextCursor: rows.length > f.limit && last ? `${last.performed_at.getTime()}_${last.seq}` : null };
+    return { items: page.map((r) => dto(r, req.uiLang)), nextCursor: rows.length > f.limit && last ? `${last.performed_at.getTime()}_${last.seq}` : null };
   });
 
   app.get('/record/entries/:id', { schema: { tags, summary: 'Eintrag mit Korrekturkette, Abweichung, Fälligkeit und Vorlagenversion', params: idParam, response: { 200: entryDetail } } }, async (req) => {
@@ -109,20 +121,20 @@ export const recordRoutes: FastifyPluginAsyncZod = async (app) => {
           .leftJoin('equipment as q', 'q.id', 'd.equipment_id')
           .leftJoin('check_entry as x', 'x.id', 'd.entry_id')
           .selectAll('d')
-          .select(['t.name as template_name', 't.category', 'q.name as equipment_name', 'x.outcome', 'x.late'])
+          .select(['t.name as template_name', 't.key as template_key', 't.pack_key as template_pack_key', 't.category', 'q.name as equipment_name', 'x.outcome', 'x.late'])
           .where('d.id', '=', row.due_id)
           .executeTakeFirst()
       : undefined;
     const version = await db.selectFrom('check_template_version').select(['id', 'version', 'definition']).where('id', '=', row.template_version_id).executeTakeFirstOrThrow();
     return {
-      entry: dto(row),
-      chain: chain.map(dto),
-      deviation: dev ?? null,
+      entry: dto(row, req.uiLang),
+      chain: chain.map((r) => dto(r, req.uiLang)),
+      deviation: dev ? { ...dev, summary: summaryFor(dev.summary, { key: row.template_key, name: row.template_name, pack_key: row.template_pack_key }, row.equipment_name, templateDefinition.parse(version.definition), row.evaluation as Evaluation, req.uiLang) } : null,
       due: due
         ? dueView.parse({
             id: due.id,
             templateId: due.template_id,
-            templateName: due.template_name,
+            templateName: req.uiLang === 'sl' ? nameFor({ key: due.template_key, name: due.template_name, pack_key: due.template_pack_key }, 'sl') : due.template_name,
             category: due.category,
             equipmentId: due.equipment_id,
             equipmentName: due.equipment_name,
@@ -140,7 +152,7 @@ export const recordRoutes: FastifyPluginAsyncZod = async (app) => {
             limits: [],
           })
         : null,
-      templateVersion: { id: version.id, version: version.version, definition: templateDefinition.parse(version.definition) },
+      templateVersion: { id: version.id, version: version.version, definition: templateDefinition.parse(version.definition), ...(req.uiLang === 'sl' ? { texts: textsFor({ key: row.template_key, name: row.template_name, pack_key: row.template_pack_key }, templateDefinition.parse(version.definition), 'sl') } : {}) },
     };
   });
 
@@ -158,7 +170,7 @@ export const recordRoutes: FastifyPluginAsyncZod = async (app) => {
       .selectFrom('check_due as d')
       .innerJoin('check_template as t', 't.id', 'd.template_id')
       .leftJoin('check_entry as e', 'e.id', 'd.entry_id')
-      .select(['d.due_on', 'd.template_id', 't.name as template_name'])
+      .select(['d.due_on', 'd.template_id', 't.name as template_name', 't.key as template_key', 't.pack_key as template_pack_key'])
       .select(sql<number>`count(*)::int`.as('due'))
       .select(n(sql`d.status = 'done'`).as('done'))
       .select(n(sql`d.status = 'done' and e.late`).as('late'))
@@ -168,7 +180,7 @@ export const recordRoutes: FastifyPluginAsyncZod = async (app) => {
       .where('d.follow_up_of_deviation_id', 'is', null)
       .where('d.due_on', '>=', from)
       .where('d.due_on', '<=', to)
-      .groupBy(['d.due_on', 'd.template_id', 't.name', 't.position'])
+      .groupBy(['d.due_on', 'd.template_id', 't.name', 't.key', 't.pack_key', 't.position'])
       .orderBy('t.position')
       .orderBy('t.name')
       .execute();
@@ -178,7 +190,7 @@ export const recordRoutes: FastifyPluginAsyncZod = async (app) => {
       days.push({
         date: day,
         closed: isClosed(day, closed),
-        templates: rows.filter((r) => r.due_on === day).map((r) => ({ templateId: r.template_id, templateName: r.template_name, due: r.due, done: r.done, late: r.late, missed: r.missed, skipped: r.skipped })),
+        templates: rows.filter((r) => r.due_on === day).map((r) => ({ templateId: r.template_id, templateName: req.uiLang === 'sl' ? nameFor({ key: r.template_key, name: r.template_name, pack_key: r.template_pack_key }, 'sl') : r.template_name, due: r.due, done: r.done, late: r.late, missed: r.missed, skipped: r.skipped })),
       });
     }
     return { from, to, days };
@@ -189,7 +201,7 @@ export const recordRoutes: FastifyPluginAsyncZod = async (app) => {
     requirePermission(actor, 'checks', 'read');
     const org = actor.organizationId;
     const [templates, equipment, persons, sites, areas, chartUnits] = await Promise.all([
-      db.selectFrom('check_template').select(['id', 'name']).where('organization_id', '=', org).orderBy('archived_at', 'desc').orderBy('position').orderBy('name').execute(),
+      db.selectFrom('check_template').select(['id', 'name', 'key', 'pack_key']).where('organization_id', '=', org).orderBy('archived_at', 'desc').orderBy('position').orderBy('name').execute(),
       db.selectFrom('equipment').select(['id', 'name']).where('organization_id', '=', org).orderBy('position').orderBy('name').execute(),
       // Everyone who performed an entry, plus the active staff.
       db
@@ -213,7 +225,7 @@ export const recordRoutes: FastifyPluginAsyncZod = async (app) => {
         .orderBy('q.name')
         .execute(),
     ]);
-    return { templates, equipment, persons: persons.map((p) => ({ id: p.id, name: personLabel(p) })), sites, areas, chartUnits };
+    return { templates: templates.map((t) => ({ id: t.id, name: req.uiLang === 'sl' ? nameFor(t, 'sl') : t.name })), equipment, persons: persons.map((p) => ({ id: p.id, name: personLabel(p) })), sites, areas, chartUnits };
   });
 
   app.get('/record/series', { schema: { tags, summary: 'Temperaturverlauf eines Geräts (höchstens 92 Tage): Messwerte, Fühlerwerte, Grenzbereich, Lücken', querystring: seriesQuery, response: { 200: series } } }, async (req) => {

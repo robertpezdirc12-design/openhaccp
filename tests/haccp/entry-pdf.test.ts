@@ -1,6 +1,8 @@
 import { sql } from 'kysely';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { isValueField, templateDefinition } from '../../src/shared/haccp/fields.ts';
+import { loadExport } from '../../src/server/haccp-export/data.ts';
+import { orgDay } from '../../src/server/haccp/due.ts';
 import { recordEntry } from '../../src/server/haccp/entries.ts';
 import { packTemplate } from '../../src/server/packs/index.ts';
 import { entryContent, loadEntryDoc } from '../../src/server/pdf/entry.ts';
@@ -47,6 +49,40 @@ describe('entry PDF', () => {
     expect(res.statusCode).toBe(200);
     expect(res.headers['content-type']).toBe('application/pdf');
     expect(res.rawPayload.subarray(0, 5).toString()).toBe('%PDF-');
+  });
+
+  it('shows generated findings in Slovenian without changing stored findings or notes', async () => {
+    const def = templateDefinition.parse(packTemplate('common', 'internal_audit')!.definition);
+    const values = Object.fromEntries(def.fields.filter(isValueField).map((f) => [f.key, f.key !== 'floors_walls']));
+    const { entry } = await k.recordAt(new Date(Date.now() - 60_000), { templateId: k.auditTemplate, values });
+    const saved = await ctx.db.selectFrom('finding').select(['id', 'title']).where('entry_id', '=', entry.id).executeTakeFirstOrThrow();
+    const expected = 'Tla, stene in stropi so nepoškodovani in enostavni za čiščenje';
+    await ctx.app.inject({ method: 'PUT', url: '/api/v1/language', headers: { cookie: k.cookies.owner }, payload: { language: 'sl' } });
+    const list = await k.as('owner').get('/findings');
+    expect(list.body.items.find((f: { id: string }) => f.id === saved.id)).toMatchObject({ title: expected, auditName: 'Ogled obrata' });
+    const detail = await k.as('owner').get(`/findings/${saved.id}`);
+    expect(detail.body.finding.title).toBe(expected);
+    const sl = (await loadEntryDoc(ctx.db, k.org, entry.id, false, 'sl'))!;
+    expect(sl.findings[0]!.title).toBe(expected);
+    expect(sl.entry.correctiveAction?.text).toBe('Preneseno na seznam pomanjkljivosti');
+    const today = await orgDay(ctx.db, k.org);
+    const exp = await loadExport(ctx.db, k.org, { from: today, to: today, includeStaff: false }, 'sl');
+    expect(exp.findings.find((f) => f.id === saved.id)?.title).toBe(expected);
+    expect((await ctx.db.selectFrom('finding').select('title').where('id', '=', saved.id).executeTakeFirstOrThrow()).title).toBe(saved.title);
+  });
+
+  it('localizes the Slovenian entry PDF without rewriting the recorded entry', async () => {
+    const { entry } = await k.recordAt(new Date(Date.now() - 60_000), { templateId: k.templates.chill, equipmentId: k.equipment.fridge, values: { temp: 4, door_seal_ok: true } });
+    const sl = (await loadEntryDoc(ctx.db, k.org, entry.id, false, 'sl'))!;
+    const content = entryContent(sl);
+    expect(content.title).toContain('Temperatura hladilnika');
+    expect(text(content)).toContain('Vrata dobro tesnijo');
+    expect(sl.entry.hash).toBe(entry.hash);
+    expect(sl.entry.evaluation).toEqual(entry.evaluation);
+    expect((await loadEntryDoc(ctx.db, k.org, entry.id, false, 'de'))!.entry.templateName).toBe('Kühltemperatur');
+    const response = await ctx.app.inject({ method: 'GET', url: `/api/v1/record/entries/${entry.id}/pdf?language=sl`, headers: { cookie: k.cookies.reader } });
+    expect(response.statusCode).toBe(200);
+    expect(response.rawPayload.subarray(0, 5).toString()).toBe('%PDF-');
   });
 
   it('marks offline capture and clock skew, and names site and area', async () => {

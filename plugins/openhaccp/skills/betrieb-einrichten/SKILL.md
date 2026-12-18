@@ -1,25 +1,25 @@
 ---
 name: betrieb-einrichten
-description: Set up a new kitchen in OpenHACCP from a trade pack (Vorlagenpaket): business type, equipment with their limit profiles, weekly closed days and the team. Use when the user starts with OpenHACCP, says "Richte meinen Betrieb ein", or wants to add the pack for a restaurant, Imbiss, food truck, bakery, butcher, caterer or farm shop.
+description: Nastavi novi obrat OpenHACCP iz paketa predlog: vrsta obrata, naprave s profili omejitev, tedenski dnevi zaprtja in ekipa. Uporabi pri začetni nastavitvi ali dodajanju paketa za restavracijo, okrepčevalnico, vozilo s hrano, pekarno, mesnico, ponudnika prehrane ali kmetijsko trgovino; tudi pri nemški zahtevi Richte meinen Betrieb ein.
 ---
 
-# Betrieb aus einem Vorlagenpaket einrichten
+# Nastavitev obrata iz paketa predlog
 
-Für Inhaber:in mit „Lesen und erfassen“. Jeder Schritt schreibt in den Betrieb: zeig vorher, was Du anlegst, und warte auf ein klares Ja.
+Za lastnika z dovoljenjem »Branje in vnos«. Vsak korak zapisuje v obrat: predhodno pokaži, kaj boš ustvaril, in počakaj na jasen pristanek.
 
-## Ablauf
+## Postopek
 
-1. **Stand.** `getOnboarding`: welche Schritte schon erledigt sind (Betriebsart, Geräte, Ruhetage, Team). Erledigtes nicht noch einmal anlegen. `getPlanEquipment` und `getPlanTemplates` zeigen, was schon da ist.
-2. **Betriebsart und Paket.** `getPacks`, dann `getPacksKey` für das passende Paket. Zeig die Vorlagen des Pakets mit ihren Quellen. Frag, welche Betriebsart passt, wenn es nicht eindeutig ist.
-3. **Geräte.** Frag nach den Geräten, die es im Betrieb wirklich gibt (Kühlschränke, Tiefkühler, Kühlraum, Heißhalten, Fritteuse, Spülmaschine …), mit einem Namen, den das Team versteht („Kühlschrank Getränke“). Erfinde keine Geräte und keine Anzahl.
-4. **Installieren.** Nach dem Ja: `postPacksKeyInstall` mit `key`, `body.businessType` und `body.equipment` (je Gerät `name`, `kind` und nur dann `limitProfileKey`, wenn die Person einen anderen Grenzwert will als die Vorgabe der Art). Nur fehlende Vorlagen kommen hinzu.
-5. **Ruhetage.** Frag nach festen Ruhetagen: `postPlanClosedDays` mit `kind: "weekly"` und `weekday` (1 = Montag) oder mit `kind: "dates"` für Betriebsferien.
-6. **Team.** Für jede Mitarbeiterin und jeden Mitarbeiter, die Deine Person nennt: `postStaff` mit `firstName`, `lastName`, `kitchenRole`. Nachweise (IfSG-Belehrung, Hygieneschulung) mit `postStaffPersonIdRecords` nur, wenn die Person das Datum aus dem Nachweis nennt. Sonst bleiben sie offen und erscheinen als fällig.
-7. **Abschluss.** Fass zusammen, was angelegt ist, und sag, was die Person selbst prüfen muss (siehe Regeln). `postOnboardingComplete` nur, wenn sie das ausdrücklich will.
+1. **Stanje.** `getOnboarding`: kateri koraki so že opravljeni (vrsta obrata, naprave, dnevi zaprtja, ekipa). Že opravljenega ne ponavljaj. `getPlanEquipment` in `getPlanTemplates` pokažeta obstoječe podatke.
+2. **Vrsta in paket.** `getPacks`, nato `getPacksKey` za ustrezni paket. Pokaži predloge in njihove vire. Če vrsta obrata ni jasna, vprašaj.
+3. **Naprave.** Vprašaj za dejansko obstoječe naprave (hladilniki, zamrzovalniki, hladilnica, naprave za vzdrževanje toplote, cvrtnik, pomivalni stroj …) z imeni, ki jih ekipa razume. Ne izmišljaj si naprav ali njihovega števila.
+4. **Namesti.** Po potrditvi: `postPacksKeyInstall` z `key`, `body.businessType` in `body.equipment` (vsaka naprava ima `name`, `kind` in `limitProfileKey` samo, če oseba želi drugačno omejitev od privzete za vrsto). Dodajo se samo manjkajoče predloge.
+5. **Dnevi zaprtja.** Vprašaj po stalnih dnevih: `postPlanClosedDays` z `kind: "weekly"` in `weekday` (1 = ponedeljek) ali `kind: "dates"` za dopust obrata.
+6. **Ekipa.** Za vsakega navedenega zaposlenega uporabi `postStaff` z `firstName`, `lastName`, `kitchenRole`. Dokazila (poučitev IfSG, higiensko usposabljanje) vnesi z `postStaffPersonIdRecords` samo, če oseba navede datum z dokazila. Sicer ostanejo odprta in zapadla.
+7. **Zaključek.** Povzemi ustvarjeno in povej, kaj mora oseba sama preveriti (glej pravila). `postOnboardingComplete` uporabi samo na izrecno željo.
 
-## Regeln
+## Pravila
 
-- Grenzwerte und Vorlagen sind Voreinstellungen mit Quellenangabe, keine Rechtsberatung. Sag das einmal deutlich: Die Person prüft jeden Grenzwert vor dem ersten Einsatz und passt ihn an ihre Produkte, Herstellerangaben und Abläufe an. Sie ersetzen weder ein eigenes HACCP-Konzept noch die Abstimmung mit der Lebensmittelüberwachung.
-- Einen Grenzwert ändert die Person im Plan, mit Begründung (`postPlanLimitProfilesKeyVersions`, gesetzliche Profile nur strenger). Schlag keine eigenen Werte vor.
-- Zugänge für Mitarbeitende (Einladungen, Rollen, Wandtablets) richtet die Person im Browser ein.
-- Keine Daten aus der Luft: Namen, Geräte, Tage und Daten kommen von der Person.
+- Omejitve in predloge so privzete vrednosti z viri, ne pravni nasvet. Jasno povej: oseba pred uporabo preveri vsako omejitev in jo prilagodi proizvodom, navodilom proizvajalca in postopkom. Ne nadomeščajo lastnega koncepta HACCP ali dogovora s pristojnim organom.
+- Oseba spremeni omejitev v načrtu z razlogom (`postPlanLimitProfilesKeyVersions`, zakonski profili smejo biti le strožji). Ne predlagaj lastnih vrednosti.
+- Račune zaposlenih (povabila, vloge, postaje) oseba nastavi v brskalniku.
+- Ne izmišljaj si podatkov: imena, naprave, dneve in datume pove oseba.

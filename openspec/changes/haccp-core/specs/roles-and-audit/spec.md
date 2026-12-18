@@ -1,12 +1,12 @@
 ## MODIFIED Requirements
 
-### Requirement: Modulberechtigungen und eingebaute Rollen
-Das System MUSS (SHALL) je Modul `none`, `read` oder `write` vergeben (Personen, Kommunikation, Dokumente, Einstellungen, Audit, Exporte, API, Kontrollen, Plan, Abweichungen, Team, Allergene, Lieferanten, HACCP-Konzept) und die eingebauten Rollen Inhaber:in, Küchenleitung, Mitarbeiter:in, Station und Prüfer:in mitliefern, die nicht bearbeitet, nur kopiert werden können; es gibt keine Platzbegrenzung. Die Schlüssel der früheren Rollen Admin, Mitarbeit und Lesezugriff (`admin`, `staff`, `reader`) bleiben für Inhaber:in, Mitarbeiter:in und Prüfer:in erhalten, sodass bestehende Zuweisungen und API-Schlüssel gültig bleiben.
+### Requirement: Dovoljenja modulov in vgrajene vloge
+Sistem MORA (SHALL) za vsak modul dodeliti `none`, `read` ali `write` (osebe, komunikacija, dokumenti, nastavitve, revizija, izvozi, API, kontrole, načrt, odstopanja, ekipa, alergeni, dobavitelji, koncept HACCP) in vključevati vgrajene vloge lastnik, vodja kuhinje, zaposleni, postaja in pregledovalec, ki jih ni mogoče urejati, temveč samo kopirati; število mest ni omejeno. Ključi prejšnjih vlog skrbnik, sodelavec in bralec (`admin`, `staff`, `reader`) se ohranijo za lastnika, zaposlenega in pregledovalca, zato obstoječe dodelitve in ključi API ostanejo veljavni.
 
-#### Scenario: Eingebaute Rolle unveränderlich
-- **WHEN** ein Admin die eingebaute Rolle Mitarbeiter:in bearbeitet
-- **THEN** lehnt das System ab und bietet an, sie in eine eigene Rolle zu kopieren
+#### Scenario: Nespremenljiva vgrajena vloga
+- **WHEN** skrbnik ureja vgrajeno vlogo zaposlenega
+- **THEN** sistem zahtevo zavrne in ponudi kopiranje v lastno vlogo
 
-#### Scenario: Bestehende Organisation nach dem Update
-- **WHEN** eine Organisation mit einem Zugang der Rolle Mitarbeit die Migration durchläuft
-- **THEN** hat der Zugang die Rolle Mitarbeiter:in mit Schreibrecht auf Kontrollen, und die Rollen Küchenleitung und Station sind vorhanden
+#### Scenario: Obstoječa organizacija po posodobitvi
+- **WHEN** organizacija z računom vloge sodelavca izvede migracijo
+- **THEN** ima račun vlogo zaposlenega s pravico pisanja kontrol, vlogi vodje kuhinje in postaje pa obstajata

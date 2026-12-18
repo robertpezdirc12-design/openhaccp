@@ -167,7 +167,7 @@ export function OneOffSheet({ siteId, onClose, onDone }: { siteId: string | null
     setProblem(null);
     try {
       await api('/checks/due', { method: 'POST', body: { templateId, equipmentId: equipmentId || undefined, siteId: tpl.scope === 'organization' ? siteId : undefined, dueOn, time: time || undefined, note: note.trim() || undefined } });
-      onDone(t('oneOff.done', { what: tpl.name }));
+      onDone(t('oneOff.done', { what: tpl.displayName ?? tpl.name }));
     } catch (err) {
       const p = problemText(err, t, lang);
       setProblem([p.text, p.detail].filter(Boolean).join(' '));
@@ -183,7 +183,7 @@ export function OneOffSheet({ siteId, onClose, onDone }: { siteId: string | null
           <label htmlFor="oo-t">{t('oneOff.template')}</label>
           <select id="oo-t" className="input cap-input" value={templateId} onChange={(e) => { setTemplateId(e.target.value); setEquipmentId(''); }}>
             <option value="">–</option>
-            {usable.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+            {usable.map((x) => <option key={x.id} value={x.id}>{x.displayName ?? x.name}</option>)}
           </select>
         </div>
         {units.length > 0 && (

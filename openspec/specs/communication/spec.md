@@ -1,78 +1,79 @@
 # communication Specification
 
 ## Purpose
-E-Mails an Personen über das SMTP-Relay der Organisation mit Vorlagen, Platzhaltern, Zustellprotokoll und Sperrliste sowie Briefe als DIN-5008-PDF mit dem Briefkopf der Organisation.
+E-pošta osebam prek posrednika SMTP organizacije s predlogami, nadomestnimi spremenljivkami, dnevnikom dostave in seznamom blokiranih naslovov ter pisma kot PDF po DIN 5008 z glavo organizacije.
+
 ## Requirements
-### Requirement: Empfängerauswahl mit Ausschlüssen
-Das System MUSS (SHALL) Empfänger:innen aus allen aktiven Personen oder aus einer handverlesenen Auswahl übernehmen und vorab die Anzahl sowie die ausgeschlossenen Personen mit Grund anzeigen (keine E-Mail-Adresse, abgemeldet, gesperrt, archiviert).
+### Requirement: Izbira prejemnikov z izključitvami
+Sistem MORA (SHALL) omogočiti izbor vseh aktivnih oseb ali ročno izbranih prejemnikov ter vnaprej prikazati število in izključene osebe z razlogom (brez e-pošte, odjava, blokada, arhiviranje).
 
-#### Scenario: Ausschlüsse aufgelistet
-- **WHEN** eine E-Mail an eine Auswahl geht, die eine Person ohne E-Mail-Adresse und eine Person auf der Sperrliste umfasst
-- **THEN** listet die Vorschau beide als ausgeschlossen mit ihren Gründen auf
+#### Scenario: Seznam izključenih
+- **WHEN** je e-pošta naslovljena na izbor, ki vsebuje osebo brez e-poštnega naslova in osebo na seznamu blokiranih
+- **THEN** predogled obe navede kot izključeni z razlogoma
 
-### Requirement: Editor mit berechtigungsbewussten Platzhaltern
-Das System MUSS (SHALL) eine Vorschau für beliebig gewählte Empfänger:innen anbieten; Platzhalter MÜSSEN über dieselben Feldberechtigungen aufgelöst werden wie in der Oberfläche, und Vorlagen MÜSSEN ohne Ausführung von Code gerendert werden.
+### Requirement: Urejevalnik z nadomestnimi spremenljivkami, ki upoštevajo dovoljenja
+Sistem MORA (SHALL) ponuditi predogled za poljubno izbrane prejemnike; nadomestne spremenljivke MORAJO upoštevati enaka dovoljenja za polja kot vmesnik, predloge pa se MORAJO izrisovati brez izvajanja kode.
 
-#### Scenario: Sensibles Feld
-- **WHEN** eine Vorlage den Platzhalter eines als sensibel markierten eigenen Feldes verwendet
-- **THEN** wird er nicht aufgelöst
+#### Scenario: Občutljivo polje
+- **WHEN** predloga uporabi spremenljivko lastnega polja, označenega kot občutljivo
+- **THEN** se spremenljivka ne razreši
 
-#### Scenario: Vorschau je Empfänger:in
-- **WHEN** die absendende Person in der Vorschau eine:n Empfänger:in auswählt
-- **THEN** wird die E-Mail mit den Werten dieser Person angezeigt
+#### Scenario: Predogled po prejemniku
+- **WHEN** pošiljatelj v predogledu izbere prejemnika
+- **THEN** se e-pošta prikaže z vrednostmi te osebe
 
-### Requirement: Vorlagen und Systemvorlagen
-Das System MUSS (SHALL) eigene Vorlagen speichern lassen und Systemvorlagen für die Einladung eines Zugangs und für „Passwort zurücksetzen“ mitliefern, die die Organisation anpassen kann.
+### Requirement: Predloge in sistemske predloge
+Sistem MORA (SHALL) omogočiti shranjevanje lastnih predlog in priložiti sistemski predlogi za povabilo k računu in ponastavitev gesla, ki ju organizacija lahko prilagodi.
 
-#### Scenario: Systemvorlage verwendet
-- **WHEN** ein Admin einen Zugang anlegt
-- **THEN** wird die Einladung mit der Systemvorlage „Einladung“ der Organisation gesendet
+#### Scenario: Uporaba sistemske predloge
+- **WHEN** skrbnik ustvari račun
+- **THEN** se povabilo pošlje s sistemsko predlogo »Povabilo« organizacije
 
-### Requirement: Feste Platzhalterliste
-Das System MUSS (SHALL) Platzhalter nur aus einer festen Liste anbieten (Vorname, Nachname, vollständiger Name, Name der Organisation, bei Systemvorlagen ein Link, dazu `custom.<schlüssel>` für nicht sensible eigene Felder) und unbekannte Platzhalter in Vorschau und E-Mail sichtbar lassen.
+### Requirement: Stalen seznam nadomestnih spremenljivk
+Sistem MORA (SHALL) ponuditi samo spremenljivke s stalnega seznama (ime, priimek, polno ime, ime organizacije, pri sistemskih predlogah povezava in `custom.<schlüssel>` za neobčutljiva lastna polja), neznane spremenljivke pa v predogledu in e-pošti pustiti vidne.
 
-#### Scenario: Unbekannter Platzhalter
-- **WHEN** der Text `{{kontonummer}}` enthält
-- **THEN** zeigen Vorschau und E-Mail `{{kontonummer}}` unverändert
+#### Scenario: Neznana spremenljivka
+- **WHEN** besedilo vsebuje `{{kontonummer}}`
+- **THEN** predogled in e-pošta pokažeta nespremenjeni `{{kontonummer}}`
 
-### Requirement: SMTP-Versand
-Das System MUSS (SHALL) über das SMTP-Relay der Organisation senden und eine Aktion „SMTP testen“ anbieten.
+### Requirement: Pošiljanje prek SMTP
+Sistem MORA (SHALL) pošiljati prek posrednika SMTP organizacije in ponuditi dejanje »Preveri SMTP«.
 
-#### Scenario: Test-E-Mail
-- **WHEN** ein Admin „SMTP testen“ ausführt
-- **THEN** wird eine Test-E-Mail gesendet und das Ergebnis angezeigt
+#### Scenario: Preskusna e-pošta
+- **WHEN** skrbnik izvede »Preveri SMTP«
+- **THEN** se pošlje preskusna e-pošta in prikaže rezultat
 
-### Requirement: Gedrosselte Warteschlange und Zustellprotokoll
-Das System MUSS (SHALL) E-Mails mit einer begrenzten Rate (Nachrichten pro Minute) in eine Warteschlange stellen und je Empfänger:in eine Zustellzeile mit Status und Fehlertext führen; die Zustellungen einer Person MÜSSEN in ihrem Datensatz abrufbar sein.
+### Requirement: Omejena čakalna vrsta in dnevnik dostave
+Sistem MORA (SHALL) e-sporočila uvrstiti v čakalno vrsto z omejeno hitrostjo (sporočila na minuto) ter za vsakega prejemnika voditi vrstico dostave s stanjem in besedilom napake; dostave osebe MORAJO biti dosegljive v njenem zapisu.
 
-#### Scenario: Drosselung
-- **WHEN** mehr E-Mails anstehen, als die Grenze pro Minute erlaubt
-- **THEN** werden die übrigen in den folgenden Minuten gesendet, und der Zustellstatus jeder Empfänger:in wird erfasst
+#### Scenario: Omejevanje hitrosti
+- **WHEN** je čakajočih sporočil več, kot dovoljuje minutna omejitev
+- **THEN** se preostala pošljejo v naslednjih minutah in zabeleži stanje dostave za vsakega prejemnika
 
-### Requirement: Bounces und Sperrliste
-Das System MUSS (SHALL) synchrone SMTP-Ablehnungen je Empfänger:in protokollieren, Admins eine Zustellung von Hand als gebounct markieren lassen und solche Adressen auf die Sperrliste setzen; eine gesperrte Adresse MUSS wieder freigegeben werden können.
+### Requirement: Zavrnjene dostave in seznam blokiranih
+Sistem MORA (SHALL) beležiti sinhrone zavrnitve SMTP po prejemnikih, skrbnikom omogočiti ročno označevanje zavrnjene dostave in te naslove blokirati; blokado naslova MORA biti mogoče preklicati.
 
-#### Scenario: Hard Bounce
-- **WHEN** ein Admin eine Zustellung als gebounct markiert
-- **THEN** wird die Adresse für spätere E-Mails gesperrt
+#### Scenario: Trajna zavrnitev
+- **WHEN** skrbnik dostavo označi kot zavrnjeno
+- **THEN** se naslov blokira za prihodnja sporočila
 
-### Requirement: Abmeldung bei nicht verpflichtenden E-Mails
-Das System MUSS (SHALL) E-Mails der Kategorie Rundschreiben einen Abmeldelink hinzufügen; Mitteilungen DÜRFEN NICHT durch Abmeldung unterdrückt werden, nur durch die Sperrliste.
+### Requirement: Odjava od neobvezne e-pošte
+Sistem MORA (SHALL) e-pošti kategorije e-novic dodati povezavo za odjavo; odjava NE SME preprečiti pošiljanja obvestil, ta prepreči samo blokada naslova.
 
-#### Scenario: Abgemeldete Person erhält trotzdem eine Mitteilung
-- **WHEN** an eine Person, die sich vom Rundschreiben abgemeldet hat, eine Mitteilung gesendet wird
-- **THEN** wird die Mitteilung zugestellt
+#### Scenario: Odjavljena oseba še vedno prejme obvestilo
+- **WHEN** se osebi, ki se je odjavila od e-novic, pošlje obvestilo
+- **THEN** se obvestilo dostavi
 
-### Requirement: Briefkopf
-Das System MUSS (SHALL) einen Briefkopf der Organisation führen (Name, Straße, PLZ, Ort, E-Mail), den jeder erzeugte Brief als Absender verwendet, mit dem Adressfeld an der Fensterposition nach DIN 5008.
+### Requirement: Glava pisma
+Sistem MORA (SHALL) voditi glavo organizacije (ime, ulica, poštna številka, kraj, e-pošta), ki jo vsako ustvarjeno pismo uporabi kot pošiljatelja, z naslovnim poljem na mestu okenca po DIN 5008.
 
-#### Scenario: Fensterumschlag
-- **WHEN** ein Brief gedruckt wird
-- **THEN** steht die Empfängeradresse an der Fensterposition, darüber die Absenderzeile der Organisation
+#### Scenario: Ovojnica z okencem
+- **WHEN** je pismo natisnjeno
+- **THEN** je naslov prejemnika na mestu okenca, nad njim pa vrstica pošiljatelja organizacije
 
-### Requirement: Briefe als ein duplexfähiges PDF
-Das System MUSS (SHALL) Briefe an mehrere Personen zu einem nach Postleitzahl sortierten PDF zusammenführen, in dem jeder Brief auf einer Vorderseite beginnt.
+### Requirement: Pisma v enem PDF za obojestranski tisk
+Sistem MORA (SHALL) pisma za več oseb združiti v en PDF, razvrščen po poštni številki, v katerem se vsako pismo začne na sprednji strani.
 
-#### Scenario: Zwei Briefe mit je einer Seite
-- **WHEN** zwei einseitige Briefe zusammen erzeugt werden
-- **THEN** hat das PDF vier Seiten, die zweite und vierte sind leer, und die niedrigere Postleitzahl kommt zuerst
+#### Scenario: Dve enostranski pismi
+- **WHEN** se skupaj ustvarita dve enostranski pismi
+- **THEN** ima PDF štiri strani, druga in četrta sta prazni, nižja poštna številka pa je prva

@@ -28,7 +28,7 @@ export interface Actor {
   /** Second factor of a signed-in user (absent for API tokens). */
   mfa?: { required: boolean; enrolled: boolean; at: Date | null; oidc?: boolean };
   /** A signed-in user's chosen interface language (null = none); absent for API tokens. */
-  uiLanguage?: 'de' | 'en' | null;
+  uiLanguage?: 'de' | 'en' | 'sl' | null;
   /** 'token': a user acting through an agent's personal token (agents/tokens.ts), with narrowed grants. */
   via?: 'token';
   /** the personal token's id when via = 'token' */

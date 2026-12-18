@@ -1,6 +1,6 @@
 import { createContext, createElement, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { isUiLang, type UiLang } from '../../shared/lang.ts';
+import { isUiLang, LANG_COOKIE, type UiLang } from '../../shared/lang.ts';
 import { api } from '../lib/api.ts';
 import { agents } from './catalog/agents.ts';
 import { core } from './catalog/core.ts';
@@ -16,6 +16,7 @@ import { webExtension } from '../extensions.ts';
 
 const DE = { ...core.de, ...shell.de, ...product.de, ...agents.de };
 const EN: Record<string, string> = { ...core.en, ...shell.en, ...product.en, ...agents.en, ...webExtension.texts.en };
+const SL: Record<string, string> = { ...core.sl, ...shell.sl, ...product.sl, ...agents.sl };
 // A fork's texts (extensions.ts) are looked up but not typed: its keys are cast to TextKey.
 const DE_ALL: Record<string, string> = { ...DE, ...webExtension.texts.de };
 export type TextKey = keyof typeof DE;
@@ -23,8 +24,14 @@ export type Tx = (key: TextKey, vars?: Record<string, string | number>) => strin
 
 /** The text of a key in a language; `{name}` placeholders are filled from vars. */
 export function text(lang: UiLang, key: TextKey, vars?: Record<string, string | number>) {
-  const t = (lang === 'en' ? EN[key] : undefined) ?? DE_ALL[key] ?? key;
+  const t = (lang === 'en' ? EN[key] : lang === 'sl' ? SL[key] : undefined) ?? DE_ALL[key] ?? key;
   return vars ? t.replace(/\{(\w+)\}/g, (m, k: string) => (k in vars ? String(vars[k]) : m)) : t;
+}
+
+// The server may be unreachable at startup, so recover the last visitor choice from its readable cookie.
+export function languageFromCookie(cookie: string): UiLang | null {
+  const value = cookie.split(';').map((part) => part.trim()).find((part) => part.startsWith(`${LANG_COOKIE}=`))?.slice(LANG_COOKIE.length + 1);
+  return isUiLang(value) ? value : null;
 }
 
 interface LangState { lang: UiLang; setLang: (lang: UiLang) => Promise<void> }
@@ -37,7 +44,7 @@ const LangContext = createContext<LangState>({ lang: 'de', setLang: async () => 
 export function UiLangProvider({ initial, children }: { initial: UiLang | null | undefined; children: ReactNode }) {
   const qc = useQueryClient();
   const [chosen, setChosen] = useState<UiLang | null>(null);
-  const lang: UiLang = chosen ?? (isUiLang(initial) ? initial : 'de');
+  const lang: UiLang = chosen ?? (isUiLang(initial) ? initial : languageFromCookie(typeof document === 'undefined' ? '' : document.cookie) ?? 'de');
   useEffect(() => {
     document.documentElement.lang = lang;
   }, [lang]);
@@ -46,8 +53,8 @@ export function UiLangProvider({ initial, children }: { initial: UiLang | null |
     await api('/language', { method: 'PUT', body: { language: next } }).catch(() => undefined);
     qc.setQueryData(['me'], (me: { uiLanguage?: UiLang | null } | null | undefined) => (me ? { ...me, uiLanguage: next } : me));
     qc.setQueryData(['config'], (c: { language?: UiLang } | undefined) => (c ? { ...c, language: next } : c));
-    // Server texts in the instance answer (demo accounts, legal links) follow the new cookie.
-    void qc.invalidateQueries({ queryKey: ['config'] });
+    // Server-rendered names and translations across the app follow the new cookie.
+    void qc.invalidateQueries();
   }, [qc]);
   const value = useMemo(() => ({ lang, setLang }), [lang, setLang]);
   return createElement(LangContext.Provider, { value }, children);

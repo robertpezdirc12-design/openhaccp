@@ -44,6 +44,8 @@ export async function entriesInRange(db: Db, organizationId: string, f: EntryFil
       effectiveSite.as('effective_site_id'),
       effectiveArea.as('area_id'),
       't.name as template_name',
+      't.key as template_key',
+      't.pack_key as template_pack_key',
       't.category as template_category',
       'v.version as template_version',
       'v.definition',

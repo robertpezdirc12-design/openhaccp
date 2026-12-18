@@ -18,7 +18,7 @@ type View = z.infer<typeof inspectionView>;
 
 const COLS = ['haccp.ins.col.no', 'haccp.ins.col.time', 'haccp.ins.col.unit', 'haccp.ins.col.values', 'haccp.ins.col.result', 'haccp.ins.col.marks', 'haccp.ins.col.initials', 'haccp.ins.col.corrective', 'haccp.ins.col.note'] as const;
 
-const when = (s: string, lang: UiLang) => new Date(s).toLocaleString(lang === 'en' ? 'en-GB' : 'de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }).replace(',', '');
+const when = (s: string, lang: UiLang) => new Date(s).toLocaleString(lang === 'en' ? 'en-GB' : lang === 'sl' ? 'sl-SI' : 'de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }).replace(',', '');
 const STATE_WORD: Record<string, TextKey> = { ok: 'haccp.ins.state.ok', soon: 'haccp.ins.state.soon', due: 'haccp.ins.state.due', missing: 'haccp.ins.state.missing' };
 
 /** Public page behind an inspector link, no sign-in: exactly the shared slice of the record, read only. */

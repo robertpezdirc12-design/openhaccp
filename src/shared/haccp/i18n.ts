@@ -2,13 +2,13 @@ import { z } from 'zod';
 import type { TemplateDefinition } from './fields.ts';
 
 /** Capture languages (design.md of haccp-wave-2, §6). German is the source; owner screens stay German. */
-export const LANGS = ['de', 'en', 'tr', 'pl', 'ro', 'uk', 'ar'] as const;
+export const LANGS = ['de', 'en', 'sl', 'tr', 'pl', 'ro', 'uk', 'ar'] as const;
 export type Lang = (typeof LANGS)[number];
 export const RTL: ReadonlySet<Lang> = new Set<Lang>(['ar']);
 export const isLang = (v: unknown): v is Lang => typeof v === 'string' && (LANGS as readonly string[]).includes(v);
 
 /** Each language in its own name, for the language button. */
-export const LANG_NAME: Record<Lang, string> = { de: 'Deutsch', en: 'English', tr: 'Türkçe', pl: 'Polski', ro: 'Română', uk: 'Українська', ar: 'العربية' };
+export const LANG_NAME: Record<Lang, string> = { de: 'Deutsch', en: 'English', sl: 'Slovenščina', tr: 'Türkçe', pl: 'Polski', ro: 'Română', uk: 'Українська', ar: 'العربية' };
 
 /** Translated strings of one template; all optional, only translated strings are present. */
 export interface TemplateTexts {

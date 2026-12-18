@@ -93,15 +93,15 @@ function TypeStep({ packs, value, onNext }: { packs: PackSummary[]; value: Busin
           <label key={p.key}>
             <input type="radio" name="type" value={p.key} checked={picked === p.key} onChange={() => setPicked(p.key as BusinessType)} />
             <span className="o">{label(lang, 'BUSINESS_TYPE', p.key as BusinessType)}</span>
-            {/* shortcut: pack descriptions exist in German only; English hides them until packs carry English texts. */}
-            {lang === 'de' && <span className="d">{p.description}</span>}
+            {/* Slovenian descriptions are supplied by the API; keep the existing English presentation. */}
+            {lang !== 'en' && <span className="d">{p.description}</span>}
           </label>
         ))}
       </fieldset>
       {picked && detail.data && (
         <section className="onb-preview" aria-label={tx('haccp.onb.preview')}>
           <h3>{tx('haccp.onb.preview')}</h3>
-          <ul>{detail.data.templates.map((t) => <li key={t.key}><span>{t.name}</span><span className="meta">{lang === 'de' ? t.scheduleText : `${label(lang, 'TEMPLATE_CATEGORY', t.category as 'other')} · ${basisText(t.legalBasis, lang)}`}</span></li>)}</ul>
+          <ul>{detail.data.templates.map((t) => <li key={t.key}><span>{t.name}</span><span className="meta">{lang !== 'en' ? t.scheduleText : `${label(lang, 'TEMPLATE_CATEGORY', t.category as 'other')} · ${basisText(t.legalBasis, lang)}`}</span></li>)}</ul>
           <p className="meta">{tx('haccp.onb.previewHint')}{lang === 'en' && ` ${tx('haccp.onb.packGerman')}`}</p>
           <details className="onb-reading">
             <summary>{tx('haccp.onb.reading')}</summary>
@@ -124,7 +124,7 @@ function EquipmentStep({ pack, type, onBack, onDone }: { pack: PackSummary; type
   const qc = useQueryClient();
   const tx = useText();
   const { lang } = useUiLang();
-  // Suggested names come from the pack in German; in English the unit type stands in until the owner renames it.
+  // Slovenian suggestions come from the API; English keeps its existing generic unit names.
   const [units, setUnits] = useState<Unit[]>(() => pack.equipmentSuggestions.map((e, i) => ({ id: `s${i}`, on: true, name: lang === 'en' ? `${label('en', 'EQUIPMENT_KIND', e.kind)} ${pack.equipmentSuggestions.slice(0, i + 1).filter((x) => x.kind === e.kind).length}` : e.name, kind: e.kind, limitProfileKey: e.limitProfileKey })));
   const kindName = (k: EquipmentKind) => label(lang, 'EQUIPMENT_KIND', k);
   const [busy, setBusy] = useState(false);

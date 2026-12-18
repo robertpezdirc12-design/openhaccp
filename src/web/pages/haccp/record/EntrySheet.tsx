@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
 import { FileText } from 'lucide-react';
 import type { z } from 'zod';
+import { applyTexts } from '../../../../shared/haccp/i18n.ts';
 import type { Entry } from '../../../../shared/haccp/checks.ts';
 import { formatValue, limitText } from '../../../../shared/haccp/format.ts';
 import { label } from '../../../../shared/haccp/labels.ts';
@@ -35,7 +36,8 @@ function Body({ d, onOpen, onCorrect }: { d: Detail; onOpen: (id: string) => voi
   const tx = useText();
   const { lang } = useUiLang();
   const e = d.entry;
-  const fields = d.templateVersion.definition.fields;
+  const originalFields = d.templateVersion.definition.fields;
+  const fields = applyTexts(d.templateVersion.definition, d.templateVersion.texts ?? null).fields;
   const judged = new Set(e.evaluation.checks.map((c) => c.field));
   const plain = fields.filter((f) => !judged.has(f.key) && e.values[f.key] !== undefined && e.values[f.key] !== null);
   const newest = d.chain[d.chain.length - 1]!;
@@ -59,7 +61,7 @@ function Body({ d, onOpen, onCorrect }: { d: Detail; onOpen: (id: string) => voi
         {e.evaluation.checks.map((c) => (
           <div className="rec-check" key={`${c.field}-${c.rule ?? ''}`}>
             <div className="rec-check-line">
-              <span>{c.label}</span>
+              <span>{!c.rule && originalFields.find((f) => f.key === c.field)?.label === c.label ? (fields.find((f) => f.key === c.field)?.label ?? c.label) : c.label}</span>
               <span className="rec-check-value" data-s={c.ok ? 'ok' : 'deviation'}>{checkValue(c, lang)}</span>
             </div>
             <span className="meta">
@@ -88,7 +90,7 @@ function Body({ d, onOpen, onCorrect }: { d: Detail; onOpen: (id: string) => voi
             })}
           </dl>
         )}
-        {e.correctiveAction && <p style={{ marginTop: 'var(--s-3)' }}><strong>{tx('haccp.es.action')}</strong> {e.correctiveAction.text}</p>}
+        {e.correctiveAction && <p style={{ marginTop: 'var(--s-3)' }}><strong>{tx('haccp.es.action')}</strong> {e.correctiveAction.key && d.templateVersion.definition.correctiveActions.find((a) => a.key === e.correctiveAction?.key)?.label === e.correctiveAction.text ? (d.templateVersion.texts?.correctiveActions?.[e.correctiveAction.key] ?? e.correctiveAction.text) : e.correctiveAction.text}</p>}
         {e.note && <p style={{ marginTop: 'var(--s-3)' }}><strong>{tx('haccp.es.remark')}</strong> {e.note}</p>}
         <div className="es-actions">
           <a className="btn" href={`/api/v1/record/entries/${e.id}/pdf`} target="_blank" rel="noreferrer"><FileText size={18} aria-hidden /> {tx('haccp.es.pdf')}</a>

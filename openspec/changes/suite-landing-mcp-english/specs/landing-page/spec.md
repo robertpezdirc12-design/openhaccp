@@ -1,26 +1,26 @@
 ## ADDED Requirements
 
-### Requirement: Landingpage je Sprache
-Das System MUSS (SHALL) unter `/` eine statische HTML-Seite ohne die Single-Page-App ausliefern, auf Deutsch oder auf Englisch nach der Sprachwahl der Fähigkeit `ui-language`, mit eigenem Stylesheet auf den Design-Tokens. `/?lang=de` und `/?lang=en` MÜSSEN die Sprache wechseln und die Wahl behalten. Die Seite MUSS einen Weg „Demo öffnen“ zur Anmeldung unter `/app/anmelden` bieten. Eine Installation ohne Organisation MUSS `/` auf die Ersteinrichtung unter `/app/` umleiten.
+### Requirement: Pristajalna stran po jeziku
+Sistem MORA (SHALL) na `/` ponuditi statično stran HTML brez enostranske aplikacije, v nemščini ali angleščini glede na izbiro jezika zmožnosti `ui-language`, z lastno slogovno predlogo na osnovi oblikovnih žetonov. `/?lang=de` in `/?lang=en` MORATA preklopiti jezik in ohraniti izbiro. Stran MORA ponuditi pot »Odpri predstavitev« do prijave na `/app/anmelden`. Namestitev brez organizacije MORA `/` preusmeriti na začetno nastavitev pod `/app/`.
 
-#### Scenario: Englische Domain
-- **WHEN** ein Besucher ohne frühere Wahl `/` auf einem Host aus `EN_HOSTS` aufruft
-- **THEN** sieht er die englische Seite mit `lang="en"`
+#### Scenario: Angleška domena
+- **WHEN** obiskovalec brez prejšnje izbire odpre `/` na gostitelju iz `EN_HOSTS`
+- **THEN** vidi angleško stran z `lang="en"`
 
-#### Scenario: In die Demo
-- **WHEN** ein Besucher auf „Demo öffnen“ tippt
-- **THEN** landet er auf der Anmeldung unter `/app/anmelden` mit beiden Demo-Zugängen
+#### Scenario: V predstavitev
+- **WHEN** obiskovalec izbere »Odpri predstavitev«
+- **THEN** pristane na prijavi pod `/app/anmelden` z obema predstavitvenima računoma
 
-### Requirement: Angebot einer gehosteten Version
-Die Landingpage MUSS (SHALL) eine gehostete Version zu geplanten Preisen zeigen, ausdrücklich als geplant gekennzeichnet, mit einer Preislogik, die sich auf die veröffentlichten Preise der Wettbewerber stützt. Interesse DARF nur über einen Kontaktlink (`CONTACT_URL`) aufgenommen werden: keine Zahlung, kein Formular, das Daten speichert, keine erfundenen Kunden, Zahlen oder Bewertungen.
+### Requirement: Ponudba gostovane različice
+Pristajalna stran MORA (SHALL) prikazati gostovano različico z načrtovanimi cenami, izrecno označenimi kot načrtovanimi, s cenovno logiko, ki temelji na objavljenih cenah konkurentov. Zanimanje se SME sprejeti samo prek kontaktne povezave (`CONTACT_URL`): brez plačil, obrazcev za shranjevanje podatkov ali izmišljenih strank, številk oziroma ocen.
 
-#### Scenario: Interesse
-- **WHEN** ein Besucher die gehostete Version nutzen möchte
-- **THEN** führt ihn der Kontaktlink zu der Adresse aus `CONTACT_URL`, und die Seite speichert nichts
+#### Scenario: Zanimanje
+- **WHEN** obiskovalec želi uporabljati gostovano različico
+- **THEN** ga kontaktna povezava vodi na naslov iz `CONTACT_URL`, stran pa ničesar ne shrani
 
-### Requirement: Abschnitt zum MCP-Zugang
-Die Landingpage MUSS (SHALL) in einem Abschnitt erklären, dass KI-Agenten über MCP mit den Rechten der verbindenden Person arbeiten können, und auf das Claude-Plugin im Repository verweisen.
+### Requirement: Razdelek o dostopu MCP
+Pristajalna stran MORA (SHALL) v razdelku pojasniti, da lahko pomočniki AI prek MCP delujejo s pravicami osebe, ki jih je povezala, in povezati na vtičnik Claude v repozitoriju.
 
-#### Scenario: Agenten
-- **WHEN** ein Besucher den Abschnitt zum MCP-Zugang liest
-- **THEN** findet er die Adresse `/mcp` und den Hinweis, dass ein Agent nie mehr darf als die Person, die ihn verbunden hat
+#### Scenario: Pomočniki
+- **WHEN** obiskovalec bere razdelek o dostopu MCP
+- **THEN** najde naslov `/mcp` in opozorilo, da pomočnik nikoli ne sme več kot oseba, ki ga je povezala

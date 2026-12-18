@@ -1,4 +1,5 @@
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
+import { mailDnsHints } from '../src/server/routes/messages.ts';
 import { processQueue } from '../src/server/mail/worker.ts';
 import { setMailer } from '../src/server/mail/transport.ts';
 import { client, reset, setupOrganization, testApp } from './helpers.ts';
@@ -20,7 +21,36 @@ beforeEach(async () => {
 const person = async (lastName: string, email: string | null) => (await admin.post('/persons', { firstName: 'Eva', lastName, email })).body.id as string;
 const inbox = async (to: string) => (await (await fetch(`${MAILPIT}/api/v1/search?query=${encodeURIComponent(`to:${to}`)}`)).json()).messages as { ID: string; Subject: string; Attachments: number }[];
 
+describe('mail DNS advice', () => {
+  it('localises both present and missing records without losing values', () => {
+    const present = mailDnsHints('example.org', 'v=spf1 mx -all', 'v=DMARC1; p=reject', 'sl');
+    expect(present).toEqual([
+      'SPF za domeno example.org je nastavljen (v=spf1 mx -all). Preveri, ali vključuje tvoj poštni strežnik.',
+      'DMARC za domeno example.org je nastavljen.',
+      'Podpise DKIM nastavi ponudnik pošte; vprašaj ga, ali so omogočeni za ta naslov pošiljatelja.',
+    ]);
+    expect(mailDnsHints('example.org', undefined, undefined, 'sl')[1]).toContain('_dmarc.example.org');
+    expect(mailDnsHints('example.org', undefined, undefined, 'en')[0]).toContain('no SPF record');
+    expect(mailDnsHints('example.org', undefined, undefined, 'de')[0]).toContain('keinen SPF-Eintrag');
+    expect(mailDnsHints('example.org', 'x'.repeat(100), undefined, 'sl')[0]).not.toContain('x'.repeat(81));
+  });
+});
+
 describe('messages', () => {
+  it('returns exclusion reasons in the account language', async () => {
+    await person('Brez', null);
+    const gone = await person('Arhiv', 'archived@example.org');
+    await admin.post(`/persons/${gone}/archive`, {});
+    await person('Prvi', 'same@example.org');
+    await person('Drugi', 'same@example.org');
+    await ctx.app.inject({ method: 'PUT', url: '/api/v1/language', headers: { cookie: adminCookie }, payload: { language: 'sl' } });
+    const result = await admin.post('/messages/recipients', { filter: { mode: 'all' } });
+    expect(result.status).toBe(200);
+    expect(result.body.excluded.map((x: { reason: string }) => x.reason)).toEqual(expect.arrayContaining(['ni e-poštnega naslova', 'enak naslov kot pri drugi osebi']));
+    const archived = await admin.post('/messages/recipients', { filter: { mode: 'persons', personIds: [gone] } });
+    expect(archived.body.excluded[0].reason).toBe('arhivirana oseba');
+  });
+
   it('excludes persons without address or archived, fills placeholders and logs deliveries', async () => {
     await person('Post', 'eva.post@example.org');
     await person('Ohne', null);

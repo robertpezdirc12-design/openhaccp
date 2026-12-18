@@ -2,8 +2,8 @@ import { useMemo } from 'react';
 import type { UiLang } from '../../shared/lang.ts';
 import { useUiLang } from '../lang/index.ts';
 
-/** Locale of an interface language: German formats for de, British (day first, 24 h) for en. */
-export const localeOf = (lang: UiLang) => (lang === 'en' ? 'en-GB' : 'de-DE');
+/** Locale of an interface language: German, British English, or Slovenian. */
+export const localeOf = (lang: UiLang) => (lang === 'en' ? 'en-GB' : lang === 'sl' ? 'sl-SI' : 'de-DE');
 
 /** 1536 → "1,5 KB" (de) or "1.5 KB" (en) */
 export function bytes(n: number, lang: UiLang = 'de') {
@@ -19,7 +19,7 @@ export function bytes(n: number, lang: UiLang = 'de') {
 export function day(date: string | null | undefined, lang: UiLang = 'de') {
   if (!date) return '';
   const [y, m, d] = date.slice(0, 10).split('-');
-  return lang === 'en' ? `${d}/${m}/${y}` : `${d}.${m}.${y}`;
+  return lang === 'en' ? `${d}/${m}/${y}` : lang === 'sl' ? `${d}. ${m}. ${y}` : `${d}.${m}.${y}`;
 }
 
 /** Dates, times, numbers and sizes in the current interface language. */

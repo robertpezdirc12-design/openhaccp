@@ -1,15 +1,16 @@
 # tasks Specification
 
 ## Purpose
-Aufgaben mit zuständiger Person und Fälligkeit, optional verknüpft mit einer Person, als Beispiel für ein kleines Fachmodul auf dem Chassis.
+Opravila z odgovorno osebo in rokom, po potrebi povezana z osebo, kot primer majhnega področnega modula na osnovi.
+
 ## Requirements
-### Requirement: Aufgaben
-Das System MUSS (SHALL) allen Benutzer:innen erlauben, Aufgaben mit zuständiger Person und Fälligkeitsdatum anzulegen, MUSS Änderungen an einer Aufgabe nur der erstellenden Person, der zuständigen Person oder einem Admin erlauben und MUSS eine verknüpfte Person nur Benutzer:innen anzeigen, die Personen lesen dürfen.
+### Requirement: Opravila
+Sistem MORA (SHALL) vsem uporabnikom omogočiti ustvarjanje opravil z odgovorno osebo in rokom, MORA dovoliti spremembe samo ustvarjalcu, odgovorni osebi ali skrbniku in MORA povezano osebo prikazati samo uporabnikom z dovoljenjem za branje oseb.
 
-#### Scenario: Verknüpfte Person ohne Leserecht
-- **WHEN** eine Benutzer:in ohne Leserecht auf Personen eine Aufgabe ansieht, die mit einer Person verknüpft ist
-- **THEN** wird die Aufgabe ohne die Person angezeigt
+#### Scenario: Povezana oseba brez pravice branja
+- **WHEN** uporabnik brez pravice za branje oseb odpre opravilo, povezano z osebo
+- **THEN** se opravilo prikaže brez osebe
 
-#### Scenario: Offene Aufgaben in der Übersicht
-- **WHEN** einer Benutzer:in eine fällige Aufgabe zugewiesen ist
-- **THEN** zählt die Übersicht sie als offen, bis sie abgehakt ist
+#### Scenario: Odprta opravila v pregledu
+- **WHEN** ima uporabnik dodeljeno zapadlo opravilo
+- **THEN** ga pregled šteje kot odprto, dokler ni označeno kot opravljeno

@@ -5,7 +5,9 @@ import { pruneNotifyAndSync } from '../../src/server/haccp/prune.ts';
 import { setMailer } from '../../src/server/mail/transport.ts';
 import { runNotifications, sendNotifications } from '../../src/server/notify/index.ts';
 import { reset, testApp } from '../helpers.ts';
-import { haccpOrg } from './fixtures.ts';
+import { isValueField, templateDefinition } from '../../src/shared/haccp/fields.ts';
+import { packTemplate } from '../../src/server/packs/index.ts';
+import { haccpOrg, wave2Org } from './fixtures.ts';
 
 const ctx = await testApp();
 afterAll(() => ctx.close());
@@ -43,6 +45,75 @@ describe('triggers', () => {
     expect(list[0]!.body).toContain('Ware umgelagert');
     expect(list[0]!.body).toContain('SK');
     expect(list[0]!.body).not.toContain('Sami');
+  });
+
+  it('localizes notification content per recipient without translating their own action', async () => {
+    const k = await haccpOrg(ctx);
+    await ctx.app.inject({ method: 'PUT', url: '/api/v1/language', headers: { cookie: k.cookies.owner }, payload: { language: 'sl' } });
+    await deviation(k);
+    await runNotifications(ctx.db);
+    const list = await rows(ctx.db, 'deviation_alert');
+    const sl = list.find((r) => r.email === 'erika@example.org')!;
+    const de = list.find((r) => r.email === 'lead@example.org')!;
+    expect(sl.subject).toContain('Temperatura hladilnika');
+    expect(sl.body).toContain('9,1 °C nad 7,0 °C');
+    expect(sl.body).toContain('Ware umgelagert');
+    expect(de.subject).toContain('Kühltemperatur');
+    expect(de.body).toContain('9,1 °C über 7,0 °C');
+    expect(sl.body).not.toContain('Sami');
+    await runNotifications(ctx.db, new Date(Date.now() + 25 * 3_600_000));
+    const escalated = await rows(ctx.db, 'escalation');
+    expect(escalated.find((r) => r.email === 'erika@example.org')!.body).toContain('9,1 °C nad 7,0 °C');
+    expect(escalated.find((r) => r.email === 'lead@example.org')!.body).toContain('9,1 °C über 7,0 °C');
+  });
+
+  it('translates unchanged suggested incident actions separately for each recipient', async () => {
+    const k = await wave2Org(ctx);
+    await ctx.app.inject({ method: 'PUT', url: '/api/v1/language', headers: { cookie: k.cookies.owner }, payload: { language: 'sl' } });
+    const template = (await ctx.db.selectFrom('check_template').select('id').where('organization_id', '=', k.org).where('key', '=', 'incident').executeTakeFirstOrThrow()).id;
+    await k.recordAt(new Date(), { templateId: template, values: { kind: 'foreign_body', description: 'Opis uporabnika' }, correctiveAction: { key: 'discarded' } });
+    await runNotifications(ctx.db);
+    const list = await rows(ctx.db, 'deviation_alert');
+    expect(list.find((r) => r.email === 'erika@example.org')!.body).toContain('Živila zavržena');
+    expect(list.find((r) => r.email === 'lead@example.org')!.body).toContain('Ware entsorgt');
+  });
+
+  it('localizes reminders and daily reports without changing the German recipient', async () => {
+    const k = await haccpOrg(ctx);
+    await ctx.app.inject({ method: 'PUT', url: '/api/v1/language', headers: { cookie: k.cookies.owner }, payload: { language: 'sl' } });
+    const today = localDay(new Date(), TZ);
+    await ensureDue(ctx.db, k.org, today);
+    const end = zonedInstant(addDays(today, 1), '00:00', TZ);
+    await runNotifications(ctx.db, new Date(end.getTime() - 10 * 60_000));
+    const rem = await rows(ctx.db, 'due_reminder');
+    expect(rem.find((r) => r.email === 'erika@example.org')!.body).toContain('Temperatura hladilnika');
+    expect(rem.find((r) => r.email === 'lead@example.org')!.body).toContain('Kühltemperatur');
+    const reports = await rows(ctx.db, 'daily_report');
+    expect(reports.find((r) => r.email === 'erika@example.org')!.body).toContain('Temperatura hladilnika');
+    expect(reports.find((r) => r.email === 'lead@example.org')!.body).toContain('Kühltemperatur');
+  });
+
+  it('localizes generated overdue findings but preserves custom titles', async () => {
+    const k = await wave2Org(ctx);
+    await ctx.app.inject({ method: 'PUT', url: '/api/v1/language', headers: { cookie: k.cookies.owner }, payload: { language: 'sl' } });
+    const def = templateDefinition.parse(packTemplate('common', 'internal_audit')!.definition);
+    const values = Object.fromEntries(def.fields.filter(isValueField).map((f) => [f.key, f.key !== 'floors_walls']));
+    const { entry } = await k.recordAt(new Date(), { templateId: k.auditTemplate, values });
+    const today = localDay(new Date(), TZ);
+    await ctx.db.updateTable('finding').set({ due_on: addDays(today, -1) }).where('entry_id', '=', entry.id).execute();
+    const site = (await ctx.db.selectFrom('haccp_settings').select('default_site_id').where('organization_id', '=', k.org).executeTakeFirstOrThrow()).default_site_id!;
+    await ctx.db.insertInto('finding').values({ organization_id: k.org, entry_id: entry.id, field_key: 'dishwasher', title: 'Ročni naslov', site_id: site, due_on: addDays(today, -1) }).execute();
+    await runNotifications(ctx.db, zonedInstant(today, '21:05', TZ));
+    const slTitle = 'Tla, stene in stropi so nepoškodovani in enostavni za čiščenje';
+    const deTitle = 'Böden, Wände und Decken sind heil und gut zu reinigen';
+    const mails = await rows(ctx.db, 'escalation');
+    expect(mails.find((r) => r.email === 'erika@example.org')!.body).toContain(slTitle);
+    expect(mails.find((r) => r.email === 'lead@example.org')!.body).toContain(deTitle);
+    const reports = await rows(ctx.db, 'daily_report');
+    expect(reports.find((r) => r.email === 'erika@example.org')!.body).toContain(slTitle);
+    expect(reports.find((r) => r.email === 'lead@example.org')!.body).toContain(deTitle);
+    expect(reports.find((r) => r.email === 'erika@example.org')!.body).toContain('Ročni naslov');
+    expect((await ctx.db.selectFrom('finding').select('title').where('entry_id', '=', entry.id).where('field_key', '=', 'floors_walls').executeTakeFirstOrThrow()).title).toBe(deTitle);
   });
 
   it('bundles open dues of one site and window end into one reminder', async () => {
@@ -157,7 +228,7 @@ describe('preferences', () => {
     await deviation(k);
     await runNotifications(ctx.db, zonedInstant(today, '21:10', TZ));
     const sent = captureMail();
-    await sendNotifications(ctx.db, zonedInstant(today, '21:10', TZ));
+    await sendNotifications(ctx.db, new Date(Math.max(Date.now() + 1000, zonedInstant(today, '21:10', TZ).getTime())));
     const report = sent.find((m) => m.to === 'lead@example.org' && m.subject.startsWith('Tagesbericht'))!;
     const token = /abmelden\?t=([\w.-]+)/.exec(report.text)![1]!;
     expect((await ctx.app.inject({ method: 'POST', url: '/api/v1/notify/unsubscribe', payload: { token: token + 'x' } })).statusCode).toBe(404);
@@ -205,6 +276,8 @@ describe('outbox', () => {
     const k = await haccpOrg(ctx);
     await deviation(k);
     await runNotifications(ctx.db);
+    // Keep this retry/permission test independent of the current daily report hour.
+    await ctx.db.deleteFrom('notification').where('kind', '!=', 'deviation_alert').execute();
     await ctx.db.deleteFrom('notification').where('user_id', '=', k.users.owner).execute();
     setMailer({ sendMail: async () => { throw Object.assign(new Error('421 try later'), { responseCode: 421 }); } } as never);
     let t = new Date();
@@ -234,6 +307,8 @@ describe('outbox', () => {
     const k = await haccpOrg(ctx);
     await deviation(k);
     await runNotifications(ctx.db);
+    // Keep this retry/permission test independent of the current daily report hour.
+    await ctx.db.deleteFrom('notification').where('kind', '!=', 'deviation_alert').execute();
     await ctx.db.updateTable('app_user').set({ status: 'disabled' }).where('id', '=', k.users.lead).execute();
     captureMail();
     await sendNotifications(ctx.db, new Date(Date.now() + 1000));

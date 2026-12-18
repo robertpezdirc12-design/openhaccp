@@ -65,6 +65,30 @@ describe('Protokoll list', () => {
     expect(clean.body.items.map((e: { id: string }) => e.id)).toEqual([late.id]);
   });
 
+  it('localizes Slovenian record names and supplies separate historical display texts', async () => {
+    const recorded = await k.recordAt('2026-11-03T07:00:00Z', chill(4.1));
+    await ctx.app.inject({ method: 'PUT', url: '/api/v1/language', headers: { cookie: k.cookies.owner }, payload: { language: 'sl' } });
+    const list = await k.as('owner').get('/record/entries');
+    expect(list.body.items[0].templateName).toBe('Temperatura hladilnika');
+    const i = list.body.items[0].evaluation.checks.findIndex((c: { field: string }) => c.field === 'door_seal_ok');
+    expect(list.body.items[0].displayCheckLabels[i]).toBe('Vrata dobro tesnijo');
+    expect(list.body.items[0].evaluation.checks[i].label).toBe('Tür schließt dicht');
+    const detail = await k.as('owner').get(`/record/entries/${recorded.entry.id}`);
+    expect(detail.body.entry.templateName).toBe('Temperatura hladilnika');
+    expect(detail.body.entry.hash).toBe(recorded.entry.hash);
+    expect(detail.body.entry.evaluation.checks.find((c: { field: string }) => c.field === 'door_seal_ok').label).toBe('Tür schließt dicht');
+    expect(detail.body.templateVersion.definition.fields.find((f: { key: string }) => f.key === 'door_seal_ok').label).toBe('Tür schließt dicht');
+    expect(detail.body.templateVersion.texts.fields.door_seal_ok.label).toBe('Vrata dobro tesnijo');
+    const filters = await k.as('owner').get('/record/filters');
+    expect(filters.body.templates.find((t: { id: string }) => t.id === k.templates.chill).name).toBe('Temperatura hladilnika');
+    const today = new Date().toISOString().slice(0, 10);
+    await ensureDue(ctx.db, k.org, today);
+    const coverage = await k.as('owner').get(`/record/coverage?from=${today}&to=${today}`);
+    expect(coverage.status).toBe(200);
+    expect(coverage.body.days[0].templates.find((t: { templateId: string }) => t.templateId === k.templates.chill).templateName).toBe('Temperatura hladilnika');
+    expect((await k.as('reader').get('/record/entries')).body.items[0].templateName).toBe('Kühltemperatur');
+  });
+
   it('is closed to accounts without checks access', async () => {
     const res = await ctx.app.inject({ url: '/api/v1/record/entries' });
     expect(res.statusCode).toBe(401);

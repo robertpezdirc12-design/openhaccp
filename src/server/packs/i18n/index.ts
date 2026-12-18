@@ -4,6 +4,7 @@ import { ar } from './ar.ts';
 import { en } from './en.ts';
 import { pl } from './pl.ts';
 import { ro } from './ro.ts';
+import { sl } from './sl.ts';
 import { tr } from './tr.ts';
 import { uk } from './uk.ts';
 
@@ -13,7 +14,7 @@ import { uk } from './uk.ts';
  * `packTexts` builds the `TemplateTexts` of `<packKey>/<templateKey>` from it. `localizeTexts` then keeps only strings
  * the owner has not changed.
  */
-export const PACK_DICTIONARIES: Record<Exclude<Lang, 'de'>, Record<string, string>> = { en, tr, pl, ro, uk, ar };
+export const PACK_DICTIONARIES: Record<Exclude<Lang, 'de'>, Record<string, string>> = { en, sl, tr, pl, ro, uk, ar };
 
 export function packTexts(lang: Lang, packKey: string | null, templateKey: string): TemplateTexts | null {
   if (lang === 'de') return null;

@@ -36,7 +36,8 @@ test('language: signed in, the shell switch changes the proof texts; Agenten ope
   await expect(rail.getByRole('button', { name: 'Sign out' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Agents', exact: true })).toBeVisible();
   // Back to German, so the specs after this one see the account as before.
-  await rail.getByRole('button', { name: /Switch to Deutsch/ }).click();
+  await rail.getByRole('button', { name: /Switch to Slovenščina/ }).click();
+  await rail.getByRole('button', { name: /Preklopi na Deutsch/ }).click();
   await expect(rail.getByRole('button', { name: 'Abmelden' })).toBeVisible();
   expect((await (await page.request.get('/api/v1/auth/me')).json()).uiLanguage).toBe('de');
 });

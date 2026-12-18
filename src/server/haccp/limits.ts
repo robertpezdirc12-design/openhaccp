@@ -33,6 +33,18 @@ export const DEFAULT_PROFILES: DefaultProfile[] = [
   { key: 'cook_chill', label: 'Cook & Chill', min: null, max: 4, loosestMin: null, loosestMax: null, basis: 'BfR „Sicher verpflegt“ (unter 4 °C in 90 Minuten)', sourceUrl: BFR_SICHER },
 ];
 
+/** Translate only unchanged built-in labels, never an organisation's own text. */
+const PROFILE_LABELS_SL: Record<string, string> = {
+  chilled: 'Hlajena živila', meat: 'Meso', poultry: 'Perutninsko meso',
+  meat_preparation: 'Mesni pripravki', offal: 'Drobovina', mince: 'Mleto meso',
+  frozen: 'Zamrznjena živila', frozen_cabinet: 'Prodajna zamrzovalna skrinja',
+  hot_holding: 'Vzdrževanje toplote', core: 'Temperatura jedra', cook_chill: 'Kuhanje in hlajenje',
+};
+export function profileLabel(key: string, stored: string, lang: string): string {
+  const shipped = DEFAULT_PROFILES.find((p) => p.key === key);
+  return lang === 'sl' && shipped?.label === stored ? (PROFILE_LABELS_SL[key] ?? stored) : stored;
+}
+
 export type LimitProfile = Selectable<LimitProfileTable>;
 
 /** Inserts version 1 of every default profile the organisation lacks. Idempotent; returns how many were added. */

@@ -8,6 +8,9 @@ import type { EvaluationCheck, Field, TemplateDefinition } from '../../shared/ha
 import { formatDate, initialsOf, personLabel } from '../../shared/haccp/format.ts';
 import { ALLERGEN, ALLERGENS, BUSINESS_TYPE, CAPTURE_MODE, WEEKDAY } from '../../shared/haccp/labels.ts';
 import type { UiLang } from '../../shared/lang.ts';
+import { applyTexts } from '../../shared/haccp/i18n.ts';
+import { summaryFor } from '../haccp/summary.ts';
+import { actionTextFor, findingTitleFor, nameFor, textsFor } from '../haccp/forms.ts';
 import { captureMarksIn, formatTempIn, formatValueIn, labelIn, limitTextIn, textsIn } from './lang.ts';
 
 /** What one export covers: a range of organisation-local days, chosen templates (none = all) and optional parts. */
@@ -23,8 +26,8 @@ export interface ExportScope {
 }
 
 const time = (at: Date, timeZone: string) => new Intl.DateTimeFormat('de-DE', { timeZone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(at);
-const date = (at: Date, timeZone: string) => new Intl.DateTimeFormat('de-DE', { timeZone, day: '2-digit', month: '2-digit', year: 'numeric' }).format(at);
-export const dateTime = (at: Date, timeZone: string) => `${date(at, timeZone)} ${time(at, timeZone)}`;
+const date = (at: Date, timeZone: string, lang: UiLang = 'de') => new Intl.DateTimeFormat(lang === 'sl' ? 'sl-SI' : 'de-DE', { timeZone, day: '2-digit', month: '2-digit', year: 'numeric' }).format(at);
+export const dateTime = (at: Date, timeZone: string, lang: UiLang = 'de') => `${date(at, timeZone, lang)} ${time(at, timeZone)}`;
 
 /** "Temperatur 5,2 °C · Tür schließt dicht Ja", in the field order of the entry's own template version. */
 export function valuesText(def: TemplateDefinition | null, values: Record<string, unknown>, lang: UiLang = 'de') {
@@ -101,8 +104,13 @@ export function dueMarks(d: { origin: string; postpone_reason: string | null } |
   return [d.origin === 'one_off' ? t('exp.oneOff') : d.origin === 'sensor' ? t('exp.afterAlarm') : '', d.postpone_reason ? t('exp.postponed', { reason: d.postpone_reason }) : ''].filter(Boolean);
 }
 
-function toRow(e: RangeEntry, byId: Map<string, RangeEntry>, tz: string, c: RowContext, lang: UiLang): ExportRow {
+function definitionIn(e: RangeEntry, lang: UiLang) {
   const def = e.definition as TemplateDefinition;
+  return lang === 'sl' ? applyTexts(def, textsFor({ key: e.template_key, name: e.template_name, pack_key: e.template_pack_key }, def, 'sl')) : def;
+}
+
+function toRow(e: RangeEntry, byId: Map<string, RangeEntry>, tz: string, c: RowContext, lang: UiLang): ExportRow {
+  const def = definitionIn(e, lang);
   const checks = ((e.evaluation as { checks?: EvaluationCheck[] })?.checks ?? []) as EvaluationCheck[];
   const prev = e.corrects_entry_id ? byId.get(e.corrects_entry_id) : undefined;
   return {
@@ -110,21 +118,21 @@ function toRow(e: RangeEntry, byId: Map<string, RangeEntry>, tz: string, c: RowC
     id: e.id,
     performedAt: e.performed_at,
     recordedAt: e.recorded_at,
-    day: date(e.performed_at, tz),
+    day: date(e.performed_at, tz, lang),
     time: time(e.performed_at, tz),
     templateId: e.template_id,
-    templateName: e.template_name,
+    templateName: lang === 'sl' ? nameFor({ key: e.template_key, name: e.template_name, pack_key: e.template_pack_key }, 'sl') : e.template_name,
     templateVersion: e.template_version,
     equipmentName: e.equipment_name,
     values: valuesText(def, e.values as Record<string, unknown>, lang),
     limits: limitsText(checks, lang),
     outcome: e.outcome,
     late: e.late,
-    correction: e.corrects_entry_id ? { seq: prev ? Number(prev.seq) : null, before: prev ? valuesText(prev.definition as TemplateDefinition, prev.values as Record<string, unknown>, lang) : '', reason: e.correction_reason ?? '' } : null,
+    correction: e.corrects_entry_id ? { seq: prev ? Number(prev.seq) : null, before: prev ? valuesText(definitionIn(prev, lang), prev.values as Record<string, unknown>, lang) : '', reason: e.correction_reason ?? '' } : null,
     superseded: !!e.corrected_by_entry_id,
     performer: e.performer_label,
     initials: initials(e, lang),
-    correctiveAction: actionText(e.corrective_action),
+    correctiveAction: lang === 'sl' ? actionTextFor(e.corrective_action as { key?: string; text: string } | null, e.definition as TemplateDefinition, textsFor({ key: e.template_key, name: e.template_name, pack_key: e.template_pack_key }, e.definition as TemplateDefinition, 'sl'), 'sl') : actionText(e.corrective_action),
     hash: e.hash,
     checks,
     basis: [...new Set(checks.map((x) => x.basis).filter((b): b is string => !!b))],
@@ -186,7 +194,7 @@ export async function loadExport(db: Db, organizationId: string, scope: ExportSc
   let tq = db
     .selectFrom('check_template as t')
     .innerJoin('check_template_version as v', (j) => j.onRef('v.template_id', '=', 't.id').onRef('v.version', '=', 't.current_version'))
-    .select(['t.id', 't.name', 't.position', 't.archived_at', 't.category', 't.site_id', 'v.definition'])
+    .select(['t.id', 't.name', 't.key', 't.pack_key', 't.position', 't.archived_at', 't.category', 't.site_id', 'v.definition'])
     .where('t.organization_id', '=', organizationId);
   if (ids) tq = tq.where('t.id', 'in', ids);
   const tplRows = await tq.orderBy('t.position').orderBy('t.name').execute();
@@ -211,7 +219,7 @@ export async function loadExport(db: Db, organizationId: string, scope: ExportSc
     .leftJoin('equipment as q', 'q.id', 'd.equipment_id')
     .leftJoin('check_entry as f', 'f.id', 'd.follow_up_entry_id')
     .leftJoin('check_due as fd', 'fd.id', 'd.follow_up_due_id')
-    .select(['d.id', 'd.detected_at', 'd.summary', 'd.corrective_action', 'd.follow_up_required', 'd.status', 'd.closed_at', 'd.close_note', 'e.id as entry_id', 'e.seq', 'e.values', 'ev.definition', 't.category', 't.name as template_name', 'q.name as equipment_name', 'f.seq as follow_up_seq', 'f.outcome as follow_up_outcome', 'f.performed_at as follow_up_at', 'fd.status as follow_up_status', 'fd.window_end as follow_up_due'])
+    .select(['d.id', 'd.detected_at', 'd.summary', 'd.corrective_action', 'd.follow_up_required', 'd.status', 'd.closed_at', 'd.close_note', 'e.id as entry_id', 'e.seq', 'e.values', 'e.evaluation', 'ev.definition', 't.category', 't.name as template_name', 't.key as template_key', 't.pack_key as template_pack_key', 'q.name as equipment_name', 'f.seq as follow_up_seq', 'f.outcome as follow_up_outcome', 'f.performed_at as follow_up_at', 'fd.status as follow_up_status', 'fd.window_end as follow_up_due'])
     .where('d.organization_id', '=', organizationId)
     .where('d.detected_at', '>=', start)
     .where('d.detected_at', '<', end);
@@ -222,19 +230,19 @@ export async function loadExport(db: Db, organizationId: string, scope: ExportSc
     id: d.id,
     incident: d.category === 'incident',
     site: rowSite.get(d.entry_id) ?? '',
-    kind: formatValueIn(lang, (d.definition as TemplateDefinition).fields.find((f) => f.key === 'kind'), (d.values as Record<string, unknown>).kind),
+    kind: formatValueIn(lang, (lang === 'sl' ? applyTexts(d.definition as TemplateDefinition, textsFor({ key: d.template_key, name: d.template_name, pack_key: d.template_pack_key }, d.definition as TemplateDefinition, 'sl')) : d.definition as TemplateDefinition).fields.find((f) => f.key === 'kind'), (d.values as Record<string, unknown>).kind),
     description: String((d.values as Record<string, unknown>).description ?? ''),
     detectedAt: d.detected_at,
-    when: dateTime(d.detected_at, tz),
+    when: dateTime(d.detected_at, tz, lang),
     seq: Number(d.seq),
-    what: [d.template_name, d.equipment_name].filter(Boolean).join(' · '),
-    summary: d.summary,
-    correctiveAction: actionText(d.corrective_action),
+    what: [lang === 'sl' ? nameFor({ key: d.template_key, name: d.template_name, pack_key: d.template_pack_key }, 'sl') : d.template_name, d.equipment_name].filter(Boolean).join(' · '),
+    summary: lang === 'sl' ? summaryFor(d.summary, { key: d.template_key, name: d.template_name, pack_key: d.template_pack_key }, d.equipment_name, d.definition as TemplateDefinition, d.evaluation as import('../../shared/haccp/fields.ts').Evaluation, lang) : d.summary,
+    correctiveAction: lang === 'sl' ? actionTextFor(d.corrective_action as { key?: string; text: string } | null, d.definition as TemplateDefinition, textsFor({ key: d.template_key, name: d.template_name, pack_key: d.template_pack_key }, d.definition as TemplateDefinition, 'sl'), 'sl') : actionText(d.corrective_action),
     followUp: d.follow_up_seq
-      ? t('exp.followUp.entry', { seq: d.follow_up_seq, at: dateTime(d.follow_up_at!, tz), outcome: t(d.follow_up_outcome === 'ok' ? 'exp.followUp.ok' : 'exp.followUp.again') })
-      : d.follow_up_status === 'missed' ? t('exp.followUp.missed') : d.follow_up_due ? t('exp.followUp.open', { at: dateTime(d.follow_up_due, tz) }) : t(d.follow_up_required ? 'exp.followUp.needed' : 'exp.followUp.none'),
+      ? t('exp.followUp.entry', { seq: d.follow_up_seq, at: dateTime(d.follow_up_at!, tz, lang), outcome: t(d.follow_up_outcome === 'ok' ? 'exp.followUp.ok' : 'exp.followUp.again') })
+      : d.follow_up_status === 'missed' ? t('exp.followUp.missed') : d.follow_up_due ? t('exp.followUp.open', { at: dateTime(d.follow_up_due, tz, lang) }) : t(d.follow_up_required ? 'exp.followUp.needed' : 'exp.followUp.none'),
     status: d.status,
-    closed: d.status === 'closed' ? `${dateTime(d.closed_at!, tz)}: ${d.close_note ?? ''}` : t('exp.open'),
+    closed: d.status === 'closed' ? `${dateTime(d.closed_at!, tz, lang)}: ${d.close_note ?? ''}` : t('exp.open'),
     closeNote: d.close_note,
   }));
   const deviations = allDeviations.filter((d) => !d.incident);
@@ -244,20 +252,22 @@ export async function loadExport(db: Db, organizationId: string, scope: ExportSc
   let fq = db
     .selectFrom('finding as f')
     .innerJoin('check_entry as e', 'e.id', 'f.entry_id')
+    .innerJoin('check_template as ft', 'ft.id', 'e.template_id')
+    .innerJoin('check_template_version as fv', 'fv.id', 'e.template_version_id')
     .leftJoin('area as a', 'a.id', 'f.area_id')
-    .select(['f.id', 'f.title', 'f.site_id', 'f.responsible', 'f.due_on', 'f.status', 'f.done_at', 'f.done_note', 'f.created_at', 'e.seq', 'a.name as area_name'])
+    .select(['f.id', 'f.title', 'f.field_key', 'ft.key as template_key', 'ft.name as template_name', 'ft.pack_key as template_pack_key', 'fv.definition', 'f.site_id', 'f.responsible', 'f.due_on', 'f.status', 'f.done_at', 'f.done_note', 'f.created_at', 'e.seq', 'a.name as area_name'])
     .where('f.organization_id', '=', organizationId)
     .where('f.created_at', '<', end)
     .where((w) => w.or([w('f.status', '=', 'open'), w('f.done_at', '>=', start)]));
   if (scope.siteId) fq = fq.where('f.site_id', '=', scope.siteId);
   const findings = (await fq.orderBy('f.created_at').execute()).map((f) => ({
     id: f.id,
-    title: f.title,
+    title: lang === 'sl' ? findingTitleFor(f.title, f.field_key, f.definition as TemplateDefinition, textsFor({ key: f.template_key, name: f.template_name, pack_key: f.template_pack_key }, f.definition as TemplateDefinition, 'sl')) : f.title,
     site: [siteName.get(f.site_id), f.area_name].filter(Boolean).join(' · '),
-    foundAt: t('exp.foundAt', { at: dateTime(f.created_at, tz), seq: f.seq }),
+    foundAt: t('exp.foundAt', { at: dateTime(f.created_at, tz, lang), seq: f.seq }),
     responsible: f.responsible,
-    dueOn: f.due_on ? formatDate(f.due_on) : null,
-    state: f.status === 'done' && f.done_at! < end ? t('exp.finding.done', { at: dateTime(f.done_at!, tz), note: f.done_note ?? '' }) : t(f.due_on && f.due_on < scope.to ? 'exp.finding.overdue' : 'exp.finding.open', { date: formatDate(scope.to) }),
+    dueOn: f.due_on ? formatDate(f.due_on, lang === 'sl' ? 'sl' : 'de') : null,
+    state: f.status === 'done' && f.done_at! < end ? t('exp.finding.done', { at: dateTime(f.done_at!, tz, lang), note: f.done_note ?? '' }) : t(f.due_on && f.due_on < scope.to ? 'exp.finding.overdue' : 'exp.finding.open', { date: formatDate(scope.to, lang === 'sl' ? 'sl' : 'de') }),
     overdue: f.status === 'open' && !!f.due_on && f.due_on < scope.to,
   }));
 
@@ -276,9 +286,9 @@ export async function loadExport(db: Db, organizationId: string, scope: ExportSc
     source: `${a.source_name} (${a.equipment_name})`,
     site: siteName.get(a.site_id) ?? '',
     kind: t(a.kind === 'limit' ? 'exp.alarm.limit' : 'exp.alarm.silent'),
-    since: dateTime(a.since, tz),
+    since: dateTime(a.since, tz, lang),
     peak: a.peak_value === null ? null : formatTempIn(lang, Number(a.peak_value)),
-    end: a.status === 'closed' ? `${dateTime(a.closed_at!, tz)}: ${t(`exp.alarm.${a.close_reason!}`)}${a.close_note ? `, ${a.close_note}` : ''}` : t('exp.alarm.stillOpen'),
+    end: a.status === 'closed' ? `${dateTime(a.closed_at!, tz, lang)}: ${t(`exp.alarm.${a.close_reason!}`)}${a.close_note ? `, ${a.close_note}` : ''}` : t('exp.alarm.stillOpen'),
   }));
 
   // Templates in scope: chosen ones, or all except archived ones without anything in the range.
@@ -294,13 +304,13 @@ export async function loadExport(db: Db, organizationId: string, scope: ExportSc
       const tDues = dues.filter((d) => d.template_id === t.id);
       return {
         id: t.id,
-        name: t.name,
+        name: lang === 'sl' ? nameFor(t, 'sl') : t.name,
         siteId: t.site_id,
         legalBasis: def.legalBasis,
         sourceUrl: def.sourceUrl,
         basis: [...new Set(entries.flatMap((r) => r.basis))].filter((b) => b !== def.legalBasis),
         entries,
-        dues: tDues.map((d) => ({ day: formatDate(d.due_on), slot: d.slot, status: d.status, reason: d.skip_reason, equipmentName: d.equipment_name, siteId: d.site_id, marks: dueMarks(d, lang) })),
+        dues: tDues.map((d) => ({ day: formatDate(d.due_on, lang === 'sl' ? 'sl' : 'de'), slot: d.slot, status: d.status, reason: d.skip_reason, equipmentName: d.equipment_name, siteId: d.site_id, marks: dueMarks(d, lang) })),
         deviations: entries.filter((r) => r.outcome === 'deviation').length,
         missed: tDues.filter((d) => d.status === 'missed').length,
       };
@@ -310,7 +320,7 @@ export async function loadExport(db: Db, organizationId: string, scope: ExportSc
   const closedRows = await db.selectFrom('closed_day').select(['kind', 'weekday', 'date_from', 'date_to', 'reason', 'created_at']).where('organization_id', '=', organizationId).orderBy('weekday').orderBy('date_from').execute();
   const closedDays = closedRows
     .filter((c) => c.kind === 'weekly' || (c.date_to! >= scope.from && c.date_from! <= scope.to))
-    .map((c) => (c.kind === 'weekly' ? t('exp.closed.weekly', { weekday: labelIn(lang, 'weekday', WEEKDAY, c.weekday as keyof typeof WEEKDAY), date: formatDate(localDay(c.created_at, tz)) }) : c.date_to !== c.date_from ? t('exp.closed.range', { from: formatDate(c.date_from!), to: formatDate(c.date_to!) }) : formatDate(c.date_from!)) + (c.reason ? ` (${c.reason})` : ''));
+    .map((c) => (c.kind === 'weekly' ? t('exp.closed.weekly', { weekday: labelIn(lang, 'weekday', WEEKDAY, c.weekday as keyof typeof WEEKDAY), date: formatDate(localDay(c.created_at, tz), lang === 'sl' ? 'sl' : 'de') }) : c.date_to !== c.date_from ? t('exp.closed.range', { from: formatDate(c.date_from!, lang === 'sl' ? 'sl' : 'de'), to: formatDate(c.date_to!, lang === 'sl' ? 'sl' : 'de') }) : formatDate(c.date_from!, lang === 'sl' ? 'sl' : 'de')) + (c.reason ? ` (${c.reason})` : ''));
 
   let staff: { name: string; records: KindState[] }[] | null = null;
   if (scope.includeStaff) {
@@ -332,13 +342,13 @@ export async function loadExport(db: Db, organizationId: string, scope: ExportSc
       .orderBy('d.position')
       .orderBy('d.name')
       .execute();
-    allergens = dishes.map((d) => ({ name: d.name, contains: ALLERGENS.filter((k) => (d.allergens as Record<string, { contains: boolean }>)[k]?.contains).map((k) => labelIn(lang, 'allergen', ALLERGEN, k)), validFrom: formatDate(d.valid_from) }));
+    allergens = dishes.map((d) => ({ name: d.name, contains: ALLERGENS.filter((k) => (d.allergens as Record<string, { contains: boolean }>)[k]?.contains).map((k) => labelIn(lang, 'allergen', ALLERGEN, k)), validFrom: formatDate(d.valid_from, lang === 'sl' ? 'sl' : 'de') }));
   }
 
   let concept: { version: number; validFrom: string; releasedAt: string } | null | undefined;
   if (scope.includeConcept) {
     const c = await db.selectFrom('haccp_concept_version').select(['version', 'valid_from', 'released_at']).where('organization_id', '=', organizationId).where('status', '=', 'released').orderBy('version', 'desc').limit(1).executeTakeFirst();
-    concept = c ? { version: c.version, validFrom: formatDate(c.valid_from!), releasedAt: dateTime(c.released_at!, tz) } : null;
+    concept = c ? { version: c.version, validFrom: formatDate(c.valid_from!, lang === 'sl' ? 'sl' : 'de'), releasedAt: dateTime(c.released_at!, tz, lang) } : null;
   }
 
   const chain: ChainVerification = await verifyChain(db, organizationId);

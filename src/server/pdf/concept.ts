@@ -1,4 +1,4 @@
-import { formatDate } from '../../shared/dates.ts';
+import { formatDate } from '../../shared/haccp/format.ts';
 import type { ConceptVersion } from '../../shared/haccp/concept.ts';
 import { CLASSIFICATION, HAZARD_KIND } from '../../shared/haccp/labels.ts';
 import type { UiLang } from '../../shared/lang.ts';
@@ -11,7 +11,7 @@ export function renderConcept(d: { org: string[]; version: ConceptVersion; demo?
   const t = textsIn(lang);
   const v = d.version;
   const status = v.status === 'released'
-    ? [t('concept.released', { version: v.version, from: formatDate(v.validFrom) }), t('concept.releasedOn', { date: formatDate(v.releasedAt?.slice(0, 10)), by: v.releasedBy ? t('concept.releasedBy', { name: v.releasedBy }) : '' })]
+    ? [t('concept.released', { version: v.version, from: formatDate(v.validFrom, lang === 'sl' ? 'sl' : 'de') }), t('concept.releasedOn', { date: formatDate(v.releasedAt?.slice(0, 10), lang === 'sl' ? 'sl' : 'de'), by: v.releasedBy ? t('concept.releasedBy', { name: v.releasedBy }) : '' })]
     : [t('concept.draft', { version: v.version })];
   const text = (...parts: (string | null | undefined)[]) => parts.filter(Boolean).join('\n');
   return renderTable({

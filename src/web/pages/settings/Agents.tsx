@@ -12,7 +12,7 @@ import { useTitle } from '../../lib/useTitle.ts';
 import '../agents/agents.css';
 
 const KEY = ['personal-tokens'];
-const locale = (lang: string) => (lang === 'en' ? 'en-GB' : 'de-DE');
+const locale = (lang: string) => (lang === 'en' ? 'en-GB' : lang === 'sl' ? 'sl-SI' : 'de-DE');
 
 /**
  * Settings → Agenten (decision D16): the MCP address to connect Claude by OAuth, a personal token for scripts (shown

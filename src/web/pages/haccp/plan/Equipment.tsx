@@ -152,7 +152,7 @@ function EquipmentForm({ e, canWrite, profiles, templates, sites, areas, onDone,
             {templates.map((t) => (
               <label key={t.id} className="check">
                 <input type="checkbox" name="templateIds" value={t.id} defaultChecked={e?.templateIds.includes(t.id)} />
-                {t.name}
+                {t.displayName ?? t.name}
               </label>
             ))}
           </fieldset>

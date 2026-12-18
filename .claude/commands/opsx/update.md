@@ -1,82 +1,82 @@
 ---
 name: "OPSX: Update"
-description: Update a change - revise existing planning artifacts and keep them coherent (Experimental)
+description: Posodobi spremembo in uskladi obstoječe načrtovalske artefakte (poskusno)
 allowed-tools: Bash(openspec:*)
 category: Workflow
 tags: [workflow, artifacts, experimental]
 ---
 
-Revise a change's existing planning artifacts and keep them coherent. Never edit code.
+Posodobi obstoječe načrtovalske artefakte spremembe in ohrani njihovo medsebojno skladnost. Nikoli ne urejaj kode.
 
-**Store selection:** If the user names a store (a store is a standalone OpenSpec repo registered on this machine) or the work lives in one, run `openspec store list --json` to discover registered store ids, then pass `--store <id>` on the commands that read or write specs and changes (`new change`, `status`, `instructions`, `list`, `show`, `validate`, `archive`, `doctor`, `context`). Other commands do not take the flag. Hints printed by commands already carry the flag; keep it on follow-ups. Without a store, commands act on the nearest local `openspec/` root.
+**Izbira shrambe:** Če uporabnik navede shrambo (samostojen repozitorij OpenSpec, registriran na tem računalniku) ali delo poteka v njej, za odkrivanje registriranih ID-jev zaženi `openspec store list --json`, nato pri ukazih za branje ali pisanje specifikacij in sprememb (`new change`, `status`, `instructions`, `list`, `show`, `validate`, `archive`, `doctor`, `context`) dodaj `--store <id>`. Drugi ukazi te zastavice ne sprejmejo. Namigi ukazov jo že vsebujejo; ohrani jo tudi pri nadaljnjih ukazih. Brez shrambe ukazi delujejo na najbližjem lokalnem korenu `openspec/`.
 
-**Input**: Optionally specify a change name after `/opsx:update` (e.g., `/opsx:update add-auth`). If omitted, check if it can be inferred from conversation context. If vague or ambiguous you MUST prompt for available changes.
+**Vhod:** Ime spremembe lahko navedeš za `/opsx:update` (npr. `/opsx:update add-auth`). Če manjka, preveri, ali ga je mogoče sklepati iz pogovora. Če je nejasno ali dvoumno, MORAŠ uporabnika vprašati med razpoložljivimi spremembami.
 
-**Steps**
+**Koraki**
 
-1. **If no change name provided, prompt for selection**
+1. **Če ime spremembe ni podano, vprašaj za izbiro**
 
-   Run `openspec list --json` to get available changes sorted by most recently modified. Then use the **AskUserQuestion tool** to let the user select which change to update.
+   Zaženi `openspec list --json` za seznam sprememb po času zadnje spremembe. Nato z orodjem **AskUserQuestion** uporabniku omogoči izbiro spremembe za posodobitev.
 
-   Present the top 3-4 most recently modified changes as options, showing:
-   - Change name
-   - Schema (from `schema` field if present, otherwise "spec-driven")
-   - Status (e.g., "0/5 tasks", "complete", "no tasks")
-   - How recently it was modified (from `lastModified` field)
+   Kot možnosti pokaži 3–4 nazadnje spremenjene spremembe z naslednjimi podatki:
+   - Ime spremembe
+   - Shema (iz polja `schema`, sicer »spec-driven«)
+   - Stanje (npr. »0/5 nalog«, »dokončano«, »brez nalog«)
+   - Kako nedavno je bila spremenjena (iz polja `lastModified`)
 
-   Mark the most recently modified change as "(Recommended)" since it's likely what the user wants to update.
+   Nazadnje spremenjeno označi kot »(Priporočeno)«, saj jo uporabnik verjetno želi posodobiti.
 
-   **IMPORTANT**: Do NOT guess or auto-select a change. Always let the user choose.
+   **POMEMBNO**: Spremembe NE ugibaj in je ne izberi samodejno. Izbiro vedno prepusti uporabniku.
 
-2. **Get the change's artifacts**
+2. **Pridobi artefakte spremembe**
    ```bash
    openspec status --change "<name>" --json
    ```
-   Parse the JSON to understand current state. The response includes:
-   - `schemaName`: The workflow schema being used (e.g., "spec-driven")
-   - `artifacts`: Array of artifacts with their status ("done", "ready", "blocked")
-   - `isComplete`: Boolean indicating if all artifacts are complete
-   - `planningHome`, `changeRoot`, `artifactPaths`, and `actionContext`: path and scope context. Use these instead of assuming repo-local paths.
+   Razčleni JSON za razumevanje trenutnega stanja. Odgovor vsebuje:
+   - `schemaName`: uporabljena shema delovnega toka (npr. »spec-driven«)
+   - `artifacts`: seznam artefaktov s stanjem (»done«, »ready«, »blocked«)
+   - `isComplete`: logična vrednost, ali so vsi artefakti dokončani
+   - `planningHome`, `changeRoot`, `artifactPaths` in `actionContext`: kontekst poti in obsega. Uporabi jih, namesto da predpostavljaš poti v repozitoriju.
 
-   The artifact ids and paths come from the active schema - do NOT assume them, and do NOT branch on hardcoded artifact names. Custom schemas must work unchanged.
+   ID-ji in poti artefaktov izhajajo iz aktivne sheme: NE predpostavljaj jih in ne veji glede na vnaprej določena imena. Sheme po meri morajo delovati nespremenjene.
 
-   The files to edit are `artifactPaths.<id>.existingOutputPaths` - the concrete files that exist on disk, already glob-expanded for glob artifacts (e.g. `specs/**/*.md`). Do NOT write to `resolvedOutputPath`: for a glob artifact it is still the glob pattern, not a real file.
+   Datoteke za urejanje so `artifactPaths.<id>.existingOutputPaths`: konkretne obstoječe datoteke, pri glob artefaktih že razširjene (npr. `specs/**/*.md`). NE piši v `resolvedOutputPath`: pri glob artefaktu je to še vedno vzorec, ne dejanska datoteka.
 
-3. **Understand the request**
-   - If the user asked for a specific revision ("the design now uses X"), that is the starting edit.
-   - If they only said "update" / "make this coherent", treat it as a coherence review: read the existing artifacts and check them against each other for contradictions, gaps, and duplication.
+3. **Razumi zahtevo**
+   - Če uporabnik zahteva določeno spremembo (»zasnova zdaj uporablja X«), začni z njo.
+   - Če pravi le »posodobi« ali »uskladi«, opravi pregled skladnosti: preberi obstoječe artefakte in preveri protislovja, vrzeli ter podvajanje.
 
-4. **Read and reconcile**
-   - Read the artifact(s) the request touches and the change's other existing artifacts.
-   - Apply the requested edit. Then check every other existing artifact against it - in ANY direction: an edit to a later artifact may require revising an earlier one, not only the other way around. Build order is a useful reading order, not a constraint on which artifacts may be revised.
-   - Note everything that is now inconsistent, missing, or contradictory.
-   - Revise only files that already exist (`existingOutputPaths`). Do NOT create artifacts that don't exist yet, and do NOT invent new files under a glob artifact - note them and point the user to `/opsx:continue` to create them.
-   - If the change is already coherent, say so and make no edits.
+4. **Preberi in uskladi**
+   - Preberi artefakte, ki se jih zahteva dotika, in druge obstoječe artefakte spremembe.
+   - Uporabi zahtevano spremembo. Nato preveri vsak drugi obstoječi artefakt v OBE smeri: sprememba poznejšega artefakta lahko zahteva spremembo zgodnejšega, ne samo obratno. Vrstni red gradnje je uporaben za branje, ne omejuje pa urejanja.
+   - Zabeleži vse, kar je zdaj neskladno, manjka ali si nasprotuje.
+   - Spreminjaj le obstoječe datoteke (`existingOutputPaths`). NE ustvarjaj še neobstoječih artefaktov in si ne izmišljaj novih datotek pod glob artefaktom; zabeleži jih in uporabnika za njihovo ustvarjanje usmeri na `/opsx:continue`.
+   - Če je sprememba že skladna, to povej in ničesar ne spremeni.
 
-5. **Confirm and apply, one artifact at a time**
-   - Show each proposed revision and why. Write only after the user confirms.
-   - If the user rejects a revision, do not write it - leave that artifact unchanged.
-   - When a substantial rewrite is needed, get that artifact's rules and template first:
+5. **Potrdi in uporabi, po en artefakt naenkrat**
+   - Pokaži vsako predlagano spremembo in razlog. Piši šele po uporabnikovi potrditvi.
+   - Če uporabnik predlog zavrne, ga ne zapiši; artefakt pusti nespremenjen.
+   - Če je potrebna obsežna predelava, najprej pridobi pravila in predlogo artefakta:
      ```bash
      openspec instructions <artifact-id> --change "<name>" --json
      ```
 
-6. **Point to the next step (guidance only - NEVER act on it)**
-   - Artifacts still missing -> suggest `/opsx:continue` to create them.
-   - Change already implemented (tasks checked off / already applied) -> the code may no longer match the revised plan; suggest `/opsx:apply` to carry the delta into code.
-   - Everything done and implemented -> suggest `/opsx:archive`.
+6. **Predlagaj naslednji korak (samo napotek; NIKOLI ga ne izvedi)**
+   - Artefakti še manjkajo → predlagaj `/opsx:continue` za njihovo ustvarjanje.
+   - Sprememba je že izvedena (naloge označene kot opravljene / že uporabljene) → koda morda ne ustreza več spremenjenemu načrtu; predlagaj `/opsx:apply` za prenos razlike v kodo.
+   - Vse je dokončano in izvedeno → predlagaj `/opsx:archive`.
 
-**Output**
+**Izhod**
 
-After each invocation, show:
-- Which artifacts were revised (and which proposed revisions were rejected)
-- Anything deferred to `/opsx:continue` (not-yet-created artifacts or files)
-- Where the change stands and the recommended next command
+Po vsakem klicu pokaži:
+- Kateri artefakti so bili spremenjeni (in kateri predlogi zavrnjeni)
+- Kaj je odloženo na `/opsx:continue` (še neustvarjeni artefakti ali datoteke)
+- Stanje spremembe in priporočeni naslednji ukaz
 
-**Guardrails**
-- Planning artifacts only - NEVER edit implementation code. If the revised plan implies code changes, stop and point to `/opsx:apply`.
-- Use the artifact ids and paths reported by `openspec status`; never branch on hardcoded artifact names.
-- Edit only the concrete files in `existingOutputPaths`; never write to a glob `resolvedOutputPath`.
-- Do not advance the build frontier: no new artifacts, no new files under glob artifacts - that is `/opsx:continue`'s job.
-- Confirm every edit with the user before writing.
-- If the request changes the change's *intent* rather than refining it, recommend starting fresh with `/opsx:new` (the "Update vs. Start Fresh" heuristic).
+**Varovala**
+- Samo načrtovalski artefakti: NIKOLI ne urejaj izvedbene kode. Če načrt zahteva spremembo kode, se ustavi in napoti na `/opsx:apply`.
+- Uporabi ID-je in poti artefaktov iz `openspec status`; nikoli ne veji po vnaprej določenih imenih.
+- Urejaj samo konkretne datoteke v `existingOutputPaths`; nikoli ne piši v glob `resolvedOutputPath`.
+- Ne pomikaj meje ustvarjanja: brez novih artefaktov ali datotek pod glob artefakti; to je naloga `/opsx:continue`.
+- Vsako spremembo pred zapisom potrdi z uporabnikom.
+- Če zahteva spreminja *namen* spremembe, namesto da ga izpopolni, priporočaj nov začetek z `/opsx:new` (pravilo »posodobi ali začni znova«).

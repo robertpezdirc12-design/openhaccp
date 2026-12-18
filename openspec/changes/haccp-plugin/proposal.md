@@ -1,19 +1,19 @@
 ## Why
 
-OpenHACCP has a remote MCP server (D16), but an agent connected to it only gets a long list of API operations. A kitchen owner or a cook does not want to learn operation names; they want "what is due today", "Kühlschrank 1 hat 4 Grad" or "the inspector comes on Thursday". Decision D17 puts a Claude plugin for OpenHACCP in this public repository, modelled on OpenVerein's plugin, so Claude Code connects to an instance in two commands and knows these jobs, together with the rules an agent must keep in a food-safety record.
+OpenHACCP ima oddaljeni strežnik MCP (D16), vendar povezani pomočnik prejme le dolg seznam operacij API. Lastnik kuhinje ali kuhar se ne želi učiti imen operacij, temveč vprašati »Kaj je danes na vrsti?«, povedati »Hladilnik 1 ima 4 stopinje« ali »Inšpektor pride v četrtek«. Odločitev D17 v javni repozitorij doda vtičnik Claude za OpenHACCP po zgledu OpenVerein, tako da Claude Code v dveh ukazih poveže namestitev in pozna naloge ter pravila za evidenco varnosti živil.
 
 ## What Changes
 
-- `.claude-plugin/marketplace.json` at the repository root with one plugin, `openhaccp`.
-- `plugins/openhaccp/` version 0.1.0: manifest with the remote MCP server `<instance_url>/mcp` (required option without default, OAuth, no token in a file), icon, README in German with an English section (install, skills, revoking, privacy).
-- Six skills: `openhaccp` (ground rules and tool lookup), `tagesstand`, `kontrolle-erfassen`, `kontrolle-vorbereiten`, `wochenrueckblick`, `betrieb-einrichten`.
-- `tests/agents/plugin.test.ts`: fails when a skill names a tool that the server's tool list for an owner does not contain.
-- A section "Claude-Plugin" in the root README.
+- `.claude-plugin/marketplace.json` v korenu repozitorija z enim vtičnikom `openhaccp`.
+- `plugins/openhaccp/` različice 0.1.0: manifest z oddaljenim strežnikom `<instance_url>/mcp` (obvezna možnost brez privzete vrednosti, OAuth, brez žetona v datoteki), ikona, README v nemščini z angleškim delom (namestitev, veščine, preklic, zasebnost).
+- Šest veščin: `openhaccp` (osnovna pravila in iskanje orodij), `tagesstand`, `kontrolle-erfassen`, `kontrolle-vorbereiten`, `wochenrueckblick`, `betrieb-einrichten`.
+- `tests/agents/plugin.test.ts`: ne uspe, če veščina navede orodje, ki ga strežnikov seznam za lastnika ne vsebuje.
+- Razdelek »Claude-Plugin« v korenskem README.
 
-No server code changes. No new personal data, no new permission, no new audit event: every tool call already runs through the API with the connecting person's rights and is logged under Einstellungen → Agenten. GDPR impact: none beyond the MCP server; the plugin stores nothing.
+Brez sprememb strežniške kode, novih osebnih podatkov, dovoljenj ali revizijskih dogodkov: vsak klic orodja že uporablja API in pravice povezane osebe ter se zabeleži pod Nastavitve → Pomočniki. Vpliv na GDPR se glede na strežnik MCP ne poveča; vtičnik ničesar ne shranjuje.
 
-Not in this change, with reason:
+Ni vključeno v to spremembo:
 
-- **Evals** (`claude plugin eval` with mocked MCP answers): need a mock of the server's answers; listed for version 2.
-- **Skills for staff records, allergens, the HACCP concept, sensors**: the five jobs above are what owners and staff do weekly; the rest follows when users ask for it.
-- **English skill texts**: the agent answers in the user's language; the instructions stay German like the product.
+- **Vrednotenja** (`claude plugin eval` s simuliranimi odgovori MCP): potrebujejo simulacijo strežniških odgovorov in so predvidena za različico 2.
+- **Veščine za dokazila osebja, alergene, koncept HACCP in senzorje:** pet zgornjih nalog lastniki in osebje opravljajo tedensko; preostalo sledi po potrebi uporabnikov.
+- **Angleška besedila veščin:** pomočnik odgovarja v jeziku uporabnika; po tedanji odločitvi navodila ostanejo nemška kot izdelek.

@@ -1,22 +1,22 @@
 ## ADDED Requirements
 
-### Requirement: XLSX-Export
-Das System MUSS (SHALL) die Einträge eines Zeitraums mit denselben Filtern und Spalten wie der CSV-Export zusätzlich als XLSX-Datei mit einem Blatt liefern, mit Zahlen als Zahlenzellen, Tagen als Datumszellen und den Spalten Standort, Bereich, Bemerkung, Erfassung und Gerätezeit-Abweichung, ohne neue Abhängigkeit, und den Export als `export.csv` mit Format `xlsx` protokollieren. Textzellen, die mit `=`, `+`, `-` oder `@` beginnen, MÜSSEN als Text gespeichert werden, nicht als Formel.
+### Requirement: Izvoz XLSX
+Sistem MORA (SHALL) vnose obdobja z istimi filtri in stolpci kot izvoz CSV dodatno ponuditi kot datoteko XLSX z enim listom, številkami kot številskimi celicami, dnevi kot datumskimi celicami in stolpci lokacija, območje, opomba, način vnosa in odstopanje časa naprave, brez nove odvisnosti, ter izvoz zabeležiti kot `export.csv` z obliko `xlsx`. Besedilne celice, ki se začnejo z `=`, `+`, `-` ali `@`, se MORAJO shraniti kot besedilo, ne kot formula.
 
-#### Scenario: Monat als Tabelle
-- **WHEN** die Inhaber:in den November als XLSX lädt
-- **THEN** öffnet die Datei in einer Tabellenkalkulation mit einer Zeile je Eintrag, und Temperaturen sind Zahlen
+#### Scenario: Mesec kot preglednica
+- **WHEN** lastnik prenese november kot XLSX
+- **THEN** se datoteka odpre v programu za preglednice z eno vrstico na vnos in temperaturami kot številkami
 
-### Requirement: Papierformular für den Ausfall
-Das System MUSS (SHALL) für eine Vorlage, optional ausgewählte Geräte und 1 bis 31 Tage ein leeres, druckbares PDF liefern, das je Tag und Termin eine Zeile mit leeren Feldern, Grenzwert mit Rechtsgrundlage, Spalten für Sofortmaßnahme und Kürzel sowie den Hinweis zum Nachtragen enthält; Ruhetage MÜSSEN markiert sein.
+### Requirement: Papirni obrazec ob izpadu
+Sistem MORA (SHALL) za predlogo, neobvezno izbrane naprave in 1 do 31 dni ponuditi prazen PDF za tisk, ki za vsak dan in termin vsebuje vrstico s praznimi polji, omejitev s pravno podlago, stolpca za takojšnji ukrep in začetnice ter navodilo za poznejši vnos; dnevi zaprtja MORAJO biti označeni.
 
-#### Scenario: Stromausfall angekündigt
-- **WHEN** die Küchenleitung für „Kühltemperatur“, alle vier Kühlgeräte und 7 Tage ein Papierformular erstellt
-- **THEN** erhält sie ein PDF mit einer Zeile je Tag, Uhrzeit und Gerät, dem Grenzwert „höchstens 7,0 °C“ samt Quelle und leeren Feldern für Wert und Kürzel
+#### Scenario: Napovedan izpad elektrike
+- **WHEN** vodja kuhinje za »Temperatura hlajenja«, vse štiri hladilne naprave in 7 dni ustvari papirni obrazec
+- **THEN** prejme PDF z vrstico za vsak dan, uro in napravo, omejitvijo »največ 7,0 °C« z virom in praznima poljema za vrednost in začetnice
 
-### Requirement: Neue Inhalte im Kontroll-PDF
-Das System MUSS (SHALL) im Kontroll-PDF und im Prüf-Link zusätzlich je Standort einen Abschnitt bilden (oder nur den gewählten Standort zeigen), die Kennzeichen „offline erfasst“, „Fühler“ und „Gerätezeit weicht ab“, verschobene, einmalige und Fühler-Fälligkeiten, Bemerkungen, einen Abschnitt Vorfälle, einen Abschnitt Mängel und die Fühler-Alarme des Zeitraums zeigen.
+### Requirement: Nove vsebine v PDF za pregled
+Sistem MORA (SHALL) v PDF za pregled in povezavi za pregled dodatno ustvariti razdelek za vsako lokacijo (ali pokazati samo izbrano), prikazati oznake »vneseno brez povezave«, »senzor« in »čas naprave odstopa«, prestavljene, enkratne in senzorske zapadlosti, opombe, razdelek dogodkov, razdelek pomanjkljivosti in alarme senzorjev v obdobju.
 
-#### Scenario: PDF mit Vorfall und Fühler
-- **WHEN** im Dezember ein Vorfall gemeldet und eine Messung vom Fühler erledigt wurde
-- **THEN** enthält das Kontroll-PDF den Vorfall mit Maßnahme im Abschnitt Vorfälle und die Messung mit dem Kennzeichen „Fühler“
+#### Scenario: PDF z dogodkom in senzorjem
+- **WHEN** je decembra prijavljen dogodek in je meritev opravljena s senzorjem
+- **THEN** PDF za pregled vsebuje dogodek z ukrepom v razdelku dogodkov in meritev z oznako »senzor«

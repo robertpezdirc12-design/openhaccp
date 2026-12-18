@@ -4,6 +4,7 @@ import { onboardingStatus, packDetail, packInstall, packInstallResult, packList 
 import type { UiLang } from '../../../shared/lang.ts';
 import { scheduleTextIn } from '../../haccp-export/lang.ts';
 import { msgIf } from '../../lang/index.ts';
+import { equipmentSuggestionsSl, furtherReadingSl } from '../../packs/i18n/onboarding-sl.ts';
 import { PACK_DICTIONARIES } from '../../packs/i18n/index.ts';
 import { audit } from '../../audit.ts';
 import { requireActor } from '../../auth/session.ts';
@@ -27,7 +28,7 @@ const summary = (p: Pack, lang: UiLang) => ({
   label: msgIf(lang, `pack.${p.key}.label`) ?? p.label,
   description: msgIf(lang, `pack.${p.key}.description`) ?? p.description,
   templateNames: p.templates.map((t) => packText(lang, t.name)),
-  equipmentSuggestions: p.equipmentSuggestions,
+  equipmentSuggestions: p.equipmentSuggestions.map((e) => ({ ...e, name: lang === 'sl' ? (equipmentSuggestionsSl[e.name] ?? e.name) : e.name })),
 });
 
 /** Where the wizard stands: each step counts as done once its data exists, so the wizard can be left and resumed. */
@@ -62,7 +63,7 @@ export const packRoutes: FastifyPluginAsyncZod = async (app) => {
     return {
       ...summary(p, req.uiLang),
       templates: p.templates.map((t) => ({ key: t.key, name: packText(req.uiLang, t.name), category: t.category, scope: t.scope, scheduleText: scheduleTextIn(req.uiLang, t.schedule), legalBasis: t.definition.legalBasis, sourceUrl: t.definition.sourceUrl })),
-      furtherReading: p.furtherReading,
+      furtherReading: p.furtherReading.map((l) => ({ ...l, title: req.uiLang === 'sl' ? (furtherReadingSl[l.title] ?? l.title) : l.title })),
     };
   });
 
@@ -71,7 +72,7 @@ export const packRoutes: FastifyPluginAsyncZod = async (app) => {
     requirePermission(actor, 'plan', 'write');
     const p = packByKey(req.params.key);
     if (!p) throw notFound('Paket');
-    const result = await db.transaction().execute((tx) => installPack(tx, actor, p, req.body));
+    const result = await db.transaction().execute((tx) => installPack(tx, actor, p, { ...req.body, language: req.uiLang }));
     await regenerateDue(db, actor.organizationId);
     return result;
   });

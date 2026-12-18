@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { LANGS } from './haccp/i18n.ts';
+import { UI_LANGS } from './lang.ts';
 
 export const email = z.preprocess(
   (v) => (typeof v === 'string' ? v.trim().toLowerCase() : v),
@@ -36,11 +38,11 @@ export const me = z.object({
   /** A shared-device account (only the Station role): the app shows Heute and Allergene only. */
   station: z.boolean().default(false),
   /** Wave 2: the linked person's capture language, or null (German). */
-  staffLanguage: z.enum(['de', 'en', 'tr', 'pl', 'ro', 'uk', 'ar']).nullable().default(null),
+  staffLanguage: z.enum(LANGS).nullable().default(null),
   /** Wave 2: site and languages of a station account; null for every other account or a station without profile. */
   /** suite-landing-mcp-english: the interface language this account chose (null = none; the request decides). */
-  uiLanguage: z.enum(['de', 'en']).nullable().default(null),
-  stationProfile: z.object({ siteId: z.uuid(), defaultLanguage: z.enum(['de', 'en', 'tr', 'pl', 'ro', 'uk', 'ar']), languages: z.array(z.enum(['de', 'en', 'tr', 'pl', 'ro', 'uk', 'ar'])) }).nullable().default(null),
+  uiLanguage: z.enum(UI_LANGS).nullable().default(null),
+  stationProfile: z.object({ siteId: z.uuid(), defaultLanguage: z.enum(LANGS), languages: z.array(z.enum(LANGS)) }).nullable().default(null),
 });
 
 /** Answer of a password login when the account uses TOTP: no session yet, only a short-lived ticket. */

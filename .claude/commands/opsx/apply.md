@@ -1,156 +1,156 @@
 ---
 name: "OPSX: Apply"
-description: Implement tasks from an OpenSpec change (Experimental)
+description: Izvedi naloge spremembe OpenSpec (poskusno)
 allowed-tools: Bash(openspec:*)
 category: Workflow
 tags: [workflow, artifacts, experimental]
 ---
 
-Implement tasks from an OpenSpec change.
+Izvedi naloge spremembe OpenSpec.
 
-**Store selection:** If the user names a store (a store is a standalone OpenSpec repo registered on this machine) or the work lives in one, run `openspec store list --json` to discover registered store ids, then pass `--store <id>` on the commands that read or write specs and changes (`new change`, `status`, `instructions`, `list`, `show`, `validate`, `archive`, `doctor`, `context`). Other commands do not take the flag. Hints printed by commands already carry the flag; keep it on follow-ups. Without a store, commands act on the nearest local `openspec/` root.
+**Izbira shrambe:** Če uporabnik navede shrambo (samostojen repozitorij OpenSpec, registriran na tem računalniku) ali delo poteka v njej, za odkrivanje registriranih ID-jev zaženi `openspec store list --json`, nato pri ukazih za branje ali pisanje specifikacij in sprememb (`new change`, `status`, `instructions`, `list`, `show`, `validate`, `archive`, `doctor`, `context`) dodaj `--store <id>`. Drugi ukazi zastavice ne sprejmejo. Namigi ukazov jo že vsebujejo; ohrani jo pri nadaljnjih ukazih. Brez shrambe ukazi delujejo na najbližjem lokalnem korenu `openspec/`.
 
-**Input**: Optionally specify a change name (e.g., `/opsx:apply add-auth`). If omitted, check if it can be inferred from conversation context. If vague or ambiguous you MUST prompt for available changes.
+**Vhod**: Ime spremembe je neobvezno (npr. `/opsx:apply add-auth`). Če manjka, preveri, ali ga je mogoče sklepati iz pogovora. Če je nejasno ali dvoumno, MORAŠ uporabnika vprašati med razpoložljivimi spremembami.
 
-**Steps**
+**Koraki**
 
-1. **Select the change**
+1. **Izberi spremembo**
 
-   If a name is provided, use it. Otherwise:
-   - Infer from conversation context if the user mentioned a change
-   - Auto-select if only one active change exists
-   - If ambiguous, run `openspec list --json` to get available changes and use the **AskUserQuestion tool** to let the user select
+   Če je ime podano, ga uporabi. Sicer:
+   - Sklepaj iz konteksta pogovora, če je uporabnik omenil spremembo
+   - Samodejno izberi, če obstaja le ena aktivna sprememba
+   - Če je izbira dvoumna, zaženi `openspec list --json` in z orodjem **AskUserQuestion** omogoči uporabniku izbiro
 
-   Always announce: "Using change: <name>" and how to override (e.g., `/opsx:apply <other>`).
+   Vedno napovej: »Uporabljam spremembo: <name>« in kako izbiro spremeniti (npr. `/opsx:apply <other>`).
 
-2. **Check status to understand the schema**
+2. **Preveri stanje za razumevanje sheme**
    ```bash
    openspec status --change "<name>" --json
    ```
-   Parse the JSON to understand:
-   - `schemaName`: The workflow being used (e.g., "spec-driven")
-   - `planningHome`, `changeRoot`, and `actionContext`: planning scope and edit constraints
-   - Which artifact contains the tasks (typically "tasks" for spec-driven, check status for others)
+   Razčleni JSON in ugotovi:
+   - `schemaName`: uporabljeni delovni tok (npr. »spec-driven«)
+   - `planningHome`, `changeRoot` in `actionContext`: obseg načrtovanja in omejitve urejanja
+   - Kateri artefakt vsebuje naloge (običajno »tasks« pri spec-driven, pri drugih preveri stanje)
 
-3. **Get apply instructions**
+3. **Pridobi navodila za izvedbo**
 
    ```bash
    openspec instructions apply --change "<name>" --json
    ```
 
-   This returns:
-   - `contextFiles`: artifact ID -> array of concrete file paths (varies by schema)
-   - Progress (total, complete, remaining)
-   - Task list with status
-   - Dynamic instruction based on current state
+   Vrne se:
+   - `contextFiles`: ID artefakta -> seznam konkretnih poti datotek (odvisno od sheme)
+   - Napredek (skupaj, dokončano, preostalo)
+   - Seznam nalog s stanjem
+   - Dinamično navodilo glede na trenutno stanje
 
-   **Handle states:**
-   - If `state: "blocked"` (missing artifacts): show message, suggest using `/opsx:continue`
-   - If `state: "all_done"`: congratulate, suggest archive
-   - Otherwise: proceed to implementation
+   **Obravnavaj stanja:**
+   - Če je `state: "blocked"` (manjkajoči artefakti): pokaži sporočilo in predlagaj `/opsx:continue`
+   - Če je `state: "all_done"`: čestitaj in predlagaj arhiviranje
+   - Sicer nadaljuj z izvedbo
 
-4. **Read context files**
+4. **Preberi kontekstne datoteke**
 
-   Read every file path listed under `contextFiles` from the apply instructions output.
-   The files depend on the schema being used:
-   - **spec-driven**: proposal, specs, design, tasks
-   - Other schemas: follow the contextFiles from CLI output
+   Preberi vse poti datotek pod `contextFiles` iz izhoda navodil za izvedbo.
+   Datoteke so odvisne od uporabljene sheme:
+   - **spec-driven**: predlog, specifikacije, zasnova, naloge
+   - Druge sheme: sledi `contextFiles` iz izhoda CLI
 
-5. **Show current progress**
+5. **Pokaži trenutni napredek**
 
-   Display:
-   - Schema being used
-   - Progress: "N/M tasks complete"
-   - Remaining tasks overview
-   - Dynamic instruction from CLI
+   Prikaži:
+   - Uporabljeno shemo
+   - Napredek: »N/M nalog dokončanih«
+   - Pregled preostalih nalog
+   - Dinamično navodilo iz CLI
 
-6. **Implement tasks (loop until done or blocked)**
+6. **Izvajaj naloge (ponavljaj do konca ali blokade)**
 
-   For each pending task:
-   - Show which task is being worked on
-   - Make the code changes required
-   - Keep changes minimal and focused
-   - Mark task complete in the tasks file: `- [ ]` → `- [x]`
-   - Continue to next task
+   Za vsako čakajočo nalogo:
+   - Pokaži, katero nalogo obravnavaš
+   - Izvedi potrebne spremembe kode
+   - Spremembe naj bodo minimalne in osredotočene
+   - Nalogo v datoteki nalog označi kot dokončano: `- [ ]` → `- [x]`
+   - Nadaljuj z naslednjo nalogo
 
-   **Pause if:**
-   - Task is unclear → ask for clarification
-   - Implementation reveals a design issue → suggest updating artifacts
-   - Error or blocker encountered → report and wait for guidance
-   - User interrupts
+   **Prekini, če:**
+   - Naloga ni jasna → vprašaj za pojasnilo
+   - Izvedba razkrije težavo v zasnovi → predlagaj posodobitev artefaktov
+   - Naletiš na napako ali oviro → poročaj in počakaj na usmeritev
+   - Uporabnik prekine
 
-7. **On completion or pause, show status**
+7. **Ob zaključku ali prekinitvi pokaži stanje**
 
-   Display:
-   - Tasks completed this session
-   - Overall progress: "N/M tasks complete"
-   - If all done: suggest archive
-   - If paused: explain why and wait for guidance
+   Prikaži:
+   - Naloge, dokončane v tej seji
+   - Skupni napredek: »N/M nalog dokončanih«
+   - Če je vse dokončano: predlagaj arhiviranje
+   - Če je prekinjeno: pojasni razlog in počakaj na usmeritev
 
-**Output During Implementation**
-
-```
-## Implementing: <change-name> (schema: <schema-name>)
-
-Working on task 3/7: <task description>
-[...implementation happening...]
-✓ Task complete
-
-Working on task 4/7: <task description>
-[...implementation happening...]
-✓ Task complete
-```
-
-**Output On Completion**
+**Izhod med izvedbo**
 
 ```
-## Implementation Complete
+## Izvajanje: <change-name> (shema: <schema-name>)
 
-**Change:** <change-name>
-**Schema:** <schema-name>
-**Progress:** 7/7 tasks complete ✓
+Delo na nalogi 3/7: <opis naloge>
+[...izvedba poteka...]
+✓ Naloga dokončana
 
-### Completed This Session
-- [x] Task 1
-- [x] Task 2
+Delo na nalogi 4/7: <opis naloge>
+[...izvedba poteka...]
+✓ Naloga dokončana
+```
+
+**Izhod ob zaključku**
+
+```
+## Izvedba končana
+
+**Sprememba:** <change-name>
+**Shema:** <schema-name>
+**Napredek:** 7/7 nalog dokončanih ✓
+
+### Dokončano v tej seji
+- [x] Naloga 1
+- [x] Naloga 2
 ...
 
-All tasks complete! You can archive this change with `/opsx:archive`.
+Vse naloge so dokončane! Spremembo lahko arhiviraš z `/opsx:archive`.
 ```
 
-**Output On Pause (Issue Encountered)**
+**Izhod ob prekinitvi (težava)**
 
 ```
-## Implementation Paused
+## Izvedba prekinjena
 
-**Change:** <change-name>
-**Schema:** <schema-name>
-**Progress:** 4/7 tasks complete
+**Sprememba:** <change-name>
+**Shema:** <schema-name>
+**Napredek:** 4/7 nalog dokončanih
 
-### Issue Encountered
-<description of the issue>
+### Zaznana težava
+<opis težave>
 
-**Options:**
-1. <option 1>
-2. <option 2>
-3. Other approach
+**Možnosti:**
+1. <možnost 1>
+2. <možnost 2>
+3. Drug pristop
 
-What would you like to do?
+Kako želiš nadaljevati?
 ```
 
-**Guardrails**
-- Keep going through tasks until done or blocked
-- Always read context files before starting (from the apply instructions output)
-- If task is ambiguous, pause and ask before implementing
-- If implementation reveals issues, pause and suggest artifact updates
-- Keep code changes minimal and scoped to each task
-- Update task checkbox immediately after completing each task
-- Pause on errors, blockers, or unclear requirements - don't guess
-- Use contextFiles from CLI output, don't assume specific file names
+**Varovala**
+- Nadaljuj z nalogami do konca ali blokade
+- Pred začetkom vedno preberi kontekstne datoteke (iz izhoda navodil za izvedbo)
+- Če je naloga dvoumna, pred izvedbo prekini in vprašaj
+- Če izvedba razkrije težave, prekini in predlagaj posodobitve artefaktov
+- Spremembe kode naj bodo minimalne in omejene na posamezno nalogo
+- Potrditveno polje posodobi takoj po dokončanju vsake naloge
+- Ob napakah, ovirah ali nejasnih zahtevah prekini; ne ugibaj
+- Uporabi `contextFiles` iz izhoda CLI, ne predpostavljaj imen datotek
 
-**Fluid Workflow Integration**
+**Povezava s prilagodljivim delovnim tokom**
 
-This skill supports the "actions on a change" model:
+Ta veščina podpira model »dejanj na spremembi«:
 
-- **Can be invoked anytime**: Before all artifacts are done (if tasks exist), after partial implementation, interleaved with other actions
-- **Allows artifact updates**: If implementation reveals design issues, suggest updating artifacts - not phase-locked, work fluidly
+- **Mogoče jo je priklicati kadar koli**: pred dokončanjem vseh artefaktov (če naloge obstajajo), po delni izvedbi, vmes med drugimi dejanji
+- **Omogoča posodobitve artefaktov**: če izvedba razkrije težave v zasnovi, predlagaj posodobitev artefaktov; delo ni vezano na faze

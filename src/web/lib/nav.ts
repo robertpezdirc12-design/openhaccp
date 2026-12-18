@@ -8,7 +8,7 @@ export interface NavItem {
   label: TextKey;
   path: string;
   icon: LucideIcon;
-  /** Extra search words for the command palette, German and English (never shown). */
+  /** Extra search words for the command palette, German, English and Slovenian (never shown). */
   keywords?: string;
   /** Module the user needs at least read access to; undefined = everyone. */
   module?: string;
@@ -28,18 +28,18 @@ export const NAV_GROUPS: Record<'main', TextKey> = { main: 'nav.group.main' };
  * Kommunikation, Aufgaben and Personen keep their code and routes but leave the navigation (Team is the staff view).
  */
 export const nav: NavItem[] = [
-  { label: 'nav.today', path: '/', icon: ClipboardCheck, keywords: 'today due check record measure temperature start jetzt fällig kontrolle erfassen messen temperatur', module: 'checks', group: 'top', tab: true, station: true },
-  { label: 'nav.record', path: '/protokoll', icon: ScrollText, keywords: 'record log entries history gaps einträge verlauf nachweis lücken kette', module: 'checks', group: 'top', tab: true },
-  { label: 'nav.deviations', path: '/abweichungen', icon: TriangleAlert, keywords: 'deviations corrective action follow-up limit exceeded maßnahme korrektur nachkontrolle grenzwert überschritten', module: 'deviations', group: 'top', tab: true },
-  { label: 'nav.plan', path: '/plan', icon: ListTodo, keywords: 'plan templates equipment limits closed days schedule sites areas vorlagen geräte grenzwerte ruhetage zeitplan kontrollplan standorte bereiche', module: 'plan', group: 'main' },
-  { label: 'nav.sensors', path: '/sensoren', icon: Thermometer, keywords: 'sensors probes readings alarm logger fühler messwerte alarm temperatur logger schnittstelle token', module: 'plan', group: 'main' },
-  { label: 'nav.team', path: '/team', icon: Users, keywords: 'team staff training instruction mitarbeitende belehrung ifsg schulung pin personal', module: 'staff', group: 'main' },
-  { label: 'nav.allergens', path: '/allergene', icon: Wheat, keywords: 'allergens dishes menu labelling gerichte speisekarte allergenblatt kennzeichnung', module: 'allergens', group: 'main', station: true },
-  { label: 'nav.suppliers', path: '/lieferanten', icon: Truck, keywords: 'suppliers goods receipt delivery wareneingang lieferung händler', module: 'suppliers', group: 'main' },
-  { label: 'nav.concept', path: '/haccp-konzept', icon: ShieldCheck, keywords: 'concept hazard analysis process steps gefahrenanalyse ccp prozessschritte konzept', module: 'haccp', group: 'main' },
-  { label: 'nav.export', path: '/export', icon: FileDown, keywords: 'export inspection inspector printout pdf csv lebensmittelkontrolle prüfer link ausdruck', module: 'exports', group: 'main' },
-  { label: 'nav.documents', path: '/dokumente', icon: FolderOpen, keywords: 'documents folders delivery note report dateien ordner lieferschein sicherheitsdatenblatt bericht files', module: 'documents', group: 'main' },
-  { label: 'nav.settings', path: '/einstellungen', icon: Settings, keywords: 'settings organisation accounts roles organisation stammdaten zugänge rollen api settings', group: 'foot' },
+  { label: 'nav.today', path: '/', icon: ClipboardCheck, keywords: 'today due check record measure temperature start jetzt fällig kontrolle erfassen messen temperatur danes zapadlo vnos meritve temperatura', module: 'checks', group: 'top', tab: true, station: true },
+  { label: 'nav.record', path: '/protokoll', icon: ScrollText, keywords: 'record log entries history gaps einträge verlauf nachweis lücken kette evidenca zapisi vnosi zgodovina vrzeli', module: 'checks', group: 'top', tab: true },
+  { label: 'nav.deviations', path: '/abweichungen', icon: TriangleAlert, keywords: 'deviations corrective action follow-up limit exceeded maßnahme korrektur nachkontrolle grenzwert überschritten odstopanja ukrepi popravek ponovna kontrola omejitev', module: 'deviations', group: 'top', tab: true },
+  { label: 'nav.plan', path: '/plan', icon: ListTodo, keywords: 'plan templates equipment limits closed days schedule sites areas vorlagen geräte grenzwerte ruhetage zeitplan kontrollplan standorte bereiche načrt nacrt predloge naprave omejitve lokacije območja obmocja urnik', module: 'plan', group: 'main' },
+  { label: 'nav.sensors', path: '/sensoren', icon: Thermometer, keywords: 'sensors probes readings alarm logger fühler messwerte alarm temperatur logger schnittstelle token senzorji meritve alarm naprava', module: 'plan', group: 'main' },
+  { label: 'nav.team', path: '/team', icon: Users, keywords: 'team staff training instruction mitarbeitende belehrung ifsg schulung pin personal ekipa osebje zaposleni usposabljanje navodila', module: 'staff', group: 'main' },
+  { label: 'nav.allergens', path: '/allergene', icon: Wheat, keywords: 'allergens dishes menu labelling gerichte speisekarte allergenblatt kennzeichnung alergeni jedilnik živila zivila oznake', module: 'allergens', group: 'main', station: true },
+  { label: 'nav.suppliers', path: '/lieferanten', icon: Truck, keywords: 'suppliers goods receipt delivery wareneingang lieferung händler dobavitelji dobava prejem blaga', module: 'suppliers', group: 'main' },
+  { label: 'nav.concept', path: '/haccp-konzept', icon: ShieldCheck, keywords: 'concept hazard analysis process steps gefahrenanalyse ccp prozessschritte konzept koncept tveganja nevarnosti analiza postopki', module: 'haccp', group: 'main' },
+  { label: 'nav.export', path: '/export', icon: FileDown, keywords: 'export inspection inspector printout pdf csv lebensmittelkontrolle prüfer link ausdruck izvoz pregled inšpektor inspektor tisk', module: 'exports', group: 'main' },
+  { label: 'nav.documents', path: '/dokumente', icon: FolderOpen, keywords: 'documents folders delivery note report dateien ordner lieferschein sicherheitsdatenblatt bericht files dokumenti datoteke mape dobavnica poročilo porocilo', module: 'documents', group: 'main' },
+  { label: 'nav.settings', path: '/einstellungen', icon: Settings, keywords: 'settings organisation accounts roles organisation stammdaten zugänge rollen api settings nastavitve obrat računi racuni vloge', group: 'foot' },
   // A fork's entries (extensions.ts); none upstream.
   ...webExtension.nav,
 ];

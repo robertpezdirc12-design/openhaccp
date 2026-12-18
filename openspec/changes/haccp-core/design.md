@@ -2,100 +2,68 @@
 
 ## Context
 
-The chassis (Fastify 5 + zod, Kysely on PostgreSQL 18, React 19) already gives tenancy (`organization_id` on every row),
-module permissions (`src/server/policy.ts`), an append-only audit log written in the same transaction
-(`src/server/audit.ts`), persons with Art. 15 export and anonymisation (`src/server/routes/privacy.ts`,
-`src/server/gdpr/service.ts`), content-addressed files (`src/server/files/store.ts`), a pdfkit renderer
-(`src/server/pdf/letter.ts`), jobs and an hourly housekeeping loop (`src/server/index.ts`). This change turns it into
-OpenHACCP. The research base is `openhaccp-research/dossier.json` (19 mandated records, limits, sources, copyright
-traps). Architecture decisions AD1-AD18 of the coordinator are fixed; this document fills in the detail.
+Ogrodje (Fastify 5 + zod, Kysely na PostgreSQL 18, React 19) že omogoča več organizacij (`organization_id` v vsaki vrstici), pravice modulov (`src/server/policy.ts`), revizijski dnevnik samo z dodajanjem v isti transakciji (`src/server/audit.ts`), osebe z izvozom po členu 15 in anonimizacijo (`src/server/routes/privacy.ts`, `src/server/gdpr/service.ts`), datoteke, naslovljene po vsebini (`src/server/files/store.ts`), izrisovalnik pdfkit (`src/server/pdf/letter.ts`), opravila in urno vzdrževanje (`src/server/index.ts`). Sprememba ga pretvori v OpenHACCP. Raziskovalna podlaga je `openhaccp-research/dossier.json` (19 zahtevanih evidenc, omejitve, viri, avtorske pasti). Arhitekturne odločitve koordinatorja AD1–AD18 so določene; ta dokument jih podrobneje razčleni.
 
-Goals: one generic check engine that expresses the mandated records as templates; tamper evidence an inspector can
-trust; capture faster than a clipboard; a lane plan that lets seven agents build in parallel without touching the same
-file.
+Cilji: en splošen mehanizem kontrol, ki zahtevane evidence izrazi kot predloge; zaznavanje posegov, ki mu pregledovalec lahko zaupa; hitrejši vnos kot na papirju; načrt področij za sedem vzporednih pomočnikov brez urejanja istih datotek.
 
-Non-goals (next change `haccp-field`): PWA offline capture and sync queue, capture in further languages, e-mail
-reminders and daily report, sensor ingest, several sites per organisation, approved establishments (Reg. 853/2004),
-additive labelling, deletion of records after their retention period.
+Ni cilj (naslednja sprememba `haccp-field`): PWA za vnos brez povezave s čakalno vrsto sinhronizacije, dodatni jeziki vnosa, e-poštni opomniki in dnevno poročilo, sprejem senzorjev, več lokacij na organizacijo, odobreni obrati (Uredba 853/2004), označevanje aditivov in brisanje evidenc po poteku hrambe.
 
-### Coverage of the 19 mandated records
+### Pokritost 19 zahtevanih evidenc
 
-| Dossier record | Where it lives |
+| Evidenca iz dosjeja | Mesto |
 |---|---|
-| HACCP concept | `haccp_concept_version` + `haccp_concept_step` |
-| Chill and freezer log | template `chill`, `freeze` (per equipment, limit profile) |
-| Goods-in | template `goods_in` (on demand, supplier choice) + `supplier` |
-| Core temperature | template `core_temp` (on demand) |
-| Hot holding | template `hot_holding` (times per day, `max_duration` 180 min) |
-| Cooling | template `cooling` / `cook_chill` (on demand, `max_duration` 120 / 90 min) |
-| Raw-egg dishes | template `raw_egg` (on demand, `max_duration` 120 min) |
-| Cleaning plan and sign-off | templates of category `cleaning` (the plan is the set of templates) |
-| Pest monitoring | template `pests` (weekly by default, configurable) |
-| Frying oil | template `frying_oil` (per fryer) |
-| Calibration | template `calibration` (per probe, monthly by default, configurable) |
-| LMHV training | `staff_record` kind `lmhv_training` |
-| IfSG certificate and instruction | `staff_record` kinds `ifsg_certificate`, `ifsg_instruction` |
-| Allergen record | `dish` + `dish_version` |
-| Corrective actions | `check_entry.corrective_action` + `deviation` |
-| Supplier list | `supplier` |
-| Maintenance log | template `maintenance` (on demand, per equipment) |
-| Water | template `water_tank` (food truck) / `water_supply` |
-| Retained samples | template `retained_sample` (catering) |
+| Koncept HACCP | `haccp_concept_version` + `haccp_concept_step` |
+| Evidenca hlajenja in zamrzovanja | predlogi `chill`, `freeze` (po napravi, profil omejitev) |
+| Prejem blaga | predloga `goods_in` (po potrebi, izbira dobavitelja) + `supplier` |
+| Temperatura v sredici | predloga `core_temp` (po potrebi) |
+| Ohranjanje toplote | predloga `hot_holding` (večkrat dnevno, `max_duration` 180 min) |
+| Ohlajanje | predlogi `cooling` / `cook_chill` (po potrebi, `max_duration` 120 / 90 min) |
+| Jedi s surovimi jajci | predloga `raw_egg` (po potrebi, `max_duration` 120 min) |
+| Načrt čiščenja in potrditev | predloge kategorije `cleaning` (načrt je množica predlog) |
+| Spremljanje škodljivcev | predloga `pests` (privzeto tedensko, nastavljivo) |
+| Olje za cvrtje | predloga `frying_oil` (po cvrtniku) |
+| Kalibracija | predloga `calibration` (po sondi, privzeto mesečno, nastavljivo) |
+| Usposabljanje LMHV | `staff_record` vrste `lmhv_training` |
+| Potrdilo in poučitev IfSG | `staff_record` vrst `ifsg_certificate`, `ifsg_instruction` |
+| Evidenca alergenov | `dish` + `dish_version` |
+| Korektivni ukrepi | `check_entry.corrective_action` + `deviation` |
+| Seznam dobaviteljev | `supplier` |
+| Evidenca vzdrževanja | predloga `maintenance` (po potrebi, po napravi) |
+| Voda | predlogi `water_tank` (tovornjak s hrano) / `water_supply` |
+| Vzorci za hrambo | predloga `retained_sample` (catering) |
 
 ## Decisions
 
-### D1 Refinements of the fixed decisions
+### D1 Izpopolnitve določenih odločitev
 
-- **Limit profiles are versioned on their own (AD3).** A profile edit inserts a new `limit_profile` row (version + 1,
-  reason, audited as `limit_profile.changed`); an inline limit edit on a template creates a new template version. Every
-  entry stores a snapshot of the limit it was judged against (`evaluation`), so history never changes meaning. Reason:
-  one profile serves many templates; versioning every template on a profile edit would add noise without information.
-- **Statutory profiles only get stricter.** Profiles from a statute (Tier-LMHV Anlage 5, TLMV § 2) carry
-  `loosest_min_c` / `loosest_max_c` equal to the statutory value; the API refuses looser values. Hot holding ships with
-  65 °C and `loosest_min_c = 60` (BfR opinion); chilled 7 °C (BfR) has no bound but needs a reason.
-- **oPRP is allowed** next to PRP and CCP in the HACCP concept (Commission Notice 2022/C 355/01 uses it).
-- **PIN lockout lasts 15 minutes** or until a Küchenleitung or Inhaber:in unlocks it, so a shift is not stuck.
-- **Correction chains are linear**: `corrects_entry_id` is unique, a correction always targets the newest entry of its
-  chain, and the newest entry is the effective one.
-- **Cooling and other two-time records are one entry** saved at the end with both times; the start can be kept as a
-  draft on the device (localStorage) until then. No server-side half entries.
-- **Heute replaces the Übersicht at `/`**; Personen leaves the navigation (Team is the staff view of persons);
-  Dokumente stays in the rail after Export, for contractor reports, safety data sheets and delivery notes.
-- **The `exports` module** carries the inspector exports; `reader` (Prüfer:in) gets `exports: read`, which allows
-  downloading but not creating inspector links.
-- **Built-in role keys stay** (`admin`, `staff`, `reader`) and only their names change; `kitchen_lead` and `station`
-  are new. This keeps existing grants and tokens valid.
-- **Recording needs a staff person.** Personal sign-in records as the person linked to the account
-  (`app_user.person_id`); station accounts and API tokens must name a performer and give the PIN.
+- **Profili omejitev imajo lastne različice (AD3).** Sprememba profila vstavi novo vrstico `limit_profile` (različica + 1, razlog, revizija `limit_profile.changed`); neposredna sprememba omejitve v predlogi ustvari novo različico predloge. Vsak vnos shrani posnetek omejitve, po kateri je bil ocenjen (`evaluation`), zato se pomen zgodovine ne spremeni. Razlog: en profil uporablja več predlog; različica vsake ob spremembi profila bi dodala šum brez informacij.
+- **Zakonski profili lahko postanejo samo strožji.** Profili iz predpisov (Tier-LMHV Anlage 5, TLMV § 2) imajo `loosest_min_c` / `loosest_max_c` enak zakonski vrednosti; API manj stroge vrednosti zavrne. Ohranjanje toplote je prednastavljeno na 65 °C in `loosest_min_c = 60` (stališče BfR); hlajenje 7 °C (BfR) nima meje, a zahteva razlog.
+- **oPRP je dovoljen** poleg PRP in CCP v konceptu HACCP (uporablja ga Obvestilo Komisije 2022/C 355/01).
+- **Zaklep PIN traja 15 minut** ali do odklepa vodje kuhinje ali lastnika, da izmena ne obstane.
+- **Verige popravkov so linearne**: `corrects_entry_id` je enoličen, popravek vedno cilja najnovejši vnos verige in ta je veljaven.
+- **Ohlajanje in druge evidence z dvema časoma so en vnos**, shranjen ob koncu z obema časoma; začetek je do takrat lahko osnutek na napravi (localStorage). Brez polovičnih vnosov na strežniku.
+- **Danes nadomesti pregled na `/`**; Osebe zapustijo navigacijo (Ekipa je pogled zaposlenih med osebami); Dokumenti ostanejo v vrstici za Izvozom za poročila izvajalcev, varnostne liste in dobavnice.
+- **Modul `exports`** vsebuje izvoze za pregled; `reader` (pregledovalec) dobi `exports: read`, kar dovoljuje prenos, ne pa ustvarjanja povezav za pregled.
+- **Ključi vgrajenih vlog ostanejo** (`admin`, `staff`, `reader`) in spremenijo se samo imena; `kitchen_lead` in `station` sta nova. Obstoječe pravice in žetoni tako ostanejo veljavni.
+- **Vnos zahteva zaposleno osebo.** Osebna prijava vnaša kot oseba, povezana z računom (`app_user.person_id`); računi postaj in žetoni API morajo navesti izvajalca in podati PIN.
 
-### D2 Engine as plain functions
+### D2 Mehanizem kot navadne funkcije
 
-`src/server/haccp/` holds pure, unit-tested functions (`evaluate`, `canonical`, `chain`, `due`) plus thin DB helpers.
-Routes call them; no lane re-implements them. Reason: the credibility rules (limits, late flag, hash) must be decided
-in exactly one place. `entries.ts` exports `recordEntry(tx, actor, input)`, the single write path for entries and
-corrections: resolve performer (`performer.ts`, PIN check), load the current template version and limits, evaluate,
-refuse a deviation without corrective action, compute `late`, take the chain lock, hash, insert, mark the due done,
-create the deviation (and link a follow-up entry to its deviation), audit `check.recorded` / `check.corrected` /
-`deviation.created`. `query.ts` exports `entriesInRange()` with effective values (newest of each correction chain),
-used by record, export and the inspector link.
+`src/server/haccp/` vsebuje čiste, enotsko testirane funkcije (`evaluate`, `canonical`, `chain`, `due`) in tanke pomožne funkcije za bazo. Poti jih kličejo; nobeno področje jih ne izvaja znova. Razlog: o pravilih verodostojnosti (omejitve, oznaka poznega vnosa, zgoščena vrednost) je treba odločati natanko na enem mestu. `entries.ts` izvozi `recordEntry(tx, actor, input)`, edino zapisovalno pot za vnose in popravke: določi izvajalca (`performer.ts`, preverjanje PIN), naloži trenutno različico predloge in omejitve, oceni, zavrne odstopanje brez korektivnega ukrepa, izračuna `late`, zaklene verigo, izračuna zgoščeno vrednost, vstavi, označi zapadlost kot opravljeno, ustvari odstopanje (in poveže vnos naknadne kontrole z odstopanjem) ter zabeleži `check.recorded` / `check.corrected` / `deviation.created`. `query.ts` izvozi `entriesInRange()` z veljavnimi vrednostmi (najnovejši v vsaki verigi popravkov), ki jih uporabljajo evidenca, izvoz in povezava za pregled.
 
-## 1. Database schema
+## 1. Shema podatkovne baze
 
-Conventions as in `migrations/0001_baseline.sql`: `id uuid primary key default uuidv7()`, `organization_id uuid not
-null references organization(id)` on every table, `created_at timestamptz not null default now()`, mutable tables have
-`updated_at` with `zz_bump_updated_at` (`ov_bump_updated_at`), legally relevant days are `date`, temperatures are
-`numeric(5,1)` in the database and numbers with at most one decimal in JSON. Immutable tables use `ov_reject_change`.
-Kysely types go into `src/server/db.ts`.
+Dogovori kot v `migrations/0001_baseline.sql`: `id uuid primary key default uuidv7()`, `organization_id uuid not null references organization(id)` v vsaki tabeli, `created_at timestamptz not null default now()`; spremenljive tabele imajo `updated_at` z `zz_bump_updated_at` (`ov_bump_updated_at`), pravno pomembni dnevi so `date`, temperature so `numeric(5,1)` v bazi in števila z največ eno decimalko v JSON. Nespremenljive tabele uporabljajo `ov_reject_change`. Tipi Kysely sodijo v `src/server/db.ts`.
 
-### Migration files
+### Datoteke migracij
 
-| File | Content |
+| Datoteka | Vsebina |
 |---|---|
-| `0002_haccp_access.sql` | person staff columns, `app_user.person_id`, `haccp_settings`, new `ov_seed_builtin_roles`, role renames and new roles for existing organisations |
+| `0002_haccp_access.sql` | stolpci zaposlenega pri osebi, `app_user.person_id`, `haccp_settings`, novi `ov_seed_builtin_roles`, preimenovanja in nove vloge za obstoječe organizacije |
 | `0003_haccp_plan.sql` | `limit_profile`, `equipment`, `check_template`, `check_template_version`, `check_template_equipment`, `closed_day`, `pack_install` |
-| `0004_haccp_record.sql` | `check_due`, `check_entry` (append-only trigger), `deviation`, the FK `check_due.follow_up_of_deviation_id` |
+| `0004_haccp_record.sql` | `check_due`, `check_entry` (sprožilec samo za dodajanje), `deviation`, FK `check_due.follow_up_of_deviation_id` |
 | `0005_haccp_staff_suppliers.sql` | `staff_record`, `supplier` |
-| `0006_haccp_allergens_concept.sql` | `dish`, `dish_version`, `haccp_concept_version`, `haccp_concept_step`, concept guard trigger |
+| `0006_haccp_allergens_concept.sql` | `dish`, `dish_version`, `haccp_concept_version`, `haccp_concept_step`, sprožilec varovanja koncepta |
 | `0007_haccp_export.sql` | `inspector_link` |
 
 ### 0002_haccp_access.sql
@@ -131,9 +99,8 @@ create table haccp_settings (
 create trigger zz_bump_updated_at before update on haccp_settings for each row execute function ov_bump_updated_at();
 ```
 
-`ov_seed_builtin_roles(org)` is replaced (`create or replace`) with five roles; existing organisations get renamed rows
-and the two new roles inside `alter table role disable trigger role_builtin_immutable … enable trigger`.
-The new function also inserts the `haccp_settings` row (`on conflict do nothing`).
+`ov_seed_builtin_roles(org)` se nadomesti (`create or replace`) s petimi vlogami; v obstoječih organizacijah se vrstice preimenujejo in dodata novi vlogi med `alter table role disable trigger role_builtin_immutable … enable trigger`.
+Nova funkcija vstavi tudi vrstico `haccp_settings` (`on conflict do nothing`).
 
 | builtin_key | name | persons | documents | settings | audit | exports | api | checks | plan | deviations | staff | allergens | suppliers | haccp |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -143,8 +110,7 @@ The new function also inserts the `haccp_settings` row (`on conflict do nothing`
 | station | Station | none | none | none | none | none | none | write | none | none | none | read | none | none |
 | reader | Prüfer:in | none | read | none | none | read | none | read | read | read | read | read | read | read |
 
-`communication` stays a module (code kept) with `write` for admin only. `reader` keeps `restricted_fields
-{note,birth_date,email,phone}`.
+`communication` ostane modul (koda se ohrani) s pravico `write` samo za skrbnika. `reader` ohrani `restricted_fields {note,birth_date,email,phone}`.
 
 ### 0003_haccp_plan.sql
 
@@ -172,7 +138,7 @@ create table limit_profile (
   unique (organization_id, key, version)
 );
 create trigger limit_profile_immutable before update or delete on limit_profile for each row execute function ov_reject_change();
--- current profile = highest version per key
+-- trenutni profil = najvišja različica za posamezni ključ
 
 create table equipment (
   id uuid primary key default uuidv7(),
@@ -239,7 +205,7 @@ create table closed_day (
   id uuid primary key default uuidv7(),
   organization_id uuid not null references organization(id),
   kind text not null check (kind in ('weekly','dates')),
-  weekday smallint check (weekday between 1 and 7),          -- ISO: 1 = Monday
+  weekday smallint check (weekday between 1 and 7),          -- ISO: 1 = ponedeljek
   date_from date,
   date_to date,
   reason text check (length(reason) <= 200),
@@ -275,11 +241,11 @@ create table check_due (
   window_start timestamptz not null,
   window_end timestamptz not null check (window_end > window_start),
   status text not null default 'open' check (status in ('open','done','missed','skipped')),
-  entry_id uuid,                                  -- FK added below (check_entry is created after)
+  entry_id uuid,                                  -- FK dodan spodaj (check_entry se ustvari pozneje)
   skip_reason text check (length(skip_reason) between 3 and 300),
   resolved_at timestamptz,
   resolved_by uuid references app_user(id),
-  follow_up_of_deviation_id uuid,                 -- FK added below
+  follow_up_of_deviation_id uuid,                 -- FK dodan spodaj
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   check ((status = 'skipped') = (skip_reason is not null)),
@@ -337,7 +303,7 @@ create table deviation (
   equipment_id uuid references equipment(id),
   detected_at timestamptz not null,
   summary text not null check (length(summary) between 1 and 300),
-  corrective_action jsonb not null,             -- copy of the entry's action for lists
+  corrective_action jsonb not null,             -- kopija ukrepa vnosa za sezname
   follow_up_required boolean not null default false,
   follow_up_due_id uuid references check_due(id),
   follow_up_entry_id uuid references check_entry(id),
@@ -356,8 +322,7 @@ create trigger zz_bump_updated_at before update on deviation for each row execut
 alter table check_due add constraint check_due_follow_up_fk foreign key (follow_up_of_deviation_id) references deviation(id);
 ```
 
-Tenant purge and the test reset already run with `session_replication_role = replica`, so the append-only triggers do
-not block them. `job_kind_check` is not changed: every export of this change is synchronous.
+Brisanje najemnika in ponastavitev za teste že potekata z `session_replication_role = replica`, zato ju sprožilniki, ki dovoljujejo le dodajanje, ne blokirajo. `job_kind_check` se ne spremeni: vsak izvoz v tej spremembi je sinhron.
 
 ### 0005_haccp_staff_suppliers.sql
 
@@ -369,10 +334,10 @@ create table staff_record (
   kind text not null check (kind in ('ifsg_certificate','ifsg_instruction','lmhv_training','other_training')),
   done_on date not null,
   next_due_on date check (next_due_on is null or next_due_on > done_on),
-  issuer text check (length(issuer) <= 200),       -- Gesundheitsamt or trainer/provider
+  issuer text check (length(issuer) <= 200),       -- zdravstveni urad ali izvajalec usposabljanja
   topics text check (length(topics) <= 2000),
   duration_minutes smallint check (duration_minutes between 1 and 2400),
-  exempt boolean not null default false,          -- LMHV § 4(2) vocational training
+  exempt boolean not null default false,          -- LMHV § 4(2) poklicno usposabljanje
   file_id uuid references file(id) on delete set null,
   signature_file_id uuid references file(id) on delete set null,
   note text check (length(note) <= 1000),
@@ -394,7 +359,7 @@ create table supplier (
   phone text check (length(phone) <= 60),
   email text check (length(email) <= 200),
   products text check (length(products) <= 1000),
-  approval_number text check (length(approval_number) <= 60),   -- identification mark, optional
+  approval_number text check (length(approval_number) <= 60),   -- identifikacijska oznaka, neobvezno
   note text check (length(note) <= 1000),
   archived_at timestamptz,
   created_at timestamptz not null default now(),
@@ -404,10 +369,8 @@ create unique index supplier_name_key on supplier (organization_id, lower(name))
 create trigger zz_bump_updated_at before update on supplier for each row execute function ov_bump_updated_at();
 ```
 
-Staff record files are stored with `file.person_id = staff_record.person_id`, so the existing anonymisation deletes them.
-`next_due_on` is stored only when set by hand (other training, or an explicit date); for `ifsg_instruction` and
-`lmhv_training` the due date is computed at read time from the newest record and `haccp_settings`, so changing the
-cycle from 24 to 12 months takes effect at once without rewriting rows.
+Datoteke evidenc osebja se shranijo z `file.person_id = staff_record.person_id`, zato jih obstoječa anonimizacija izbriše.
+`next_due_on` se shrani samo pri ročnem vnosu (drugo usposabljanje ali izrecno določen datum); za `ifsg_instruction` in `lmhv_training` se datum zapadlosti ob branju izračuna iz najnovejšega zapisa in `haccp_settings`, zato sprememba cikla s 24 na 12 mesecev učinkuje takoj, brez prepisovanja vrstic.
 
 ### 0006_haccp_allergens_concept.sql
 
@@ -431,7 +394,7 @@ create table dish_version (
   organization_id uuid not null references organization(id),
   dish_id uuid not null references dish(id),
   version integer not null check (version >= 1),
-  allergens jsonb not null,                       -- all 14 keys, see src/shared/haccp/labels.ts ALLERGENS
+  allergens jsonb not null,                       -- vseh 14 ključev, glej src/shared/haccp/labels.ts ALLERGENS
   recipe_note text check (length(recipe_note) <= 2000),
   valid_from date not null,
   responsible text check (length(responsible) <= 120),
@@ -446,7 +409,7 @@ create table haccp_concept_version (
   organization_id uuid not null references organization(id),
   version integer not null check (version >= 1),
   status text not null default 'draft' check (status in ('draft','released')),
-  scope_note text check (length(scope_note) <= 4000),   -- business description, menu, processes
+  scope_note text check (length(scope_note) <= 4000),   -- opis obrata, jedilnik, procesi
   change_note text check (length(change_note) <= 500),
   valid_from date,
   released_at timestamptz,
@@ -480,7 +443,7 @@ create table haccp_concept_step (
   unique (concept_version_id, position)
 );
 
--- A released concept and its steps are frozen; a draft may change and be deleted.
+-- Potrjeni koncept in njegovi koraki so nespremenljivi; osnutek je mogoče spremeniti in izbrisati.
 create function haccp_concept_guard() returns trigger language plpgsql as $$
 declare s text;
 begin
@@ -497,8 +460,8 @@ create trigger haccp_concept_version_guard before update or delete on haccp_conc
 create trigger haccp_concept_step_guard before insert or update or delete on haccp_concept_step for each row execute function haccp_concept_guard();
 ```
 
-Release: one statement `update haccp_concept_version set status='released', released_at=now(), valid_from=… where
-status='draft'` (the guard looks at `old.status`, which is still `draft`).
+Objava: en stavek `update haccp_concept_version set status='released', released_at=now(), valid_from=… where
+status='draft'` (zaščita preveri `old.status`, ki je še vedno `draft`).
 
 ### 0007_haccp_export.sql
 
@@ -506,11 +469,11 @@ status='draft'` (the guard looks at `old.status`, which is still `draft`).
 create table inspector_link (
   id uuid primary key default uuidv7(),
   organization_id uuid not null references organization(id),
-  token_hash text not null unique,                -- sha256 of the token; the token is shown once
+  token_hash text not null unique,                -- sha256 žetona; žeton se prikaže enkrat
   label text not null check (length(label) between 1 and 120),
   date_from date not null,
   date_to date not null check (date_to >= date_from),
-  template_ids uuid[],                            -- null = all templates
+  template_ids uuid[],                            -- null = vse predloge
   include_staff boolean not null default true,
   expires_at timestamptz not null,
   revoked_at timestamptz,
@@ -523,167 +486,154 @@ create table inspector_link (
 create index inspector_link_org_idx on inspector_link (organization_id, created_at desc);
 ```
 
-### GDPR wiring (L0)
+### Povezave GDPR (L0)
 
-- `ART15_TABLES` gains `staff_record`, `check_entry`, `app_user`; the Art. 15 export lists staff records with file
-  attachments, the entries the person performed (template, time, outcome) and the linked account (name, e-mail, roles).
-- `PERSON_EXPORT` gains the new person columns; `pin_hash`, `pin_failed`, `pin_locked_until`, `pin_set_at` go to
-  `PERSON_NOT_EXPORTED` (a hash is no information about the person; the export says "PIN gesetzt: ja/nein").
-- `anonymise()` additionally: deletes `staff_record` rows of the person (their files go through the existing file
-  logic), sets `pin_hash`, `preferred_language`, `kitchen_role`, `employed_*` to null, `is_staff` stays, `initials`
-  stays, `app_user.person_id` is set to null. `check_entry` rows stay untouched (append-only, record duty). Lists and
-  PDFs show an anonymised performer as `<initials> (anonymisiert)`.
-- The entries' hash never contains names, only `performed_by_person_id`, so anonymisation keeps the chain valid.
+- `ART15_TABLES` dobi `staff_record`, `check_entry`, `app_user`; izvoz po členu 15 navede dokazila zaposlenih s priponkami, vnose, ki jih je oseba izvedla (predloga, čas, rezultat), in povezani račun (ime, e-pošta, vloge).
+- `PERSON_EXPORT` dobi nove stolpce osebe; `pin_hash`, `pin_failed`, `pin_locked_until`, `pin_set_at` gredo v `PERSON_NOT_EXPORTED` (zgoščena vrednost ni podatek o osebi; izvoz pravi »PIN gesetzt: ja/nein«).
+- `anonymise()` dodatno izbriše vrstice `staff_record` osebe (njihove datoteke gredo skozi obstoječo logiko datotek), nastavi `pin_hash`, `preferred_language`, `kitchen_role`, `employed_*` na null, ohrani `is_staff` in `initials`, `app_user.person_id` pa nastavi na null. Vrstice `check_entry` ostanejo nedotaknjene (samo dodajanje, obveznost evidentiranja). Seznami in PDF anonimiziranega izvajalca kažejo kot `<initials> (anonymisiert)`.
+- Zgoščena vrednost vnosa nikoli ne vsebuje imen, samo `performed_by_person_id`, zato anonimizacija ohrani veljavnost verige.
 
 ## 2. API
 
-All under `/api/v1`, all with `schema: { tags, summary, …, response }` (OpenAPI), all writes audited in the same
-transaction. Shapes are zod schemas in `src/shared/haccp/<file>.ts` with the name given. "Level" is the module level
-required. Route files live in `src/server/routes/haccp/`.
+Vse pod `/api/v1`, vse s `schema: { tags, summary, …, response }` (OpenAPI), vsi zapisi so revidirani v isti transakciji. Oblike so sheme zod v `src/shared/haccp/<file>.ts` z navedenim imenom. »Raven« pomeni zahtevano raven modula. Datoteke poti so v `src/server/routes/haccp/`.
 
-### Plan (`plan.ts`, module `plan`, tag `plan`)
+### Plan (`plan.ts`, modul `plan`, oznaka `plan`)
 
-| Method | Path | Level | Request | Response |
+| Metoda | Pot | Raven | Zahteva | Odgovor |
 |---|---|---|---|---|
-| GET | /plan/equipment | read | `equipmentListQuery` | `equipmentList` |
-| POST | /plan/equipment | write | `equipmentCreate` | `equipment` |
-| PATCH | /plan/equipment/:id | write (If-Match) | `equipmentPatch` | `equipment` |
-| POST | /plan/equipment/:id/archive | write | – | `equipment` |
-| GET | /plan/limit-profiles | read | – | `limitProfileList` (current + history count) |
-| GET | /plan/limit-profiles/:key/versions | read | – | `limitProfileVersions` |
-| POST | /plan/limit-profiles/:key/versions | write | `limitProfileChange` (min, max, reason) | `limitProfile` |
-| GET | /plan/templates | read | `templateListQuery` | `templateList` |
-| GET | /plan/templates/:id | read | – | `templateDetail` (template, versions, equipment ids) |
-| POST | /plan/templates | write | `templateCreate` | `templateDetail` |
-| PATCH | /plan/templates/:id | write (If-Match) | `templatePatch` (name, schedule, active, position, equipmentIds, retentionYears) | `templateDetail` |
-| POST | /plan/templates/:id/versions | write | `templateVersionCreate` (definition, changeNote) | `templateDetail` |
-| POST | /plan/templates/:id/archive | write | – | `templateDetail` |
-| GET | /plan/closed-days | read | – | `closedDayList` |
-| POST | /plan/closed-days | write | `closedDayCreate` | `closedDay` |
-| DELETE | /plan/closed-days/:id | write | – | 204 |
-| GET | /plan/settings | read | – | `haccpSettings` |
-| PATCH | /plan/settings | write (If-Match) | `haccpSettingsPatch` (lateGraceMinutes, oralAllergenNotice) | `haccpSettings` |
+| GET | /plan/equipment | branje | `equipmentListQuery` | `equipmentList` |
+| POST | /plan/equipment | pisanje | `equipmentCreate` | `equipment` |
+| PATCH | /plan/equipment/:id | pisanje (If-Match) | `equipmentPatch` | `equipment` |
+| POST | /plan/equipment/:id/archive | pisanje | – | `equipment` |
+| GET | /plan/limit-profiles | branje | – | `limitProfileList` (trenutni + število v zgodovini) |
+| GET | /plan/limit-profiles/:key/versions | branje | – | `limitProfileVersions` |
+| POST | /plan/limit-profiles/:key/versions | pisanje | `limitProfileChange` (min, max, reason) | `limitProfile` |
+| GET | /plan/templates | branje | `templateListQuery` | `templateList` |
+| GET | /plan/templates/:id | branje | – | `templateDetail` (predloga, različice, ID-ji naprav) |
+| POST | /plan/templates | pisanje | `templateCreate` | `templateDetail` |
+| PATCH | /plan/templates/:id | pisanje (If-Match) | `templatePatch` (name, schedule, active, position, equipmentIds, retentionYears) | `templateDetail` |
+| POST | /plan/templates/:id/versions | pisanje | `templateVersionCreate` (definition, changeNote) | `templateDetail` |
+| POST | /plan/templates/:id/archive | pisanje | – | `templateDetail` |
+| GET | /plan/closed-days | branje | – | `closedDayList` |
+| POST | /plan/closed-days | pisanje | `closedDayCreate` | `closedDay` |
+| DELETE | /plan/closed-days/:id | pisanje | – | 204 |
+| GET | /plan/settings | branje | – | `haccpSettings` |
+| PATCH | /plan/settings | pisanje (If-Match) | `haccpSettingsPatch` (lateGraceMinutes, oralAllergenNotice) | `haccpSettings` |
 
-### Capture (`checks.ts`, module `checks`, tag `checks`)
+### Vnos (`checks.ts`, modul `checks`, oznaka `checks`)
 
-| Method | Path | Level | Request | Response |
+| Metoda | Pot | Raven | Zahteva | Odgovor |
 |---|---|---|---|---|
-| GET | /checks/today | read | `todayQuery` (date?) | `todayView` (dues with template definition, equipment, status; missed of last 7 days; on-demand templates) |
-| GET | /checks/templates/:id | read | `captureQuery` (equipmentId?) | `captureForm` (current version definition with resolved limits) |
-| GET | /checks/performers | read | – | `performerList` (active staff: id, display name, initials, hasPin, locked) |
-| POST | /checks/evaluate | read | `entryDraft` | `evaluation` (no write; for live feedback) |
-| POST | /checks/entries | write | `entryCreate` | `entry` (201); 422 `corrective-action-required` with `evaluation` |
-| POST | /checks/entries/:id/corrections | write | `entryCorrection` (values, reason, correctiveAction?, performer?) | `entry` (201) |
-| POST | /checks/due/:id/skip | write | `dueSkip` (reason, performer?) | `due` |
-| POST | /checks/files | write | raw body (`image/jpeg`, `image/png`, `image/webp`), `fileUploadQuery` (purpose photo/signature) | `uploadedFile` (id) |
+| GET | /checks/today | branje | `todayQuery` (date?) | `todayView` (zapadlosti z definicijo predloge, napravo, stanjem; zamujene zadnjih 7 dni; predloge po potrebi) |
+| GET | /checks/templates/:id | branje | `captureQuery` (equipmentId?) | `captureForm` (definicija trenutne različice z razrešenimi omejitvami) |
+| GET | /checks/performers | branje | – | `performerList` (aktivni zaposleni: id, prikazno ime, začetnice, hasPin, locked) |
+| POST | /checks/evaluate | branje | `entryDraft` | `evaluation` (brez zapisa; za sprotno povratno informacijo) |
+| POST | /checks/entries | pisanje | `entryCreate` | `entry` (201); 422 `corrective-action-required` z `evaluation` |
+| POST | /checks/entries/:id/corrections | pisanje | `entryCorrection` (values, reason, correctiveAction?, performer?) | `entry` (201) |
+| POST | /checks/due/:id/skip | pisanje | `dueSkip` (reason, performer?) | `due` |
+| POST | /checks/files | pisanje | surovo telo (`image/jpeg`, `image/png`, `image/webp`), `fileUploadQuery` (namen fotografija/podpis) | `uploadedFile` (id) |
 
-`POST /checks/entries` and `/corrections` are in `IDEMPOTENT_ROUTES` (a double tap must not record twice).
+`POST /checks/entries` in `/corrections` sta v `IDEMPOTENT_ROUTES` (dvojni dotik ne sme ustvariti dveh vnosov).
 `entryCreate = { templateId, equipmentId?, dueId?, performedAt, values, correctiveAction?: { key?, text }, performer?: { personId, pin } }`.
 
-### Record (`record.ts`, module `checks`, tag `record`)
+### Evidenca (`record.ts`, modul `checks`, oznaka `record`)
 
-| Method | Path | Level | Request | Response |
+| Metoda | Pot | Raven | Zahteva | Odgovor |
 |---|---|---|---|---|
-| GET | /record/entries | read | `entryListQuery` (from, to, templateId, equipmentId, personId, outcome, late, corrected, cursor, limit) | `entryList` |
-| GET | /record/entries/:id | read | – | `entryDetail` (entry, correction chain, deviation, due, template version) |
-| GET | /record/coverage | read | `coverageQuery` (from, to) | `coverage` (per day and template: due, done, late, missed, skipped) |
-| GET | /record/chain/verify | read | – | `chainVerification` ({ ok, count, headSeq, headHash, brokenAtSeq?, reason?, verifiedAt }) |
-| GET | /record/files/:id | read | – | bytes of a photo or signature referenced by an entry of the organisation |
+| GET | /record/entries | branje | `entryListQuery` (from, to, templateId, equipmentId, personId, outcome, late, corrected, cursor, limit) | `entryList` |
+| GET | /record/entries/:id | branje | – | `entryDetail` (vnos, veriga popravkov, odstopanje, zapadlost, različica predloge) |
+| GET | /record/coverage | branje | `coverageQuery` (from, to) | `coverage` (po dnevu in predlogi: zapadlo, opravljeno, pozno, zamujeno, preskočeno) |
+| GET | /record/chain/verify | branje | – | `chainVerification` ({ ok, count, headSeq, headHash, brokenAtSeq?, reason?, verifiedAt }) |
+| GET | /record/files/:id | branje | – | bajti fotografije ali podpisa, na katere se sklicuje vnos organizacije |
 
-### Deviations (`deviations.ts`, module `deviations`, tag `deviations`)
+### Odstopanja (`deviations.ts`, modul `deviations`, oznaka `deviations`)
 
-| Method | Path | Level | Request | Response |
+| Metoda | Pot | Raven | Zahteva | Odgovor |
 |---|---|---|---|---|
-| GET | /deviations | read | `deviationListQuery` (status, from, to, templateId, cursor) | `deviationList` |
-| GET | /deviations/:id | read | – | `deviationDetail` |
-| PATCH | /deviations/:id | write (If-Match) | `deviationPatch` (note) | `deviationDetail` |
-| POST | /deviations/:id/follow-up | write | `followUpCreate` (dueAt, equipmentId?) | `deviationDetail` |
-| POST | /deviations/:id/close | write | `deviationClose` (note) | `deviationDetail`; 409 `follow-up-open` |
+| GET | /deviations | branje | `deviationListQuery` (status, from, to, templateId, cursor) | `deviationList` |
+| GET | /deviations/:id | branje | – | `deviationDetail` |
+| PATCH | /deviations/:id | pisanje (If-Match) | `deviationPatch` (note) | `deviationDetail` |
+| POST | /deviations/:id/follow-up | pisanje | `followUpCreate` (dueAt, equipmentId?) | `deviationDetail` |
+| POST | /deviations/:id/close | pisanje | `deviationClose` (note) | `deviationDetail`; 409 `follow-up-open` |
 
-### Team (`staff.ts`, module `staff`, tag `staff`)
+### Ekipa (`staff.ts`, modul `staff`, oznaka `staff`)
 
-| Method | Path | Level | Request | Response |
+| Metoda | Pot | Raven | Zahteva | Odgovor |
 |---|---|---|---|---|
-| GET | /staff | read | `staffListQuery` (active, q) | `staffList` (with due state per record kind) |
-| POST | /staff | write | `staffCreate` (firstName, lastName, initials?, kitchenRole, employedFrom?) | `staffMember` |
-| GET | /staff/:personId | read | – | `staffMember` |
-| PATCH | /staff/:personId | write (If-Match) | `staffPatch` (kitchenRole, staffActive, initials, preferredLanguage, employedFrom, employedUntil, userId) | `staffMember` |
-| PUT | /staff/:personId/pin | write, or the linked user for their own person | `pinSet` (pin) | 204 |
-| POST | /staff/:personId/pin/unlock | write | – | 204 |
-| GET | /staff/:personId/records | read | – | `staffRecordList` |
-| POST | /staff/:personId/records | write | `staffRecordCreate` | `staffRecord` |
-| PATCH | /staff/records/:id | write (If-Match) | `staffRecordPatch` | `staffRecord` |
-| PUT | /staff/records/:id/file?slot=certificate\|signature | write | raw body (PDF, JPEG, PNG) | `staffRecord` |
-| GET | /staff/records/:id/file?slot= | read | – | bytes |
-| GET | /staff/due | read | `staffDueQuery` (withinDays = 30) | `staffDueList` |
-| GET | /staff/settings | read | – | `staffSettings` |
-| PATCH | /staff/settings | write (If-Match) | `staffSettingsPatch` (ifsgInstructionMonths 12/24, lmhvRefreshMonths) | `staffSettings` |
+| GET | /staff | branje | `staffListQuery` (active, q) | `staffList` (s stanjem zapadlosti po vrsti dokazila) |
+| POST | /staff | pisanje | `staffCreate` (firstName, lastName, initials?, kitchenRole, employedFrom?) | `staffMember` |
+| GET | /staff/:personId | branje | – | `staffMember` |
+| PATCH | /staff/:personId | pisanje (If-Match) | `staffPatch` (kitchenRole, staffActive, initials, preferredLanguage, employedFrom, employedUntil, userId) | `staffMember` |
+| PUT | /staff/:personId/pin | pisanje ali povezani uporabnik za lastno osebo | `pinSet` (pin) | 204 |
+| POST | /staff/:personId/pin/unlock | pisanje | – | 204 |
+| GET | /staff/:personId/records | branje | – | `staffRecordList` |
+| POST | /staff/:personId/records | pisanje | `staffRecordCreate` | `staffRecord` |
+| PATCH | /staff/records/:id | pisanje (If-Match) | `staffRecordPatch` | `staffRecord` |
+| PUT | /staff/records/:id/file?slot=certificate\|signature | pisanje | surovo telo (PDF, JPEG, PNG) | `staffRecord` |
+| GET | /staff/records/:id/file?slot= | branje | – | bajti |
+| GET | /staff/due | branje | `staffDueQuery` (withinDays = 30) | `staffDueList` |
+| GET | /staff/settings | branje | – | `staffSettings` |
+| PATCH | /staff/settings | pisanje (If-Match) | `staffSettingsPatch` (ifsgInstructionMonths 12/24, lmhvRefreshMonths) | `staffSettings` |
 
-### Suppliers (`suppliers.ts`, module `suppliers`, tag `suppliers`)
+### Dobavitelji (`suppliers.ts`, modul `suppliers`, oznaka `suppliers`)
 
-GET /suppliers (read, `supplierListQuery` → `supplierList`), POST /suppliers (write, `supplierCreate` → `supplier`),
-GET /suppliers/:id (read, `supplierDetail` with the last 50 goods-in entries whose values hold `{ "id": supplierId }`,
-found with `jsonb_path_exists`), PATCH /suppliers/:id (write, If-Match, `supplierPatch`), POST /suppliers/:id/archive
-(write). `GET /checks/templates/:id` resolves `choice` fields with `source: "suppliers"` itself (module `checks`), so
-staff need no `suppliers` right to pick one.
+GET /suppliers (branje, `supplierListQuery` → `supplierList`), POST /suppliers (pisanje, `supplierCreate` → `supplier`), GET /suppliers/:id (branje, `supplierDetail` z zadnjimi 50 vnosi prejema blaga, katerih vrednosti vsebujejo `{ "id": supplierId }`, najdenimi z `jsonb_path_exists`), PATCH /suppliers/:id (pisanje, If-Match, `supplierPatch`), POST /suppliers/:id/archive (pisanje). `GET /checks/templates/:id` sam razreši polja `choice` z `source: "suppliers"` (modul `checks`), zato osebje za izbiro ne potrebuje pravice `suppliers`.
 
-### Allergens and HACCP concept (`allergens.ts`, `concept.ts`)
+### Alergeni in koncept HACCP (`allergens.ts`, `concept.ts`)
 
-| Method | Path | Module, level | Request | Response |
+| Metoda | Pot | Modul, raven | Zahteva | Odgovor |
 |---|---|---|---|---|
-| GET | /allergens/dishes | allergens read | `dishListQuery` | `dishList` (current version inline) |
-| POST | /allergens/dishes | allergens write | `dishCreate` (name, category, allergens, recipeNote, validFrom) | `dishDetail` |
-| GET | /allergens/dishes/:id | allergens read | – | `dishDetail` (versions) |
-| PATCH | /allergens/dishes/:id | allergens write (If-Match) | `dishPatch` (name, category, position) | `dishDetail` |
-| POST | /allergens/dishes/:id/versions | allergens write | `dishVersionCreate` | `dishDetail` |
-| POST | /allergens/dishes/:id/archive | allergens write | – | `dishDetail` |
-| GET | /allergens/sheet.pdf | allergens read | `allergenSheetQuery` (dishIds?) | PDF |
-| GET | /haccp/concept | haccp read | – | `conceptOverview` (released current, draft, versions) |
-| GET | /haccp/concept/versions/:id | haccp read | – | `conceptVersion` (steps) |
-| POST | /haccp/concept/draft | haccp write | `conceptDraftCreate` (from: current \| starter) | `conceptVersion` |
-| PUT | /haccp/concept/draft | haccp write (If-Match) | `conceptDraftSave` (scopeNote, changeNote, steps[]) | `conceptVersion` |
-| DELETE | /haccp/concept/draft | haccp write | – | 204 |
-| POST | /haccp/concept/draft/release | haccp write | `conceptRelease` (validFrom) | `conceptVersion` |
-| GET | /haccp/concept/versions/:id/pdf | haccp read | – | PDF |
+| GET | /allergens/dishes | allergens branje | `dishListQuery` | `dishList` (trenutna različica v vrstici) |
+| POST | /allergens/dishes | allergens pisanje | `dishCreate` (name, category, allergens, recipeNote, validFrom) | `dishDetail` |
+| GET | /allergens/dishes/:id | allergens branje | – | `dishDetail` (različice) |
+| PATCH | /allergens/dishes/:id | allergens pisanje (If-Match) | `dishPatch` (name, category, position) | `dishDetail` |
+| POST | /allergens/dishes/:id/versions | allergens pisanje | `dishVersionCreate` | `dishDetail` |
+| POST | /allergens/dishes/:id/archive | allergens pisanje | – | `dishDetail` |
+| GET | /allergens/sheet.pdf | allergens branje | `allergenSheetQuery` (dishIds?) | PDF |
+| GET | /haccp/concept | haccp branje | – | `conceptOverview` (trenutna potrjena, osnutek, različice) |
+| GET | /haccp/concept/versions/:id | haccp branje | – | `conceptVersion` (koraki) |
+| POST | /haccp/concept/draft | haccp pisanje | `conceptDraftCreate` (from: current \| starter) | `conceptVersion` |
+| PUT | /haccp/concept/draft | haccp pisanje (If-Match) | `conceptDraftSave` (scopeNote, changeNote, steps[]) | `conceptVersion` |
+| DELETE | /haccp/concept/draft | haccp pisanje | – | 204 |
+| POST | /haccp/concept/draft/release | haccp pisanje | `conceptRelease` (validFrom) | `conceptVersion` |
+| GET | /haccp/concept/versions/:id/pdf | haccp branje | – | PDF |
 
-### Export (`exports.ts`, `inspect.ts`, module `exports`, tag `exports`)
+### Export (`exports.ts`, `inspect.ts`, modul `exports`, oznaka `exports`)
 
-| Method | Path | Level | Request | Response |
+| Metoda | Pot | Raven | Zahteva | Odgovor |
 |---|---|---|---|---|
-| POST | /exports/inspection.pdf | read | `inspectionExportRequest` (from, to ≤ 366 days, templateIds?, includeStaff, includeAllergens, includeConcept) | PDF (sync) |
-| GET | /exports/checks.csv | read | `csvExportQuery` (from, to, templateIds?) | CSV (UTF-8 BOM, `;`) |
-| GET | /exports/inspector-links | write | – | `inspectorLinkList` |
-| POST | /exports/inspector-links | write | `inspectorLinkCreate` (label, from, to, templateIds?, includeStaff, validDays ≤ 30) | `inspectorLinkCreated` (token shown once, url) |
-| POST | /exports/inspector-links/:id/revoke | write | – | `inspectorLink` |
-| GET | /inspect/:token | public, rate limited | – | `inspectionView` (organisation, range, templates, entries summary, deviations, staff overview, chain result) |
-| GET | /inspect/:token/inspection.pdf | public, rate limited | – | PDF of exactly the link's scope |
+| POST | /exports/inspection.pdf | branje | `inspectionExportRequest` (from, to ≤ 366 dni, templateIds?, includeStaff, includeAllergens, includeConcept) | PDF (sinhrono) |
+| GET | /exports/checks.csv | branje | `csvExportQuery` (from, to, templateIds?) | CSV (UTF-8 BOM, `;`) |
+| GET | /exports/inspector-links | pisanje | – | `inspectorLinkList` |
+| POST | /exports/inspector-links | pisanje | `inspectorLinkCreate` (label, from, to, templateIds?, includeStaff, validDays ≤ 30) | `inspectorLinkCreated` (žeton prikazan enkrat, url) |
+| POST | /exports/inspector-links/:id/revoke | pisanje | – | `inspectorLink` |
+| GET | /inspect/:token | javno, omejena pogostost | – | `inspectionView` (organizacija, obdobje, predloge, povzetek vnosov, odstopanja, pregled osebja, rezultat verige) |
+| GET | /inspect/:token/inspection.pdf | javno, omejena pogostost | – | PDF z natanko obsegom povezave |
 
-The PDF and CSV routes write `export.inspector_pdf` / `export.csv`; the public routes write `inspector_link.used`
-(actor "Prüf-Link <label>") and refuse expired or revoked tokens with 410.
+Poti PDF in CSV zapišejo `export.inspector_pdf` / `export.csv`; javne poti zapišejo `inspector_link.used` (akter "Prüf-Link <label>") in žetone s poteklo veljavnostjo ali preklicane žetone zavrnejo s 410.
 
-### Packs and onboarding (`packs.ts`, module `plan`, tag `packs`)
+### Paketi in začetna nastavitev (`packs.ts`, modul `plan`, oznaka `packs`)
 
-| Method | Path | Level | Request | Response |
+| Metoda | Pot | Raven | Zahteva | Odgovor |
 |---|---|---|---|---|
-| GET | /packs | read | – | `packList` (key, label, description, template names, equipment suggestions) |
-| GET | /packs/:key | read | – | `packDetail` |
-| POST | /packs/:key/install | write | `packInstall` (equipment: [{ name, kind, limitProfileKey? }], businessType?) | `packInstallResult` |
-| GET | /onboarding | read | – | `onboardingStatus` (businessType, steps done) |
-| POST | /onboarding/complete | write | – | `onboardingStatus` |
+| GET | /packs | branje | – | `packList` (ključ, oznaka, opis, imena predlog, predlogi naprav) |
+| GET | /packs/:key | branje | – | `packDetail` |
+| POST | /packs/:key/install | pisanje | `packInstall` (equipment: [{ name, kind, limitProfileKey? }], businessType?) | `packInstallResult` |
+| GET | /onboarding | branje | – | `onboardingStatus` (businessType, opravljeni koraki) |
+| POST | /onboarding/complete | pisanje | – | `onboardingStatus` |
 
-### Changed chassis routes (L0)
+### Spremenjene poti ogrodja (L0)
 
-`GET /overview/counts` (in `src/server/routes/access.ts`) adds `openDues`, `openDeviations`, `staffDue` (null without
-the module right). `GET /auth/me` already returns permissions; it adds `staffPersonId` and `station: boolean`.
+`GET /overview/counts` (v `src/server/routes/access.ts`) doda `openDues`, `openDeviations`, `staffDue` (null brez pravice modula). `GET /auth/me` že vrne pravice; doda `staffPersonId` in `station: boolean`.
 
-## 3. Template definition and entry values
+## 3. Definicija predloge in vrednosti vnosa
 
 `check_template_version.definition` (zod `templateDefinition` in `src/shared/haccp/fields.ts`):
 
 ```ts
 type Limit = { min?: number; max?: number; profile?: string; fromEquipment?: boolean; basis?: string; sourceUrl?: string };
-// Inline min/max need basis + sourceUrl. Precedence: equipment profile (if fromEquipment and the equipment has one)
-// → named profile → inline min/max. Profiles carry their own basis and source.
+// Neposredna min/max potrebujeta basis + sourceUrl. Prednost: profil naprave (če je fromEquipment in ga naprava ima)
+// → poimenovani profil → neposredni min/max. Profili vsebujejo lastno podlago in vir.
 type Field =
   | { key: string; type: 'temperature'; label: string; required?: boolean; help?: string; limit?: Limit }
   | { key: string; type: 'number'; label: string; unit: string; required?: boolean; help?: string; min?: number; max?: number; decimals?: 0 | 1 | 2; basis?: string; sourceUrl?: string }
@@ -694,22 +644,18 @@ type Field =
 type Rule = { type: 'max_duration'; from: string; to: string; minutes: number; label: string; basis: string; sourceUrl: string };
 type TemplateDefinition = {
   schema: 1;
-  fields: Field[];             // 1..20, keys ^[a-z][a-z0-9_]{0,39}$, unique
-  rules: Rule[];               // 0..3, from/to must be time fields
-  correctiveActions: { key: string; label: string }[];   // suggestions, 0..12
-  legalBasis: string;          // shown in UI and PDF
+  fields: Field[];             // 1..20, ključi ^[a-z][a-z0-9_]{0,39}$, enolični
+  rules: Rule[];               // 0..3, from/to morata biti časovni polji
+  correctiveActions: { key: string; label: string }[];   // predlogi, 0..12
+  legalBasis: string;          // prikazano v vmesniku in PDF
   sourceUrl: string;           // https
-  intro?: string;              // one line shown above the form
+  intro?: string;              // ena vrstica nad obrazcem
 };
 ```
 
-Entry `values` (zod `entryValues`): an object keyed by field key. temperature and number: JSON number (temperature
-one decimal, −50…300); yes_no: boolean; choice: option key string, or `{ "id": uuid, "name": string }` for
-`source: "suppliers"` (the name is a snapshot); text: string; time: `"HH:MM"` (organisation time zone, on the day of
-`performedAt`; a `to` earlier than `from` means the next day); date: `"YYYY-MM-DD"`; photo and signature: file id
-(uuid) from `POST /checks/files`. Missing optional fields are absent, never null.
+Vrednosti vnosa `values` (zod `entryValues`): objekt s ključi polj. temperature in number: število JSON (temperatura ena decimalka, −50…300); yes_no: logična vrednost; choice: niz ključa možnosti ali `{ "id": uuid, "name": string }` za `source: "suppliers"` (ime je posnetek); text: niz; time: `"HH:MM"` (časovni pas organizacije, dan `performedAt`; `to` pred `from` pomeni naslednji dan); date: `"YYYY-MM-DD"`; photo in signature: ID datoteke (uuid) iz `POST /checks/files`. Manjkajoča neobvezna polja so odsotna, nikoli null.
 
-Entry `evaluation` (written by the server, never by the client):
+Ocena vnosa `evaluation` (zapiše jo strežnik, nikoli odjemalec):
 
 ```json
 { "outcome": "deviation",
@@ -719,10 +665,9 @@ Entry `evaluation` (written by the server, never by the client):
   "missingRequired": [] }
 ```
 
-Rules for `ok`: temperature/number within `[min, max]` (inclusive); yes_no equals `expected`; choice option without
-`deviation: true`; `max_duration` minutes ≤ limit. Fields without a limit produce no check line.
+Pravila za `ok`: temperatura/število znotraj `[min, max]` (vključno); yes_no je enak `expected`; izbrana možnost nima `deviation: true`; `max_duration` minut ≤ omejitev. Polja brez omejitve ne ustvarijo vrstice preverjanja.
 
-### Example 1: chill temperature per unit
+### Primer 1: temperatura hlajenja po napravi
 
 ```json
 { "schema": 1,
@@ -743,10 +688,9 @@ Rules for `ok`: temperature/number within `[min, max]` (inclusive); yes_no equal
   "sourceUrl": "https://eur-lex.europa.eu/legal-content/DE/TXT/?uri=CELEX:02004R0852-20210324" }
 ```
 
-Values: `{ "temp": 5.2, "door_seal_ok": true }` → `ok`. For a unit with profile `mince` (max 2 °C) the same template
-judges `{ "temp": 3.0 }` as a deviation.
+Vrednosti: `{ "temp": 5.2, "door_seal_ok": true }` → `ok`. Pri napravi s profilom `mince` (največ 2 °C) ista predloga `{ "temp": 3.0 }` oceni kot odstopanje.
 
-### Example 2: cooling of cooked food (duration rule)
+### Primer 2: ohlajanje kuhane hrane (pravilo trajanja)
 
 ```json
 { "schema": 1,
@@ -775,156 +719,114 @@ judges `{ "temp": 3.0 }` as a deviation.
   "sourceUrl": "https://eur-lex.europa.eu/legal-content/DE/TXT/?uri=CELEX:02004R0852-20210324" }
 ```
 
-Values: `{ "dish": "Gulasch 12 Portionen", "start_time": "13:10", "start_temp": 74.0, "end_time": "15:25",
-"end_temp": 6.5, "method": "blast" }` → `max_duration` 135 min > 120 → deviation with `corrective_action` required.
+Vrednosti: `{ "dish": "Gulasch 12 Portionen", "start_time": "13:10", "start_temp": 74.0, "end_time": "15:25", "end_temp": 6.5, "method": "blast" }` → `max_duration` 135 min > 120 → odstopanje, ki zahteva `corrective_action`.
 
-## 4. Hash chain canonical form
+## 4. Kanonična oblika verige zgoščenih vrednosti
 
-`src/server/haccp/canonical.ts` and `chain.ts`.
+`src/server/haccp/canonical.ts` in `chain.ts`.
 
-- Payload object (all keys always present; absent values are `null`):
-  `{ v: 1, id, organizationId, seq, templateId, templateVersionId, equipmentId, dueId, performedAt, recordedAt,
-  performedBy, recordedBy, via, values, evaluation, outcome, correctiveAction, late, correctsEntryId,
-  correctionReason }`. `performedBy` is the person id, `recordedBy` the user id or `token:<api_token id>`. Timestamps
-  are ISO 8601 UTC with milliseconds (`2026-12-15T07:42:10.123Z`); `recorded_at` is set by the server with millisecond
-  precision before hashing.
-- Canonical JSON: object keys sorted by code unit (`Object.keys().sort()`), recursively; no whitespace; strings
-  NFC-normalised then `JSON.stringify`; numbers `JSON.stringify` of a finite number (temperatures rounded to one
-  decimal before storing, so `5` and `5.0` are the same value); arrays in order; `undefined` is not allowed.
-- `hash = sha256_hex(prev_hash + "\n" + canonical)`; the first entry of an organisation has
-  `prev_hash = "0" × 64` and `seq = 1`.
-- Writing: in the entry's transaction `select pg_advisory_xact_lock(hashtext('haccp-chain:' || org))`, read the entry
-  with the highest `seq`, set `seq + 1`, `recorded_at = now()` (application clock, after the lock), hash, insert.
-- Verify: read entries by `seq` in pages of 1000, recompute; fail on a gap in `seq`, a `prev_hash` that is not the
-  previous `hash`, or a recomputed hash that differs. Result `{ ok, count, headSeq, headHash, brokenAtSeq, reason }`.
-  The inspector PDF prints the result and the head hash; `export.inspector_pdf` stores the head hash in its diff, so an
-  owner can compare two exports.
-- What it proves: a changed, deleted or inserted row is detected. A rewrite of the whole chain by a database superuser
-  is only detected against an earlier export's head hash (external anchoring is out of scope).
+- Objekt vsebine (vsi ključi so vedno prisotni; manjkajoče vrednosti so `null`): `{ v: 1, id, organizationId, seq, templateId, templateVersionId, equipmentId, dueId, performedAt, recordedAt, performedBy, recordedBy, via, values, evaluation, outcome, correctiveAction, late, correctsEntryId, correctionReason }`. `performedBy` je ID osebe, `recordedBy` ID uporabnika ali `token:<api_token id>`. Časovni žigi so ISO 8601 UTC z milisekundami (`2026-12-15T07:42:10.123Z`); strežnik pred zgoščevanjem nastavi `recorded_at` z milisekundno natančnostjo.
+- Kanonični JSON: ključi objektov rekurzivno razvrščeni po kodnih enotah (`Object.keys().sort()`); brez presledkov; nizi normalizirani NFC in nato `JSON.stringify`; števila kot `JSON.stringify` končnega števila (temperature pred shranitvijo zaokrožene na eno decimalko, zato sta `5` in `5.0` enaka vrednost); seznami po vrstnem redu; `undefined` ni dovoljen.
+- `hash = sha256_hex(prev_hash + "\n" + canonical)`; prvi vnos organizacije ima `prev_hash = "0" × 64` in `seq = 1`.
+- Zapis: v transakciji vnosa `select pg_advisory_xact_lock(hashtext('haccp-chain:' || org))`, preberi vnos z največjim `seq`, nastavi `seq + 1`, `recorded_at = now()` (ura aplikacije, po zaklepu), izračunaj zgoščeno vrednost in vstavi.
+- Preverjanje: beri vnose po `seq` v straneh po 1000 in ponovno izračunaj; zavrni ob vrzeli v `seq`, `prev_hash`, ki ni prejšnji `hash`, ali drugačni ponovno izračunani zgoščeni vrednosti. Rezultat `{ ok, count, headSeq, headHash, brokenAtSeq, reason }`. PDF za pregled izpiše rezultat in zadnjo zgoščeno vrednost; `export.inspector_pdf` jo shrani v razliko, da lahko lastnik primerja dva izvoza.
+- Kaj dokazuje: zazna spremenjeno, izbrisano ali vstavljeno vrstico. Prepis celotne verige s strani superuporabnika baze je mogoče zaznati samo s primerjavo zadnje zgoščene vrednosti prejšnjega izvoza (zunanje sidranje ni vključeno).
 
-## 5. Due generation and late entries
+## 5. Ustvarjanje zapadlosti in pozni vnosi
 
-`src/server/haccp/due.ts`. Schedule (`check_template.schedule`, zod `schedule`):
+`src/server/haccp/due.ts`. Urnik (`check_template.schedule`, zod `schedule`):
 
 ```ts
 type Schedule =
   | { kind: 'daily' }
   | { kind: 'weekdays'; days: (1|2|3|4|5|6|7)[] }
   | { kind: 'weekly'; weekday: 1|2|3|4|5|6|7 }
-  | { kind: 'monthly'; day: number /* 1..31, clamped to the month's last day */ }
-  | { kind: 'times'; times: string[] /* "HH:MM", 1..8 */; days?: (1|…|7)[]; toleranceMinutes?: number /* 15..720, default 120 */ }
+  | { kind: 'monthly'; day: number /* 1..31, omejeno na zadnji dan meseca */ }
+  | { kind: 'times'; times: string[] /* "HH:MM", 1..8 */; days?: (1|…|7)[]; toleranceMinutes?: number /* 15..720, privzeto 120 */ }
   | { kind: 'on_demand' };
 ```
 
-`ensureDue(db, organizationId, day)` (idempotent):
+`ensureDue(db, organizationId, day)` (idempotentno):
 
-1. If `day` is a closed day (weekly weekday or within a `dates` range) → return; nothing is generated.
-2. For every active, not archived template with `schedule.kind <> 'on_demand'`: targets are its assigned, not archived
-   equipment (`scope = 'equipment'`) or one target `null` (`scope = 'organization'`).
-3. Slots and windows (local time of `organization.time_zone`, DST-safe through `Intl`):
-   - daily / weekdays (if the ISO weekday is listed): slot `day`, window `[day 00:00, day+1 00:00)`.
-   - times (if `days` is absent or lists the weekday): one slot per time, window `[HH:MM, HH:MM + tolerance)`.
-   - weekly: slot `week`, `due_on` = the weekday in the ISO week of `day`, window `[Monday 00:00, next Monday 00:00)`;
-     only generated when `day` is in that week.
-   - monthly: slot `month`, `due_on` = clamped day, window `[1st 00:00, next 1st 00:00)`.
-   - weekly / monthly whose `due_on` falls on a closed day move to the next open day inside the window; none → no row.
-4. `insert … on conflict do nothing` on `check_due_slot_key`.
-5. A template or assignment created on `day` gets no rows for slots whose `window_end` is already past.
+1. Če je `day` dan zaprtja (tedenski dan ali znotraj obdobja `dates`) → vrni se; nič ne nastane.
+2. Za vsako aktivno nearhivirano predlogo z `schedule.kind <> 'on_demand'`: cilji so dodeljene nearhivirane naprave (`scope = 'equipment'`) ali en cilj `null` (`scope = 'organization'`).
+3. Termini in okna (lokalni čas `organization.time_zone`, sprememba poletnega časa pravilno obravnavana z `Intl`):
+   - daily / weekdays (če je dan ISO naveden): termin `day`, okno `[day 00:00, day+1 00:00)`.
+   - times (če `days` manjka ali vsebuje dan): en termin na uro, okno `[HH:MM, HH:MM + tolerance)`.
+   - weekly: termin `week`, `due_on` = dan v tednu ISO za `day`, okno `[ponedeljek 00:00, naslednji ponedeljek 00:00)`; ustvari se samo, ko je `day` v tem tednu.
+   - monthly: termin `month`, `due_on` = omejeni dan, okno `[1. dan 00:00, naslednji 1. dan 00:00)`.
+   - weekly / monthly, katerih `due_on` je dan zaprtja, se premaknejo na naslednji odprti dan v oknu; če ga ni, ni vrstice.
+4. `insert … on conflict do nothing` na `check_due_slot_key`.
+5. Predloga ali dodelitev, ustvarjena na `day`, ne dobi vrstic za termine, katerih `window_end` je že potekel.
 
-Callers: `GET /checks/today` (today), the hourly housekeeping in `src/server/index.ts` (`generateDueForAll`: today for
-every organisation, then `markMissed`). `markMissed` sets `status = 'missed'` where `status = 'open' and window_end <=
-now()`. A closed day added later, a schedule change, unassigning equipment or archiving deletes open rows without
-an entry whose `window_end > now()` for the affected days (they are materialisation, not records) and regenerates.
+Klicatelji: `GET /checks/today` (danes), urno vzdrževanje v `src/server/index.ts` (`generateDueForAll`: danes za vsako organizacijo, nato `markMissed`). `markMissed` nastavi `status = 'missed'`, kjer `status = 'open' and window_end <= now()`. Naknadno dodan dan zaprtja, sprememba urnika, odstranitev dodelitve naprave ali arhiviranje za prizadete dni izbrišejo odprte vrstice brez vnosa z `window_end > now()` (so materializacija, ne evidence) in jih znova ustvarijo.
 
-Heute lists: open rows with `due_on <= today` and `window_end > now`; today's done and skipped rows; missed rows of the
-last 7 days under "Versäumt – nachtragen".
+Danes našteje odprte vrstice z `due_on <= today` in `window_end > now`; danes opravljene in preskočene; zamujene zadnjih 7 dni pod »Versäumt – nachtragen«.
 
-Recording against a due: `open` or `missed` → `done`, `entry_id` set, `resolved_at`, `resolved_by`. A second entry for a
-`done` due → 409 (`due-done`; use a correction). Skipping: `open` or `missed` → `skipped` with reason (audited
-`due.skipped`, shown in the PDF).
+Vnos proti zapadlosti: `open` ali `missed` → `done`, nastavijo se `entry_id`, `resolved_at`, `resolved_by`. Drugi vnos za zapadlost `done` → 409 (`due-done`; uporabi popravek). Preskok: `open` ali `missed` → `skipped` z razlogom (revizija `due.skipped`, prikaz v PDF).
 
-Late rule (`late` on the entry, shown as „nachgetragen“):
+Pravilo poznega vnosa (`late` na vnosu, prikaz »nachgetragen«):
 
 ```
 late = (due != null && recorded_at > due.window_end)
     || (recorded_at - performed_at > haccp_settings.late_grace_minutes)
 ```
 
-`performed_at` later than `recorded_at + 5 min` → 422 `performed-in-future`; earlier than `recorded_at − 30 days` →
-422 `performed-too-old`. A correction is never late itself; it carries the original's `performed_at`.
+`performed_at` pozneje kot `recorded_at + 5 min` → 422 `performed-in-future`; prej kot `recorded_at − 30 days` → 422 `performed-too-old`. Popravek sam nikoli ni pozen; vsebuje `performed_at` izvirnika.
 
-## 6. Lanes
+## 6. Izvedbena področja
 
-L0 and L8 run alone; L1-L7 run in parallel after L0. "Owns" means exclusive write access during the parallel phase.
-Every lane may read everything. A lane needing a change in a file it does not own writes it into its hand-off note
-for L8 instead of editing.
+L0 in L8 potekata samostojno; L1–L7 vzporedno po L0. »Pripada« pomeni izključni dostop za pisanje med vzporedno fazo. Vsako področje lahko bere vse. Področje, ki potrebuje spremembo v datoteki drugega področja, jo namesto urejanja zapiše v predajno opombo za L8.
 
-| Lane | Owns (files and folders) | Web routes it fills | API it fills |
+| Področje | Pripadajoče datoteke in mape | Spletne poti, ki jih izpolni | API, ki ga izpolni |
 |---|---|---|---|
-| L0 Foundation (alone, so it may also touch any existing file it must adapt) | `migrations/0002_haccp_access.sql` … `0007_haccp_export.sql`; `src/server/db.ts`, `policy.ts`, `app.ts`, `index.ts`; `src/server/haccp/**` (`canonical.ts`, `chain.ts`, `evaluate.ts`, `due.ts`, `limits.ts`, `pin.ts`, `performer.ts`, `query.ts`, `entries.ts`); `src/server/packs/types.ts`, `src/server/packs/install.ts`, `src/server/packs/test-pack.ts`; `src/server/pdf/table.ts`; `src/server/routes/access.ts`, `privacy.ts`, `src/server/gdpr/service.ts`, `src/server/http/idempotency.ts`; `src/shared/access.ts`, `src/shared/auth.ts`, `src/shared/webhooks.ts`, `src/shared/haccp/fields.ts`, `labels.ts`, `format.ts`, `schedule.ts`; `src/web/App.tsx`, `src/web/lib/nav.ts`, `src/web/lib/waiting.ts`, `src/web/components/Shell.tsx`; `tests/haccp/fixtures.ts`, `tests/haccp/engine.test.ts`, `tests/haccp/foundation.test.ts`; existing tests and e2e specs that name built-in roles; `e2e/20-a11y.spec.ts` | placeholder `index.tsx` in each folder below | stubs in every route file below |
-| L1 Plan | `src/server/routes/haccp/plan.ts`, `src/shared/haccp/plan.ts`, `src/web/pages/haccp/plan/**`, `tests/haccp/plan.test.ts`, `e2e/30-plan.spec.ts` | `/plan/*` (Vorlagen, Geräte, Grenzwerte, Ruhetage, Einstellungen) | /plan/** |
-| L2 Capture | `src/server/routes/haccp/checks.ts`, `src/shared/haccp/checks.ts`, `src/web/pages/haccp/capture/**`, `tests/haccp/capture.test.ts`, `tests/haccp/station.test.ts`, `e2e/31-capture.spec.ts`, `e2e/32-station.spec.ts` | `/` (Heute, capture sheet, performer picker) | /checks/** |
-| L3 Record | `src/server/routes/haccp/record.ts`, `src/server/routes/haccp/deviations.ts`, `src/shared/haccp/record.ts`, `src/shared/haccp/deviations.ts`, `src/web/pages/haccp/record/**`, `src/web/pages/haccp/deviations/**`, `tests/haccp/record.test.ts`, `tests/haccp/deviations.test.ts`, `e2e/33-record.spec.ts`, `e2e/34-deviations.spec.ts` | `/protokoll/:id?`, `/abweichungen/:id?` | /record/**, /deviations/** |
-| L4 Team | `src/server/routes/haccp/staff.ts`, `src/server/routes/haccp/suppliers.ts`, `src/shared/haccp/staff.ts`, `src/shared/haccp/suppliers.ts`, `src/web/pages/haccp/team/**`, `src/web/pages/haccp/suppliers/**`, `tests/haccp/staff.test.ts`, `tests/haccp/suppliers.test.ts`, `e2e/35-team.spec.ts`, `e2e/36-suppliers.spec.ts` | `/team/:id?`, `/lieferanten/:id?` | /staff/**, /suppliers/** |
-| L5 Allergens + concept | `src/server/routes/haccp/allergens.ts`, `src/server/routes/haccp/concept.ts`, `src/server/pdf/allergens.ts`, `src/server/pdf/concept.ts`, `src/shared/haccp/allergens.ts`, `src/shared/haccp/concept.ts`, `src/web/pages/haccp/allergens/**`, `src/web/pages/haccp/concept/**`, `tests/haccp/allergens.test.ts`, `tests/haccp/concept.test.ts`, `e2e/37-allergens.spec.ts`, `e2e/38-concept.spec.ts` | `/allergene/:id?`, `/haccp-konzept/*` | /allergens/**, /haccp/** |
-| L6 Export | `src/server/routes/haccp/exports.ts`, `src/server/routes/haccp/inspect.ts`, `src/server/pdf/inspection.ts`, `src/server/haccp-export/**`, `src/shared/haccp/exports.ts`, `src/web/pages/haccp/export/**`, `src/web/pages/haccp/inspect/**`, `tests/haccp/export.test.ts`, `tests/haccp/inspect.test.ts`, `e2e/40-export.spec.ts` | `/export`, public `/pruefung/:token` | /exports/**, /inspect/** |
-| L7 Packs + onboarding | `src/server/packs/index.ts`, `src/server/packs/{restaurant,imbiss,food-truck,bakery,butcher,catering,farm-shop}.ts`, `src/server/routes/haccp/packs.ts`, `src/shared/haccp/packs.ts`, `src/web/pages/haccp/onboarding/**`, `src/server/demo/seed.ts`, `tests/demo.test.ts`, `tests/haccp/packs.test.ts`, `tests/haccp/onboarding.test.ts`, `e2e/41-onboarding.spec.ts`, `e2e/60-demo-start.spec.ts` | `/einrichtung` | /packs/**, /onboarding/** |
-| L8 Integration | everything; adds `e2e/50-haccp-happy-path.spec.ts` | – | – |
+| L0 Temelji (samostojno, zato lahko spreminja tudi obstoječe datoteke, ki jih mora prilagoditi) | `migrations/0002_haccp_access.sql` … `0007_haccp_export.sql`; `src/server/db.ts`, `policy.ts`, `app.ts`, `index.ts`; `src/server/haccp/**` (`canonical.ts`, `chain.ts`, `evaluate.ts`, `due.ts`, `limits.ts`, `pin.ts`, `performer.ts`, `query.ts`, `entries.ts`); `src/server/packs/types.ts`, `src/server/packs/install.ts`, `src/server/packs/test-pack.ts`; `src/server/pdf/table.ts`; `src/server/routes/access.ts`, `privacy.ts`, `src/server/gdpr/service.ts`, `src/server/http/idempotency.ts`; `src/shared/access.ts`, `src/shared/auth.ts`, `src/shared/webhooks.ts`, `src/shared/haccp/fields.ts`, `labels.ts`, `format.ts`, `schedule.ts`; `src/web/App.tsx`, `src/web/lib/nav.ts`, `src/web/lib/waiting.ts`, `src/web/components/Shell.tsx`; `tests/haccp/fixtures.ts`, `tests/haccp/engine.test.ts`, `tests/haccp/foundation.test.ts`; obstoječi testi in specifikacije e2e, ki navajajo vgrajene vloge; `e2e/20-a11y.spec.ts` | nadomestni `index.tsx` v vsaki spodnji mapi | ogrodja v vsaki spodnji datoteki poti |
+| L1 Plan | `src/server/routes/haccp/plan.ts`, `src/shared/haccp/plan.ts`, `src/web/pages/haccp/plan/**`, `tests/haccp/plan.test.ts`, `e2e/30-plan.spec.ts` | `/plan/*` (predloge, naprave, omejitve, dnevi zaprtja, nastavitve) | /plan/** |
+| L2 Vnos | `src/server/routes/haccp/checks.ts`, `src/shared/haccp/checks.ts`, `src/web/pages/haccp/capture/**`, `tests/haccp/capture.test.ts`, `tests/haccp/station.test.ts`, `e2e/31-capture.spec.ts`, `e2e/32-station.spec.ts` | `/` (Danes, plošča vnosa, izbira izvajalca) | /checks/** |
+| L3 Evidenca | `src/server/routes/haccp/record.ts`, `src/server/routes/haccp/deviations.ts`, `src/shared/haccp/record.ts`, `src/shared/haccp/deviations.ts`, `src/web/pages/haccp/record/**`, `src/web/pages/haccp/deviations/**`, `tests/haccp/record.test.ts`, `tests/haccp/deviations.test.ts`, `e2e/33-record.spec.ts`, `e2e/34-deviations.spec.ts` | `/protokoll/:id?`, `/abweichungen/:id?` | /record/**, /deviations/** |
+| L4 Ekipa | `src/server/routes/haccp/staff.ts`, `src/server/routes/haccp/suppliers.ts`, `src/shared/haccp/staff.ts`, `src/shared/haccp/suppliers.ts`, `src/web/pages/haccp/team/**`, `src/web/pages/haccp/suppliers/**`, `tests/haccp/staff.test.ts`, `tests/haccp/suppliers.test.ts`, `e2e/35-team.spec.ts`, `e2e/36-suppliers.spec.ts` | `/team/:id?`, `/lieferanten/:id?` | /staff/**, /suppliers/** |
+| L5 Alergeni + koncept | `src/server/routes/haccp/allergens.ts`, `src/server/routes/haccp/concept.ts`, `src/server/pdf/allergens.ts`, `src/server/pdf/concept.ts`, `src/shared/haccp/allergens.ts`, `src/shared/haccp/concept.ts`, `src/web/pages/haccp/allergens/**`, `src/web/pages/haccp/concept/**`, `tests/haccp/allergens.test.ts`, `tests/haccp/concept.test.ts`, `e2e/37-allergens.spec.ts`, `e2e/38-concept.spec.ts` | `/allergene/:id?`, `/haccp-konzept/*` | /allergens/**, /haccp/** |
+| L6 Export | `src/server/routes/haccp/exports.ts`, `src/server/routes/haccp/inspect.ts`, `src/server/pdf/inspection.ts`, `src/server/haccp-export/**`, `src/shared/haccp/exports.ts`, `src/web/pages/haccp/export/**`, `src/web/pages/haccp/inspect/**`, `tests/haccp/export.test.ts`, `tests/haccp/inspect.test.ts`, `e2e/40-export.spec.ts` | `/export`, javna `/pruefung/:token` | /exports/**, /inspect/** |
+| L7 Paketi + začetna nastavitev | `src/server/packs/index.ts`, `src/server/packs/{restaurant,imbiss,food-truck,bakery,butcher,catering,farm-shop}.ts`, `src/server/routes/haccp/packs.ts`, `src/shared/haccp/packs.ts`, `src/web/pages/haccp/onboarding/**`, `src/server/demo/seed.ts`, `tests/demo.test.ts`, `tests/haccp/packs.test.ts`, `tests/haccp/onboarding.test.ts`, `e2e/41-onboarding.spec.ts`, `e2e/60-demo-start.spec.ts` | `/einrichtung` | /packs/**, /onboarding/** |
+| L8 Integracija | vse; doda `e2e/50-haccp-happy-path.spec.ts` | – | – |
 
-Read-only for L1-L7: the whole engine (`src/server/haccp/**`), `src/shared/haccp/{fields,labels,format,schedule}.ts`,
-`src/server/pdf/table.ts`, `src/server/packs/{types,install}.ts`, migrations, `db.ts`, `policy.ts`, `App.tsx`,
-`nav.ts`, `Shell.tsx`. L6 reads L3's record queries only through the engine (`src/server/haccp/query.ts`, L0), not
-through `record.ts`. L7 calls `installPack()` from `install.ts`; it does not touch tables directly except through the
-public API in `seed.ts`.
+Samo za branje za L1–L7: celoten mehanizem (`src/server/haccp/**`), `src/shared/haccp/{fields,labels,format,schedule}.ts`, `src/server/pdf/table.ts`, `src/server/packs/{types,install}.ts`, migracije, `db.ts`, `policy.ts`, `App.tsx`, `nav.ts`, `Shell.tsx`. L6 bere poizvedbe evidence L3 samo prek mehanizma (`src/server/haccp/query.ts`, L0), ne prek `record.ts`. L7 kliče `installPack()` iz `install.ts`; tabel neposredno ne spreminja, razen prek javnega API v `seed.ts`.
 
-Files no lane lists are shared and read-only for L1-L7 as well: the chassis (`src/web/components/**` with the kit,
-`src/web/styles/**`, `src/web/lib/**`, `src/server/http/**`, `src/server/pdf/{brand,record}.ts`, `src/server/routes/*.ts`
-outside `haccp/`), `tests/helpers.ts` and `tests/haccp/fixtures.ts`. A lane that needs a change there writes it into
-`HANDOFF-<lane>.md`; L8 applies it. The engine also holds `src/server/haccp/staffDue.ts` (due states of staff records,
-used by the counts; L4 builds on it). L0 created every lane-owned file listed above that registration needs (the
-eleven route files, the shared schema files, `src/server/packs/index.ts`, one placeholder page per web folder); from
-then on the owning lane changes them. Checked by L0 with a script over this table: no overlap between any two lanes.
+Datoteke, ki jih nobeno področje ne našteva, so prav tako skupne in samo za branje za L1–L7: ogrodje (`src/web/components/**` z zbirko komponent, `src/web/styles/**`, `src/web/lib/**`, `src/server/http/**`, `src/server/pdf/{brand,record}.ts`, `src/server/routes/*.ts` zunaj `haccp/`), `tests/helpers.ts` in `tests/haccp/fixtures.ts`. Področje, ki potrebuje spremembo, jo zapiše v `HANDOFF-<lane>.md`; uporabi jo L8. Mehanizem vsebuje tudi `src/server/haccp/staffDue.ts` (stanja zapadlosti dokazil zaposlenih za števce; L4 ga nadgradi). L0 je ustvaril vsako zgoraj navedeno datoteko področja, potrebno za registracijo (enajst datotek poti, skupne datoteke shem, `src/server/packs/index.ts`, po eno nadomestno stran na spletno mapo); nato jih spreminja pripadajoče področje. L0 je s skripto nad tabelo preveril, da se nobeni dve področji ne prekrivata.
 
-How disjointness was checked: every owned path above is either a distinct file or a distinct folder; no folder of one
-lane contains a file of another (`routes/haccp/` is split by file name, `src/web/pages/haccp/` by sub-folder,
-`src/shared/haccp/` by file, `tests/haccp/` by file, `e2e/` by number). L0 creates every file in this table, so no
-lane needs to touch `app.ts`, `App.tsx` or `nav.ts` to register its work. The owned paths of L1-L7 were expanded (brace lists, `/**`) and compared pairwise
-by a script (path equal to or inside another lane's path): no overlap. L0 repeats the check in task 1.13.
+Preverjanje ločenosti: vsaka navedena pot je ločena datoteka ali mapa; nobena mapa enega področja ne vsebuje datoteke drugega (`routes/haccp/` je razdeljen po imenih datotek, `src/web/pages/haccp/` po podmapah, `src/shared/haccp/` in `tests/haccp/` po datotekah, `e2e/` po številkah). L0 ustvari vsako datoteko iz tabele, zato nobeno področje za registracijo dela ne spreminja `app.ts`, `App.tsx` ali `nav.ts`. Poti L1–L7 so bile razširjene (seznami z zavitimi oklepaji, `/**`) in paroma primerjane s skripto (enaka pot ali pot znotraj druge): brez prekrivanja. L0 preverjanje ponovi pri nalogi 1.13.
 
-## 7. Pack format
+## 7. Oblika paketa
 
 `src/server/packs/types.ts` (L0):
 
 ```ts
 export type BusinessType = 'restaurant' | 'imbiss' | 'food_truck' | 'bakery' | 'butcher' | 'catering' | 'farm_shop';
 export interface PackTemplate {
-  key: string;                       // stable across pack versions; reinstall matches on it
+  key: string;                       // stalen med različicami paketa; ponovna namestitev primerja po njem
   name: string;
   category: TemplateCategory;
   scope: 'organization' | 'equipment';
-  equipmentKinds?: EquipmentKind[];  // the wizard assigns equipment of these kinds
+  equipmentKinds?: EquipmentKind[];  // čarovnik dodeli naprave teh vrst
   schedule: Schedule;
   retentionYears: number;
-  definition: TemplateDefinition;    // §3; every limit and the template itself carry basis + https source
+  definition: TemplateDefinition;    // §3; vsaka omejitev in predloga vsebujeta podlago + vir https
 }
 export interface Pack {
   key: BusinessType;
-  version: string;                   // e.g. "2026.12.1"
+  version: string;                   // npr. "2026.12.1"
   label: string;
   description: string;
   equipmentSuggestions: { kind: EquipmentKind; name: string; limitProfileKey?: string }[];
   templates: PackTemplate[];
   conceptStarter: (Omit<ConceptStep, 'templateId'> & { templateKey?: string })[];
-  furtherReading: { title: string; url: string }[];   // links only, e.g. the EU register of hygiene guides
+  furtherReading: { title: string; url: string }[];   // samo povezave, npr. register EU higienskih smernic
 }
 ```
 
-`installPack(tx, actor, pack, { equipment })` (L0): creates missing default limit profiles (`limits.ts`), creates the
-given equipment, inserts templates whose `key` does not exist yet (existing ones are kept unchanged, also when the pack
-version is newer), assigns equipment by `equipmentKinds`, creates a concept draft from `conceptStarter` if the
-organisation has no concept, writes `pack_install` and `pack.installed`. Re-running is additive and idempotent.
+`installPack(tx, actor, pack, { equipment })` (L0): ustvari manjkajoče privzete profile omejitev (`limits.ts`), ustvari navedene naprave, vstavi predloge, katerih `key` še ne obstaja (obstoječe ostanejo nespremenjene tudi pri novejši različici paketa), dodeli naprave po `equipmentKinds`, iz `conceptStarter` ustvari osnutek koncepta, če ga organizacija nima, ter zapiše `pack_install` in `pack.installed`. Ponovni zagon samo dodaja in je idempotenten.
 
-Full example template (as L7 writes it):
+Celoten primer predloge (kot jo napiše L7):
 
 ```ts
 export const fryingOil: PackTemplate = {
@@ -960,20 +862,19 @@ export const fryingOil: PackTemplate = {
 };
 ```
 
-Templates per business type (names only; wording, schedules and fields are written fresh in L7; "(Gerät)" = per
-equipment, "(Bedarf)" = on demand):
+Predloge po vrsti obrata (samo imena; besedila, urnike in polja na novo napiše L7; »(Gerät)« = po napravi, »(Bedarf)« = po potrebi):
 
-- **restaurant**: Kühltemperatur (Gerät), Tiefkühltemperatur (Gerät), Wareneingang (Bedarf), Kerntemperatur beim Garen (Bedarf), Heißhalten bei der Ausgabe, Abkühlen vorgegarter Speisen (Bedarf), Speisen mit rohem Ei (Bedarf), Reinigung täglich, Reinigung wöchentlich, Schädlingskontrolle, Frittierfett (Gerät), Thermometer prüfen (Gerät), Wartung und Reparatur (Bedarf).
-- **imbiss**: Kühltemperatur (Gerät), Tiefkühltemperatur (Gerät), Hackfleisch-Kühlung (Gerät), Wareneingang (Bedarf), Kerntemperatur Fleischspieß (Bedarf), Heißhalten, Frittierfett (Gerät), Reinigung täglich, Reinigung wöchentlich, Schädlingskontrolle, Thermometer prüfen (Gerät), Wartung und Reparatur (Bedarf).
-- **food_truck**: Abfahrtskontrolle Kühlung (Bedarf), Kühltemperatur (Gerät), Tiefkühltemperatur (Gerät), Wareneingang (Bedarf), Kerntemperatur beim Garen (Bedarf), Heißhalten, Frittierfett (Gerät), Frisch- und Abwassertank, Reinigung täglich, Schädlingskontrolle, Thermometer prüfen (Gerät), Wartung und Reparatur (Bedarf).
-- **bakery**: Wareneingang (Bedarf), Kühltemperatur Sahne- und Cremeprodukte (Gerät), Tiefkühltemperatur (Gerät), Reinigung täglich mit Sahnebläser, Reinigung wöchentlich, Schädlingskontrolle Motten und Nager, Heißhalten Snacks, Backfarbe und Acrylamid (Bedarf), Thermometer prüfen (Gerät), Wartung und Reparatur (Bedarf).
-- **butcher**: Kühltemperatur je Fleischart (Gerät, Profile Fleisch, Geflügel, Fleischzubereitung, Innereien, Hackfleisch), Tiefkühltemperatur (Gerät), Wareneingang mit Herkunft und Charge (Bedarf), Hackfleisch Herstellung und Abverkauf (Bedarf), Reinigung Wolf und Aufschnittmaschine, Reinigung täglich, Brühen und Garen von Wurst (Bedarf), Abkühlen (Bedarf), Schädlingskontrolle, Thermometer prüfen (Gerät), Wartung und Reparatur (Bedarf).
-- **catering** (Kantine, Caterer, Kita-Küche): Kühltemperatur (Gerät), Tiefkühltemperatur (Gerät), Wareneingang (Bedarf), Kerntemperatur Garen und Regenerieren (Bedarf), Heißhalten und Ausgabe, Übergabe beim Transport (Bedarf), Ankunftstemperatur in der Ausgabeküche (Bedarf), Abkühlen (Bedarf), Cook & Chill (Bedarf), Rückstellproben (Bedarf), Speisen mit rohem Ei (Bedarf), Reinigung täglich, Reinigung wöchentlich, Schädlingskontrolle, Thermometer prüfen (Gerät), Wartung und Reparatur (Bedarf).
-- **farm_shop**: Kühltemperatur (Gerät), Tiefkühltemperatur (Gerät), Wareneingang Zukauf (Bedarf), Reinigung täglich, Reinigung wöchentlich, Schädlingskontrolle, Thermometer prüfen (Gerät), Trinkwasser eigene Versorgung (Bedarf).
+- **restaurant**: temperatura hlajenja (naprava), temperatura zamrzovanja (naprava), prejem blaga (po potrebi), temperatura v sredici pri toplotni obdelavi (po potrebi), ohranjanje toplote pri izdaji, ohlajanje vnaprej pripravljenih jedi (po potrebi), jedi s surovim jajcem (po potrebi), dnevno čiščenje, tedensko čiščenje, kontrola škodljivcev, maščoba za cvrtje (naprava), preverjanje termometra (naprava), vzdrževanje in popravila (po potrebi).
+- **imbiss**: temperatura hlajenja (naprava), temperatura zamrzovanja (naprava), hlajenje mletega mesa (naprava), prejem blaga (po potrebi), temperatura v sredici mesnega nabodala (po potrebi), ohranjanje toplote, maščoba za cvrtje (naprava), dnevno čiščenje, tedensko čiščenje, kontrola škodljivcev, preverjanje termometra (naprava), vzdrževanje in popravila (po potrebi).
+- **food_truck**: kontrola hlajenja pred odhodom (po potrebi), temperatura hlajenja (naprava), temperatura zamrzovanja (naprava), prejem blaga (po potrebi), temperatura v sredici pri toplotni obdelavi (po potrebi), ohranjanje toplote, maščoba za cvrtje (naprava), rezervoar čiste in odpadne vode, dnevno čiščenje, kontrola škodljivcev, preverjanje termometra (naprava), vzdrževanje in popravila (po potrebi).
+- **bakery**: prejem blaga (po potrebi), temperatura hlajenja izdelkov s smetano in kremo (naprava), temperatura zamrzovanja (naprava), dnevno čiščenje vključno z napravo za stepanje smetane, tedensko čiščenje, kontrola moljev in glodavcev, ohranjanje toplote prigrizkov, barva peke in akrilamid (po potrebi), preverjanje termometra (naprava), vzdrževanje in popravila (po potrebi).
+- **butcher**: temperatura hlajenja po vrsti mesa (naprava, profili meso, perutnina, mesni pripravek, drobovina, mleto meso), temperatura zamrzovanja (naprava), prejem blaga s poreklom in serijo (po potrebi), proizvodnja in prodaja mletega mesa (po potrebi), čiščenje mlinčka in rezalnika, dnevno čiščenje, poparjanje in kuhanje klobas (po potrebi), ohlajanje (po potrebi), kontrola škodljivcev, preverjanje termometra (naprava), vzdrževanje in popravila (po potrebi).
+- **catering** (menza, catering, kuhinja vrtca): temperatura hlajenja (naprava), temperatura zamrzovanja (naprava), prejem blaga (po potrebi), temperatura v sredici pri kuhanju in regeneraciji (po potrebi), ohranjanje toplote in izdaja, predaja pri prevozu (po potrebi), temperatura ob prihodu v razdelilno kuhinjo (po potrebi), ohlajanje (po potrebi), Cook & Chill (po potrebi), vzorci za hrambo (po potrebi), jedi s surovim jajcem (po potrebi), dnevno čiščenje, tedensko čiščenje, kontrola škodljivcev, preverjanje termometra (naprava), vzdrževanje in popravila (po potrebi).
+- **farm_shop**: temperatura hlajenja (naprava), temperatura zamrzovanja (naprava), prejem kupljenega blaga (po potrebi), dnevno čiščenje, tedensko čiščenje, kontrola škodljivcev, preverjanje termometra (naprava), pitna voda iz lastne oskrbe (po potrebi).
 
-Default limit profiles (`src/server/haccp/limits.ts`, L0), each with basis and https source:
+Privzeti profili omejitev (`src/server/haccp/limits.ts`, L0), vsak s podlago in virom https:
 
-| key | label | min | max | loosest | basis |
+| ključ | oznaka | min | max | najmanj strogo | podlaga |
 |---|---|---|---|---|---|
 | chilled | Kühlware allgemein | – | 7 | – | BfR „Sicher verpflegt“ Tab. 2; VO 852/2004 Anh. II Kap. IX Nr. 5 |
 | meat | Fleisch | – | 7 | max 7 | Tier-LMHV Anlage 5 |
@@ -987,28 +888,20 @@ Default limit profiles (`src/server/haccp/limits.ts`, L0), each with basis and h
 | core | Kerntemperatur | 72 | – | – | BfR „Sicher verpflegt“ (72 °C, 2 Minuten) |
 | cook_chill | Cook & Chill | – | 4 | – | BfR „Sicher verpflegt“ (< 4 °C in 90 Minuten) |
 
-## 8. Risks and open questions
+## 8. Tveganja in odprta vprašanja
 
-Risks
-- **Shell and pages restyle in parallel** (another agent in a separate checkout). L0 edits
-  `Shell.tsx`, `App.tsx`, `nav.ts`. Mitigation: start L0 from `main` after the restyle has merged; L0 keeps its Shell
-  change to the tab-bar source (nav flag `tab`) only.
-- **Wrong default limits** cause bad findings: every limit carries basis and source, statutory ones only get
-  stricter, hot holding 65 °C default with 60 °C allowed.
-- **Superuser rewrite of the chain** is not detected without an earlier head hash; the PDF prints it, external
-  anchoring is a later change.
-- **Synchronous PDF** for a 366-day range with many units may take seconds; measured in L6, moved to a job
-  (`job_kind_check`) only if it exceeds 10 s.
-- **Station PIN brute force**: 4 digits; 5 tries then a 15-minute lock, plus the route rate limit.
-- **Shared device clock** (`performed_at`) can be wrong; the server refuses future times and flags late entries.
+Tveganja
+- **Vzporedno preoblikovanje lupine in strani** (drug pomočnik v ločenem delovnem drevesu). L0 ureja `Shell.tsx`, `App.tsx`, `nav.ts`. Ukrep: L0 začni iz `main` po združitvi preoblikovanja; L0 omeji spremembo lupine samo na vir vrstice zavihkov (oznaka navigacije `tab`).
+- **Napačne privzete omejitve** povzročijo napačne ugotovitve: vsaka omejitev ima podlago in vir, zakonske lahko postanejo samo strožje, ohranjanje toplote je privzeto 65 °C z dovoljenimi 60 °C.
+- **Prepis verige s strani superuporabnika** brez prejšnje zadnje zgoščene vrednosti ni zaznan; PDF jo izpiše, zunanje sidranje je poznejša sprememba.
+- **Sinhroni PDF** za obdobje 366 dni z veliko napravami lahko traja več sekund; izmeri L6, v opravilo (`job_kind_check`) se premakne le, če preseže 10 s.
+- **Ugibanje PIN postaje**: 4 števke; po 5 poskusih 15-minutni zaklep in omejitev hitrosti poti.
+- **Ura skupne naprave** (`performed_at`) je lahko napačna; strežnik zavrne prihodnje čase in označi pozne vnose.
 
-Open questions for the product owner
-1. Retention: entries are kept forever in v1. Should the app delete after `retention_years` (2 years, 1 year for
-   frozen storage under Reg. 37/2005)?
-2. Is an electronic name plus PIN accepted as "Unterschrift" by the local authority (dossier: unverified)? The
-   signature field exists for authorities that want a drawn one.
-3. Should `staff` (health certificates) be an MFA module, forcing Küchenleitung to set up a second factor?
-4. Supplier contact names: anonymise them on supplier archive, or keep for the 5-year traceability guidance?
-5. LMHV refresher: no automatic due date by default (law says "when needed"); the wizard suggests 12 months
-   (Bremen practice). Confirm.
-6. Delete `Overview.tsx` in L8, or keep it reachable under `/uebersicht`?
+Odprta vprašanja za lastnika izdelka
+1. Hramba: vnosi se v različici 1 hranijo za vedno. Naj jih aplikacija izbriše po `retention_years` (2 leti, 1 leto za zamrznjeno skladiščenje po Uredbi 37/2005)?
+2. Ali lokalni organ sprejme elektronsko ime in PIN kot »Unterschrift« (dosje: nepreverjeno)? Polje podpisa obstaja za organe, ki želijo narisan podpis.
+3. Naj bo `staff` (zdravstvena potrdila) modul z MFA, ki vodji kuhinje naloži nastavitev drugega dejavnika?
+4. Imena kontaktnih oseb dobavitelja: jih ob arhiviranju dobavitelja anonimizirati ali ohraniti za petletno priporočilo sledljivosti?
+5. Obnovitveno usposabljanje LMHV: privzeto brez samodejne zapadlosti (zakon pravi »po potrebi«); čarovnik predlaga 12 mesecev (praksa v Bremnu). Potrdi.
+6. V L8 izbrisati `Overview.tsx` ali ga ohraniti dostopnega pod `/uebersicht`?

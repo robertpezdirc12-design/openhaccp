@@ -1,12 +1,12 @@
 ## ADDED Requirements
 
-### Requirement: Buchbares Angebot hinter HOSTED_SIGNUP_URL
-Ohne `HOSTED_SIGNUP_URL` MUSS (SHALL) die Landingpage unverändert „Noch nicht buchbar“ und „Interesse melden“ über `CONTACT_URL` zeigen. Mit `HOSTED_SIGNUP_URL` MUSS der Preisblock den Preis netto und brutto und die Zeile „nur für Unternehmer“ zeigen, ohne „Noch nicht buchbar“ und ohne „Preis und Leistungsumfang sind geplant und unverbindlich“, mit „14 Tage kostenlos testen, ohne Zahlungsdaten. Danach 12 € pro Standort und Monat, monatlich kündbar.“ und einem Link „14 Tage testen“ (englisch „Start the 14-day trial“) auf `HOSTED_SIGNUP_URL` mit `lang` und `src=landing`. Die FAQ-Antwort zum Preis und das JSON-LD MÜSSEN demselben Schalter folgen.
+### Requirement: Ponudba z naročilom prek HOSTED_SIGNUP_URL
+Brez `HOSTED_SIGNUP_URL` MORA (SHALL) pristajalna stran nespremenjeno prikazovati »Naročilo še ni na voljo« in izkaz interesa prek `CONTACT_URL`. Z `HOSTED_SIGNUP_URL` MORA cenovni blok pokazati neto in bruto ceno ter vrstico »samo za podjetja«, brez navedb, da naročanje še ni na voljo oziroma da sta cena in obseg načrtovana in nezavezujoča; prikazati MORA »14 dni brezplačnega preizkusa brez plačilnih podatkov. Nato 12 € na lokacijo na mesec, mesečna odpoved.« in povezavo za preizkus (angleško »Start the 14-day trial«) na `HOSTED_SIGNUP_URL` z `lang` in `src=landing`. Odgovor FAQ in JSON-LD MORATA slediti isti nastavitvi.
 
-#### Scenario: Nicht gesetzt
-- **WHEN** `HOSTED_SIGNUP_URL` leer ist
-- **THEN** ist die Seite Byte für Byte dieselbe wie vor dieser Änderung
+#### Scenario: Ni nastavljeno
+- **WHEN** je `HOSTED_SIGNUP_URL` prazen
+- **THEN** je stran bajtno enaka kot pred to spremembo
 
-#### Scenario: Gesetzt
-- **WHEN** `HOSTED_SIGNUP_URL=https://start.example.org/registrieren` gesetzt ist und ein Besucher die englische Seite öffnet
-- **THEN** führt „Start the 14-day trial“ zu `https://start.example.org/registrieren?lang=en&src=landing`
+#### Scenario: Nastavljeno
+- **WHEN** je nastavljen `HOSTED_SIGNUP_URL=https://start.example.org/registrieren` in obiskovalec odpre angleško stran
+- **THEN** »Start the 14-day trial« vodi na `https://start.example.org/registrieren?lang=en&src=landing`

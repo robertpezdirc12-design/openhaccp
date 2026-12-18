@@ -1,15 +1,15 @@
 ## ADDED Requirements
 
-### Requirement: Lieferantenliste
-Das System MUSS (SHALL) Lieferanten mit Name, Anschrift, Ansprechpartner, Telefon, E-Mail, gelieferten Produkten, optionalem Identitätskennzeichen und Notiz führen (Rückverfolgbarkeit eine Stufe zurück nach Art. 18 VO (EG) 178/2002). Benutzer:innen mit Schreibrecht auf `suppliers` MÜSSEN Lieferanten anlegen, ändern und archivieren können; Namen MÜSSEN unter den nicht archivierten Lieferanten eindeutig sein. Änderungen MÜSSEN als `supplier.created|updated|archived` protokolliert werden.
+### Requirement: Seznam dobaviteljev
+Sistem MORA (SHALL) voditi dobavitelje z imenom, naslovom, kontaktno osebo, telefonom, e-pošto, dobavljenimi proizvodi, neobvezno identifikacijsko oznako in opombo (sledljivost en korak nazaj po členu 18 Uredbe (ES) št. 178/2002). Uporabniki s pravico pisanja `suppliers` MORAJO dobavitelje lahko ustvarjati, spreminjati in arhivirati; imena MORAJO biti med nearhiviranimi dobavitelji enolična. Spremembe se MORAJO beležiti kot `supplier.created|updated|archived`.
 
-#### Scenario: Lieferant anlegen
-- **WHEN** die Küchenleitung „Frischdienst Nord“ mit Produkten „Molkereiprodukte, Eier“ anlegt
-- **THEN** steht der Lieferant in der Liste, und das Audit-Protokoll enthält `supplier.created`
+#### Scenario: Ustvarjanje dobavitelja
+- **WHEN** vodja kuhinje ustvari »Frischdienst Nord« s proizvodi »mlečni izdelki, jajca«
+- **THEN** je dobavitelj na seznamu in revizijski dnevnik vsebuje `supplier.created`
 
-### Requirement: Lieferanten im Wareneingang
-Das System MUSS (SHALL) in Auswahlfeldern mit Quelle Lieferanten die nicht archivierten Lieferanten anbieten, auch Personen ohne Recht auf `suppliers`; archivierte Lieferanten DÜRFEN dort nicht mehr erscheinen, bleiben aber in alten Einträgen mit ihrem damaligen Namen sichtbar. Der Lieferant MUSS eine Liste seiner Wareneingänge zeigen.
+### Requirement: Dobavitelji pri prejemu blaga
+Sistem MORA (SHALL) v izbirnih poljih z virom dobaviteljev ponuditi nearhivirane dobavitelje tudi osebam brez pravice `suppliers`; arhivirani se NE SMEJO več pojaviti v izbiri, ostanejo pa v starih vnosih s takratnim imenom. Pri dobavitelju MORA biti prikazan seznam njegovih prejemov blaga.
 
-#### Scenario: Archivierter Lieferant
-- **WHEN** ein Lieferant archiviert wird
-- **THEN** fehlt er in der Auswahl beim Wareneingang, und seine früheren Wareneingänge zeigen weiter seinen Namen
+#### Scenario: Arhivirani dobavitelj
+- **WHEN** je dobavitelj arhiviran
+- **THEN** manjka v izbiri pri prejemu blaga, njegovi prejšnji prejemi pa še vedno kažejo njegovo ime
