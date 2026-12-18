@@ -310,9 +310,9 @@ create trigger zz_bump_updated_at before update on sensor_alarm for each row exe
 - Anonymisation: no new person columns. Sensor entries have no person. Housekeeping prunes `notification` after 90
   days and `sync_receipt` after 30 days.
 
-## 2. Shared schema and engine changes (W0)
+## 2. Spremembe skupne sheme in mehanizma (W0)
 
-### Template definition (`src/shared/haccp/fields.ts`)
+### Definicija predloge (`src/shared/haccp/fields.ts`)
 
 ```ts
 type NotApplicable = { na: true; reason: string };          // reason 3..200; value of any field with allowNa
@@ -329,17 +329,11 @@ type TemplateDefinition = {
 type StoredCorrectiveAction = { key?: string; text?: string; photoFileId?: string };
 ```
 
-Evaluation: a value `{ na: true, reason }` produces no check line and is listed in `evaluation.notApplicable`
-(field keys). A required field answered "trifft nicht zu" counts as answered. `heading` and `info` never appear in
-`values`. `evaluate` moves to `src/shared/haccp/evaluate.ts` (pure, already free of server imports);
-`src/server/haccp/evaluate.ts` re-exports it, so the device evaluates offline with exactly the server's code.
+Ocena: vrednost `{ na: true, reason }` ne ustvari vrstice preverjanja in je navedena v `evaluation.notApplicable` (ključi polj). Obvezno polje z odgovorom »trifft nicht zu« šteje za odgovorjeno. `heading` in `info` se nikoli ne pojavita v `values`. `evaluate` se premakne v `src/shared/haccp/evaluate.ts` (čista funkcija, že brez strežniških uvozov); `src/server/haccp/evaluate.ts` jo znova izvozi, tako da naprava brez povezave ocenjuje z natanko isto kodo kot strežnik.
 
-`findings: true` (audit): the entry's outcome is `deviation` when a check line fails, the server sets
-`corrective_action = { key: 'findings', text: 'In die Mängelliste übernommen' }`, creates one `finding` per failed
-check line (title = field label, `due_on` = entry day + 7 days, site and area of the entry), audits
-`finding.created`, and creates **no** `deviation` row; escalation and the inspector PDF read findings instead.
+`findings: true` (ogled): rezultat vnosa je `deviation`, kadar vrstica preverjanja ni uspešna; strežnik nastavi `corrective_action = { key: 'findings', text: 'In die Mängelliste übernommen' }`, ustvari po en `finding` na neuspešno vrstico (naslov = oznaka polja, `due_on` = dan vnosa + 7 dni, lokacija in območje vnosa), zabeleži `finding.created` in **ne** ustvari vrstice `deviation`; eskalacija in PDF za pregled namesto tega bereta pomanjkljivosti.
 
-### Schedules (`src/shared/haccp/schedule.ts`, `src/server/haccp/due.ts`)
+### Urniki (`src/shared/haccp/schedule.ts`, `src/server/haccp/due.ts`)
 
 ```ts
 type Schedule = …haccp-core
@@ -347,51 +341,35 @@ type Schedule = …haccp-core
   | { kind: 'months'; every: 2 | 3 | 6 | 12; day: number /* 1..31, clamped */; anchorMonth: string /* YYYY-MM */ };
 ```
 
-- `every_n_days`: occurrences `anchor + k·n`; slot `day`; `due_on` = occurrence; window `[occurrence 00:00,
-  occurrence + n 00:00)`; generated when `ensureDue(day)` runs on any day inside that window; an occurrence on a closed
-  day moves to the next open day inside the window, none → no row.
-- `months`: generated in months `m` where `(months(anchorMonth → m)) mod every = 0`; slot `month`; same window and
-  closed-day rule as `monthly`.
-- Sites: `ensureDue(db, org, day)` loops over active sites; organisation-scope templates with `site_id` null create one
-  due per site; equipment-scope templates create dues for assigned units of every site; closed days apply when
-  `site_id` is null or equals the due's site.
+- `every_n_days`: ponovitve `anchor + k·n`; termin `day`; `due_on` = ponovitev; okno `[ponovitev 00:00, ponovitev + n 00:00)`; ustvari se, ko `ensureDue(day)` teče kateri koli dan v oknu; ponovitev na dan zaprtja se premakne na naslednji odprti dan znotraj okna, če ga ni, ni vrstice.
+- `months`: ustvari se v mesecih `m`, kjer `(months(anchorMonth → m)) mod every = 0`; termin `month`; enako okno in pravilo dneva zaprtja kot pri `monthly`.
+- Lokacije: `ensureDue(db, org, day)` obišče aktivne lokacije; predloge na ravni organizacije z `site_id` null ustvarijo eno zapadlost na lokacijo; predloge na ravni naprave ustvarijo zapadlosti za dodeljene naprave vseh lokacij; dnevi zaprtja veljajo, ko je `site_id` null ali enak lokaciji zapadlosti.
 
-### Engine functions
+### Funkcije mehanizma
 
-| File | Change |
+| Datoteka | Sprememba |
 |---|---|
-| `canonical.ts`, `chain.ts` | payload v2 (D2); `verifyChain` uses `canonical_version` per row |
-| `entries.ts` | `recordEntry` input gains `siteId?`, `note?`, `capture?`, `correctiveAction.photoFileId`; site resolution `due.site_id → equipment.site_id → input.siteId → default site`; refuses deviation without photo when `photoOnDeviation` (422 `photo-required`); creates findings for audit templates; option `{ fromSync: { skewMs, deviceId, queuedAt } }`: future check on `performedAt − skewMs`, a `done`/`skipped` due records without due (`capture.dueConflict`), an entry without due for a scheduled template is matched to the open or missed due of the same template, unit and site whose window contains `performedAt` (`capture.matchedDue = true`) |
-| `sensorEntries.ts` (new) | `recordSensorEntry(tx, source, reading, dueId)`: via `sensor`, no performer, `recorded_by_label = 'Fühler <name>'`, values `{ [field_key]: value }`, refuses (returns null) unless the evaluation is `ok` |
-| `findings.ts` (new) | `createFindings(tx, entry, definition, evaluation)` |
-| `due.ts` | sites, `every_n_days`, `months`, `origin`; `postponeDue(tx, actor, dueId, reason)`; `createOneOffDue(tx, actor, input)`; `createSensorDue(tx, source, note)`; `areaCompletionValues(definition)` |
-| `forms.ts` (new, extracted from `checks.ts` of haccp-core) | `captureFormFor(db, org, templateId, equipmentId, lang)` with resolved limits and `texts` |
-| `today.ts` (new, extracted from `checks.ts`) | `todayFor(db, actor, day, siteId)` used by Heute and the offline bundle |
-| `query.ts` | `entriesInRange` gains `siteId`, `areaId`, `capture` marks, `note`; `haccpCounts` gains `openFindings`, `overdueFindings`, `sensorAlarms` |
+| `canonical.ts`, `chain.ts` | vsebina v2 (D2); `verifyChain` uporablja `canonical_version` posamezne vrstice |
+| `entries.ts` | vhod `recordEntry` dobi `siteId?`, `note?`, `capture?`, `correctiveAction.photoFileId`; določitev lokacije `due.site_id → equipment.site_id → input.siteId → privzeta lokacija`; ob `photoOnDeviation` zavrne odstopanje brez fotografije (422 `photo-required`); ustvari pomanjkljivosti za predloge ogleda; možnost `{ fromSync: { skewMs, deviceId, queuedAt } }`: preverjanje prihodnosti na `performedAt − skewMs`, zapadlost `done`/`skipped` ustvari vnos brez zapadlosti (`capture.dueConflict`), vnos brez zapadlosti za načrtovano predlogo pa se dodeli odprti ali zamujeni zapadlosti iste predloge, naprave in lokacije, katere okno vsebuje `performedAt` (`capture.matchedDue = true`) |
+| `sensorEntries.ts` (novo) | `recordSensorEntry(tx, source, reading, dueId)`: prek `sensor`, brez izvajalca, `recorded_by_label = 'Fühler <name>'`, vrednosti `{ [field_key]: value }`, zavrne (vrne null), razen če je ocena `ok` |
+| `findings.ts` (novo) | `createFindings(tx, entry, definition, evaluation)` |
+| `due.ts` | lokacije, `every_n_days`, `months`, `origin`; `postponeDue(tx, actor, dueId, reason)`; `createOneOffDue(tx, actor, input)`; `createSensorDue(tx, source, note)`; `areaCompletionValues(definition)` |
+| `forms.ts` (novo, izločeno iz `checks.ts` haccp-core) | `captureFormFor(db, org, templateId, equipmentId, lang)` z razrešenimi omejitvami in `texts` |
+| `today.ts` (novo, izločeno iz `checks.ts`) | `todayFor(db, actor, day, siteId)`, uporabljeno za Danes in paket brez povezave |
+| `query.ts` | `entriesInRange` dobi `siteId`, `areaId`, oznake `capture`, `note`; `haccpCounts` dobi `openFindings`, `overdueFindings`, `sensorAlarms` |
 
-Postponable categories (`labels.ts` `POSTPONABLE_CATEGORIES`): `cleaning`, `pests`, `calibration`, `maintenance`,
-`checklist`, `audit`, `other`. Never: temperature, goods-in, cooking, cooling, raw egg, frying oil, water, samples,
-incident.
+Kategorije, ki jih je mogoče prestaviti (`labels.ts` `POSTPONABLE_CATEGORIES`): `cleaning`, `pests`, `calibration`, `maintenance`, `checklist`, `audit`, `other`. Nikoli: temperatura, prejem blaga, toplotna obdelava, ohlajanje, surova jajca, olje za cvrtje, voda, vzorci, dogodek.
 
-`areaCompletionValues(def)` returns the values to record, or null: every `yes_no` field with `expected: true` gets
-`true`, optional fields of any other kind stay empty; a required field of any other kind, rules, `findings` or
-`photoOnDeviation` block it, and so does a template without a yes-expected `yes_no` field.
+`areaCompletionValues(def)` vrne vrednosti za vnos ali null: vsako polje `yes_no` z `expected: true` dobi `true`, neobvezna polja drugih vrst ostanejo prazna; obvezno polje druge vrste, pravila, `findings` ali `photoOnDeviation` to preprečijo, prav tako predloga brez polja `yes_no`, ki pričakuje da.
 
-### Packs (`src/server/packs/common.ts`, W0)
+### Paketi (`src/server/packs/common.ts`, W0)
 
-Two templates every organisation gets (installed by `installPack` for every pack, and once at server start for
-organisations that finished onboarding and lack the key; additive, audited `pack.installed` with actor "System"):
+Dve predlogi, ki ju dobi vsaka organizacija (namesti ju `installPack` za vsak paket ter enkrat ob zagonu strežnika za organizacije z zaključeno nastavitvijo, ki nimajo ključa; dodajalno, revizija `pack.installed` z akterjem »System«):
 
-- `incident` "Vorfall melden" (category `incident`, on demand): choice `kind` (every option `deviation: true`:
-  Fremdkörper, Schädlinge gesehen, Gerät ausgefallen, Ware verdorben oder verdächtig, Beschwerde eines Gastes, Sonstiges),
-  text `description` (required), photo `photo`, corrective action suggestions; basis VO (EG) 852/2004 Art. 5 Abs. 2
-  Buchst. e and Art. 19 VO (EG) 178/2002. Every report is a deviation with an immediate action.
-- `internal_audit` "Betriebsbegehung" (category `audit`, schedule `monthly` day 1, `findings: true`):
-  headings and about 25 yes/no items with `expected: true` and `allowNa`, written fresh from Reg. 852/2004 Annex II
-  chapters I, II, V, VIII, IX and the BfR leaflet (building, cleanliness, personal hygiene, storage, labelling,
-  waste, pests).
+- `incident` »Vorfall melden« (kategorija `incident`, po potrebi): izbira `kind` (vse možnosti `deviation: true`: Fremdkörper, Schädlinge gesehen, Gerät ausgefallen, Ware verdorben oder verdächtig, Beschwerde eines Gastes, Sonstiges), besedilo `description` (obvezno), fotografija `photo`, predlogi korektivnih ukrepov; podlaga Uredba (ES) št. 852/2004, člen 5, odst. 2, točka e in člen 19 Uredbe (ES) št. 178/2002. Vsaka prijava je odstopanje s takojšnjim ukrepom.
+- `internal_audit` »Betriebsbegehung« (kategorija `audit`, urnik `monthly` prvi dan, `findings: true`): naslovi in približno 25 točk da/ne z `expected: true` in `allowNa`, na novo napisane na podlagi Priloge II, poglavij I, II, V, VIII, IX Uredbe 852/2004 in informativnega lista BfR (stavba, čistoča, osebna higiena, shranjevanje, označevanje, odpadki, škodljivci).
 
-### Translation helper (`src/shared/haccp/i18n.ts`, W0)
+### Pomožna funkcija za prevode (`src/shared/haccp/i18n.ts`, W0)
 
 ```ts
 export const LANGS = ['de','en','tr','pl','ro','uk','ar'] as const;
@@ -407,9 +385,7 @@ export function localizeTexts(current: TemplateDefinition & { name: string }, pa
 export function applyTexts<T extends TemplateDefinition>(def: T, texts: TemplateTexts | null): T;
 ```
 
-Pack catalogs: `src/server/packs/i18n/<lang>.ts` exports `Record<'<packKey>/<templateKey>', TemplateTexts>`
-(`common/incident`, `restaurant/chill`, …); `src/server/packs/i18n/index.ts` exports `packTexts(lang, packKey,
-templateKey)`.
+Katalogi paketov: `src/server/packs/i18n/<lang>.ts` izvozi `Record<'<packKey>/<templateKey>', TemplateTexts>` (`common/incident`, `restaurant/chill`, …); `src/server/packs/i18n/index.ts` izvozi `packTexts(lang, packKey, templateKey)`.
 
 ## 3. API additions
 
@@ -550,13 +526,11 @@ templateId, fieldKey, alarmAfterMinutes, silenceMinutes → `sensorCreated` with
 required value fields other than `fieldKey`, or a `fieldKey` that is not a temperature field (422
 `template-not-sensor-ready`).
 
-### Changed chassis routes (W0)
+### Spremenjene poti ogrodja (W0)
 
-`GET /auth/me` adds `staffLanguage` (linked person's preferred language or null) and `stationProfile` (siteId,
-defaultLanguage, languages) for station accounts. `GET /overview/counts` adds `openFindings`, `overdueFindings`,
-`sensorAlarms`. `src/server/routes/documents.ts` `filePatch` gains `validUntil` (W3).
+`GET /auth/me` doda `staffLanguage` (želeni jezik povezane osebe ali null) in `stationProfile` (siteId, defaultLanguage, languages) za račune postaj. `GET /overview/counts` doda `openFindings`, `overdueFindings`, `sensorAlarms`. `filePatch` v `src/server/routes/documents.ts` dobi `validUntil` (W3).
 
-## 4. Ingest contract
+## 4. Pogodba sprejema meritev
 
 ```
 POST /api/v1/ingest/readings
@@ -565,29 +539,16 @@ Content-Type: application/json                      (≤ 256 KB)
 { "readings": [ { "at": "2026-12-15T06:55:00+01:00", "value": 4.3 }, … ] }   // 1..500
 ```
 
-- `at`: ISO 8601 with offset or `Z`; accepted within `[now − 7 days, now + 5 min]`. `value`: °C, −50…300, rounded to
-  one decimal. No unit field: the source is configured in °C.
-- 202 `{ "accepted": n, "duplicates": n, "rejected": [ { "index": i, "code": "at-in-future" | "at-too-old" |
-  "value-out-of-range" } ] }`. A reading with the same `at` for the source is a duplicate (unique key), so a gateway may
-  resend a whole buffer.
-- 401 `invalid-token` for an unknown, rotated or archived source; 413 for a larger body; 429 after 120 requests per
-  minute per token. No session, no cookie, no CSRF; the route is excluded from session auth and listed in OpenAPI with
-  tag `ingest` and a bearer scheme.
-- Processing, synchronous in the request after the readings are stored (`src/server/sensors/process.ts`):
-  1. `last_seen_at`, `last_value` updated; an open `silent` alarm closes as `recovered`.
-  2. Auto-record: for each new reading in time order, an `open` due with `origin = 'plan'` of the source's template and
-     unit whose window contains `at` gets one entry through `recordSensorEntry` if the value is within the resolved limit
-     (first in-range reading wins). Out of limit → no entry; the due stays open for a person.
-  3. Limit alarm: when every reading of the source in `[latest − alarm_after_minutes, latest]` is outside the limit and
-     the first reading of that run is at least `alarm_after_minutes` old, and no limit alarm is open: open
-     `sensor_alarm` (kind `limit`, `since`, `peak_value`), create a due with origin `sensor` for the template and unit
-     (slot = local HH:MM of now, window 120 minutes, note "Fühler meldet 9,4 °C seit 35 Minuten – bitte von Hand
-     messen"), queue `sensor_alarm` notifications, audit `sensor_alarm.opened` (actor "Fühler <name>").
-  4. Recovery: an open limit alarm closes as `recovered` when a reading is back within the limit and its due is
-     `done`; the manual entry has run the normal deviation flow.
-- Silence: the notification loop opens a `silent` alarm when an active source has no reading for `silence_minutes`
-  (and the site has no closed day), with a notification; it closes with the next reading.
-- Alarm-after default 30 minutes absorbs defrost cycles and door openings; the owner can set 5 to 240.
+- `at`: ISO 8601 z odmikom ali `Z`; sprejeto znotraj `[now − 7 days, now + 5 min]`. `value`: °C, −50…300, zaokroženo na eno decimalko. Polja za enoto ni: vir je nastavljen na °C.
+- 202 `{ "accepted": n, "duplicates": n, "rejected": [ { "index": i, "code": "at-in-future" | "at-too-old" | "value-out-of-range" } ] }`. Meritev z enakim `at` za vir je dvojnik (enolični ključ), zato lahko prehod znova pošlje celoten medpomnilnik.
+- 401 `invalid-token` za neznan, zamenjan ali arhiviran vir; 413 za večje telo; 429 po 120 zahtevah na minuto na žeton. Brez seje, piškotka ali CSRF; pot je izvzeta iz avtentikacije seje in v OpenAPI navedena z oznako `ingest` in shemo bearer.
+- Obdelava, sinhrono v zahtevi po shranitvi meritev (`src/server/sensors/process.ts`):
+  1. `last_seen_at`, `last_value` se posodobita; odprti alarm `silent` se zaključi kot `recovered`.
+  2. Samodejni vnos: za vsako novo meritev po času odprta zapadlost `open` z `origin = 'plan'` za predlogo in napravo vira, katere okno vsebuje `at`, dobi vnos prek `recordSensorEntry`, če je vrednost znotraj razrešene omejitve (obvelja prva ustrezna meritev). Zunaj omejitve → brez vnosa; zapadlost ostane odprta za osebo.
+  3. Alarm omejitve: ko so vse meritve vira v `[latest − alarm_after_minutes, latest]` zunaj omejitve, je prva meritev tega niza stara vsaj `alarm_after_minutes` in ni odprtega alarma omejitve: odpri `sensor_alarm` (vrsta `limit`, `since`, `peak_value`), ustvari zapadlost z izvorom `sensor` za predlogo in napravo (termin = trenutni lokalni HH:MM, okno 120 minut, opomba »Fühler meldet 9,4 °C seit 35 Minuten – bitte von Hand messen«), dodaj obvestila `sensor_alarm` v čakalno vrsto in zabeleži `sensor_alarm.opened` (akter »Fühler <name>«).
+  4. Obnovitev: odprti alarm omejitve se zaključi kot `recovered`, ko je meritev spet znotraj omejitve in je njegova zapadlost `done`; ročni vnos je šel skozi običajni postopek odstopanja.
+- Molk: zanka obvestil odpre alarm `silent` z obvestilom, ko aktivni vir `silence_minutes` nima meritve (in lokacija nima dneva zaprtja); zaključi se z naslednjo meritvijo.
+- Privzeta zakasnitev alarma 30 minut pokrije cikle odtaljevanja in odpiranje vrat; lastnik lahko nastavi od 5 do 240.
 
 ## 5. Zasnova dela brez povezave (W2, uporablja W1)
 
