@@ -83,7 +83,7 @@ export function Shell({ me, demo }: { me: Me; demo: boolean }) {
   const commands = useMemo<Command[]>(
     () => [
       ...items.map((n) => ({ id: `nav-${n.path}`, label: tx(n.label), hint: tx('shell.goTo'), icon: n.icon, keywords: n.keywords, run: () => navigate(n.path) })),
-      { id: 'logout', label: tx('shell.signOut'), icon: LogOut, keywords: 'logout sign out abmelden ausloggen', run: () => void logout() },
+      { id: 'logout', label: tx('shell.signOut'), icon: LogOut, keywords: 'logout sign out abmelden ausloggen odjava odjavi', run: () => void logout() },
     ],
     [items, navigate, logout, tx],
   );

@@ -26,7 +26,7 @@ type Created = z.infer<typeof sensorCreated>;
 type Readings = z.infer<typeof readingList>;
 
 const SENSOR_CATEGORIES = new Set(['chill', 'freeze', 'hot_holding']);
-const loc = (lang: UiLang) => (lang === 'en' ? 'en-GB' : 'de-DE');
+const loc = (lang: UiLang) => (lang === 'en' ? 'en-GB' : lang === 'sl' ? 'sl-SI' : 'de-DE');
 const clockOf = (iso: string, lang: UiLang) => new Date(iso).toLocaleTimeString(loc(lang), { hour: '2-digit', minute: '2-digit' });
 const dayClock = (iso: string, lang: UiLang) => new Date(iso).toLocaleString(loc(lang), { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 function ago(iso: string, lang: UiLang) {

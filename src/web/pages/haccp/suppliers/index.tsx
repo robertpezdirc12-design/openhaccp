@@ -16,7 +16,7 @@ import type { UiLang } from '../../../../shared/lang.ts';
 import { text, useText, useUiLang, type TextKey } from '../../../lang/index.ts';
 import '../team/team.css';
 
-const loc = (lang: UiLang) => (lang === 'en' ? 'en-GB' : 'de-DE');
+const loc = (lang: UiLang) => (lang === 'en' ? 'en-GB' : lang === 'sl' ? 'sl-SI' : 'de-DE');
 const errorText = (err: unknown, lang: UiLang) => (err instanceof ApiError ? [err.problem.title, err.problem.detail].filter(Boolean).join(' ') : text(lang, 'haccp.common.failed'));
 const when = (iso: string, lang: UiLang) => new Date(iso).toLocaleString(loc(lang), { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 

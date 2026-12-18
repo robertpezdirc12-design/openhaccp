@@ -36,7 +36,7 @@ const SEND_STATUS: Record<Outbox[number]['status'], { word: TextKey; icon: Lucid
 const REMINDER = [0, 15, 30, 60, 120];
 const ESCALATION = [4, 8, 12, 24, 48, 72, 168];
 const hoursText = (h: number, lang: UiLang) => text(lang, h === 168 ? 'haccp.ntf.week' : h % 24 === 0 ? (h === 24 ? 'haccp.ntf.day' : 'haccp.ntf.days') : 'haccp.ntf.hours', { n: h % 24 === 0 ? h / 24 : h });
-const when = (iso: string, lang: UiLang) => new Date(iso).toLocaleString(lang === 'en' ? 'en-GB' : 'de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+const when = (iso: string, lang: UiLang) => new Date(iso).toLocaleString(lang === 'en' ? 'en-GB' : lang === 'sl' ? 'sl-SI' : 'de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 
 /** Einstellungen → Benachrichtigungen: own e-mail kinds, test mail, the business's times, the outbox. */
 export function NotifySettingsPage({ me }: { me: Me }) {
@@ -156,7 +156,7 @@ function BusinessTimes({ canWrite }: { canWrite: boolean }) {
         <fieldset disabled={!canWrite} className="ntf-fieldset">
           <div className="field">
             <label htmlFor="ntf-time">{tx('haccp.ntf.dailyAt')}</label>
-            <input id="ntf-time" name="time" type="time" lang={lang === 'en' ? 'en-GB' : 'de-DE'} step={60} className="input" defaultValue={s.data.dailyReportTime} required />
+            <input id="ntf-time" name="time" type="time" lang={lang === 'en' ? 'en-GB' : lang === 'sl' ? 'sl-SI' : 'de-DE'} step={60} className="input" defaultValue={s.data.dailyReportTime} required />
             <span className="hint">{tx('haccp.ntf.dailyHint')}</span>
           </div>
           <div className="field">

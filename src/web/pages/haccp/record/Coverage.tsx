@@ -16,7 +16,7 @@ type Cov = z.infer<typeof coverage>;
 type Cell = Cov['days'][number]['templates'][number];
 
 const shift = (day: string, n: number) => new Date(Date.parse(`${day}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
-const shortDay = (day: string, lang: UiLang) => new Date(`${day}T12:00:00`).toLocaleDateString(lang === 'en' ? 'en-GB' : 'de-DE', { weekday: 'short', day: '2-digit', month: '2-digit' });
+const shortDay = (day: string, lang: UiLang) => new Date(`${day}T12:00:00`).toLocaleDateString(lang === 'en' ? 'en-GB' : lang === 'sl' ? 'sl-SI' : 'de-DE', { weekday: 'short', day: '2-digit', month: '2-digit' });
 /** Missed dues of the last 7 days can still be recorded on Heute. */
 const canCatchUp = (day: string) => day >= shift(todayLocal(), -7);
 

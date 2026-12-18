@@ -19,7 +19,7 @@ type Point = Series['points'][number];
 
 const RANGES = [7, 30, 92] as const;
 const shift = (day: string, n: number) => new Date(Date.parse(`${day}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
-const shortDate = (t: number, lang: UiLang) => new Date(t).toLocaleDateString(lang === 'en' ? 'en-GB' : 'de-DE', { day: '2-digit', month: '2-digit' });
+const shortDate = (t: number, lang: UiLang) => new Date(t).toLocaleDateString(lang === 'en' ? 'en-GB' : lang === 'sl' ? 'sl-SI' : 'de-DE', { day: '2-digit', month: '2-digit' });
 const pointText = (p: Point, tx: Tx, lang: UiLang) => `${dateTimeOf(p.at, lang)}: ${formatTemp(p.value, lang)}, ${tx(p.ok ? 'haccp.chart.ok' : 'haccp.chart.deviation')}${p.sensor ? ` ${tx('haccp.chart.sensorSuffix')}` : ''}${p.late ? `, ${tx('haccp.chart.lateSuffix')}` : ''}`;
 
 /** Width of an element, followed on resize (the SVG draws in real pixels so text never stretches). */
@@ -171,7 +171,7 @@ function Plot({ s, from, to, onOpen }: { s: Series; from: string; to: string; on
           {yTicks.map((v) => (
             <g key={v}>
               <line className="chart-grid" x1={M.left} x2={M.left + iw} y1={y(v)} y2={y(v)} />
-              <text className="chart-axis" x={M.left - 6} y={y(v)} dy="0.32em" textAnchor="end">{v.toLocaleString(lang === 'en' ? 'en-GB' : 'de-DE').replace('-', '−')}</text>
+              <text className="chart-axis" x={M.left - 6} y={y(v)} dy="0.32em" textAnchor="end">{v.toLocaleString(lang === 'en' ? 'en-GB' : lang === 'sl' ? 'sl-SI' : 'de-DE').replace('-', '−')}</text>
             </g>
           ))}
           <text className="chart-axis" x={M.left - 6} y={12} textAnchor="end">°C</text>

@@ -5,7 +5,7 @@ import { captureMarks, CLOCK_SKEW_MARK_MS, formatMinutes, formatNumber, formatTe
 import type { UiLang } from '../../../../shared/lang.ts';
 import { text, useText, useUiLang } from '../../../lang/index.ts';
 
-const loc = (lang: UiLang) => (lang === 'en' ? 'en-GB' : 'de-DE');
+const loc = (lang: UiLang) => (lang === 'en' ? 'en-GB' : lang === 'sl' ? 'sl-SI' : 'de-DE');
 
 /** Shared bits of Protokoll and Abweichungen (lane L3). */
 

@@ -23,4 +23,4 @@ export function parseTemp(s: string): number | null {
 }
 
 /** "7 °C", "-18 °C", "4,5 °C": German decimal comma; "4.5 °C" in English. */
-export const temp = (n: number, unit = '°C', lang: UiLang = 'de') => `${n.toLocaleString(lang === 'en' ? 'en-GB' : 'de-DE', { maximumFractionDigits: 1, useGrouping: false })} ${unit}`;
+export const temp = (n: number, unit = '°C', lang: UiLang = 'de') => `${n.toLocaleString(lang === 'en' ? 'en-GB' : lang === 'sl' ? 'sl-SI' : 'de-DE', { maximumFractionDigits: 1, useGrouping: false })} ${unit}`;

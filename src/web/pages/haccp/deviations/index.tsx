@@ -186,7 +186,7 @@ function FindingList({ status, onStatus, current, onOpen }: { status: FStatus; o
                     {f.responsible ? ` · ${f.responsible}` : f.status === 'open' ? ` · ${tx('haccp.dev.nobody')}` : ''}
                   </span>
                   <span className="meta" style={{ display: 'block' }}>
-                    {tx('haccp.dev.fromAudit', { audit: f.auditName, date: new Date(f.auditAt).toLocaleDateString(lang === 'en' ? 'en-GB' : 'de-DE') })}{multiSite ? ` · ${f.siteName}` : ''}{f.areaName ? ` · ${f.areaName}` : ''}
+                    {tx('haccp.dev.fromAudit', { audit: f.auditName, date: new Date(f.auditAt).toLocaleDateString(lang === 'en' ? 'en-GB' : lang === 'sl' ? 'sl-SI' : 'de-DE') })}{multiSite ? ` · ${f.siteName}` : ''}{f.areaName ? ` · ${f.areaName}` : ''}
                   </span>
                 </span>
                 <FindingPill f={f} />

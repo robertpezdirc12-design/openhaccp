@@ -235,7 +235,7 @@ function PaperForm({ templates, siteId, onDone }: { templates: Template[]; siteI
 }
 
 function linkState(l: Link, tx: Tx, lang: UiLang) {
-  const loc = lang === 'en' ? 'en-GB' : 'de-DE';
+  const loc = lang === 'en' ? 'en-GB' : lang === 'sl' ? 'sl-SI' : 'de-DE';
   if (l.revokedAt) return { word: tx('haccp.xp.revokedOn', { date: new Date(l.revokedAt).toLocaleDateString(loc) }), icon: Ban, live: false };
   if (new Date(l.expiresAt) <= new Date()) return { word: tx('haccp.xp.expiredOn', { date: new Date(l.expiresAt).toLocaleDateString(loc) }), icon: Clock, live: false };
   return { word: tx('haccp.xp.validUntil', { date: new Date(l.expiresAt).toLocaleString(loc, { dateStyle: 'short', timeStyle: 'short' }) }), icon: CircleCheck, live: true };
