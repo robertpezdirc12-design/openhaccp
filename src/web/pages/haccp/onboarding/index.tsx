@@ -41,14 +41,16 @@ export function OnboardingPage({ me }: { me: Me }) {
   const packs = useQuery({ queryKey: ['packs'], queryFn: () => api<PackSummary[]>('/packs'), enabled: canWrite });
   const [step, setStep] = useState<Step | null>(null);
   const [type, setType] = useState<BusinessType | null>(null);
+  const [slStarter, setSlStarter] = useState(false);
 
   // Resume where the data says the owner stopped.
   useEffect(() => {
     if (!status.data || step !== null) return;
     const s = status.data;
     setType(s.businessType);
-    setStep(!s.steps.businessType ? 0 : !s.steps.equipment ? 1 : 2);
-  }, [status.data, step]);
+    // Reconfirm the pack after a reload: business type alone does not identify the chosen jurisdiction.
+    setStep(!s.steps.businessType || (lang === 'sl' && !s.steps.equipment) ? 0 : !s.steps.equipment ? 1 : 2);
+  }, [status.data, step, lang]);
 
   if (!canWrite) {
     return (
@@ -71,22 +73,25 @@ export function OnboardingPage({ me }: { me: Me }) {
           </li>
         ))}
       </ol>
-      {step === 0 && <TypeStep packs={packs.data} value={type} onNext={(t) => { setType(t); setStep(1); }} />}
-      {step === 1 && type && <EquipmentStep pack={packs.data.find((p) => p.key === type)!} type={type} onBack={() => setStep(0)} onDone={() => setStep(2)} />}
-      {step === 2 && <ClosedDaysStep onBack={() => setStep(1)} onDone={() => setStep(3)} />}
+      {step === 0 && <TypeStep packs={packs.data} value={type} onNext={(t, useSl) => { setType(t); setSlStarter(useSl); setStep(1); }} />}
+      {step === 1 && type && <EquipmentStep pack={packs.data.find((p) => p.key === type)!} type={type} slStarter={slStarter} onBack={() => setStep(0)} onDone={() => setStep(2)} />}
+      {step === 2 && <ClosedDaysStep onBack={() => setStep(lang === 'sl' && !slStarter ? 0 : 1)} onDone={() => setStep(3)} />}
       {step === 3 && <TeamStep onDone={() => setStep(4)} />}
       {step === 4 && <FinishStep type={type} />}
     </div>
   );
 }
 
-function TypeStep({ packs, value, onNext }: { packs: PackSummary[]; value: BusinessType | null; onNext: (t: BusinessType) => void }) {
+function TypeStep({ packs, value, onNext }: { packs: PackSummary[]; value: BusinessType | null; onNext: (t: BusinessType, slStarter: boolean) => void }) {
   const tx = useText();
   const { lang } = useUiLang();
   const [picked, setPicked] = useState<BusinessType | null>(value);
-  const detail = useQuery({ queryKey: ['pack', picked], queryFn: () => api<PackDetail>(`/packs/${picked}`), enabled: !!picked });
+  const [slStarter, setSlStarter] = useState(false);
+  const useSl = lang === 'sl' && picked === 'restaurant' && slStarter;
+  const packKey = useSl ? 'sl_restaurant' : picked;
+  const detail = useQuery({ queryKey: ['pack', packKey], queryFn: () => api<PackDetail>(`/packs/${packKey}`), enabled: !!packKey });
   return (
-    <form className="onb-step onb-type-step" onSubmit={(e) => { e.preventDefault(); if (picked) onNext(picked); }}>
+    <form className="onb-step onb-type-step" onSubmit={(e) => { e.preventDefault(); if (picked) onNext(picked, useSl); }}>
       <fieldset className="choice onb-types">
         <legend><h2>{tx('haccp.onb.whatBusiness')}</h2></legend>
         {packs.map((p) => (
@@ -98,6 +103,17 @@ function TypeStep({ packs, value, onNext }: { packs: PackSummary[]; value: Busin
           </label>
         ))}
       </fieldset>
+      {lang === 'sl' && <section className="alert" aria-label="Pravne podlage in nastanitve">
+        <strong>Pomembno za Slovenijo</strong>
+        <p>Obstoječi paketi vsebujejo tudi nemške pravne podlage in privzete omejitve. Izbrani jezik ne določa zakonodaje. Nemški privzeti profili omejitev se lahko ustvarijo že ob registraciji; slovenski osnutek jih ne uporablja. Vse predloge in omejitve pred uporabo preveri za svoj obrat.</p>
+        <p>Pri kampu ali apartmaju sama nastanitev brez ponudbe živil praviloma ne pomeni živilske dejavnosti. Če nudiš zajtrk, pijačo ali živila, preveri obveznosti in odgovornega izvajalca pri UVHVVR. Ta čarovnik še ne vsebuje posebnega paketa za nastanitve.</p>
+        <a href="https://www.gov.si/zbirke/storitve/registracija-zivilskega-obrata/" target="_blank" rel="noreferrer">Registracija živilskega obrata – UVHVVR</a>
+      </section>}
+      {lang === 'sl' && picked === 'restaurant' && <label className="alert">
+        <input type="checkbox" checked={slStarter} onChange={(e) => setSlStarter(e.target.checked)} />{' '}
+        Uporabi slovenski začetni osnutek za restavracijo ali bar namesto običajnega paketa.
+        <span> Osnutek ni strokovno potrjen in ni celovit HACCP načrt. Kontrole so na zahtevo, temperaturne meje pa niso samodejno nastavljene. Pred uporabo določi meje in pogostost ter preveri veljavne predpise.</span>
+      </label>}
       {picked && detail.data && (
         <section className="onb-preview" aria-label={tx('haccp.onb.preview')}>
           <h3>{tx('haccp.onb.preview')}</h3>
@@ -120,12 +136,12 @@ function TypeStep({ packs, value, onNext }: { packs: PackSummary[]; value: Busin
   );
 }
 
-function EquipmentStep({ pack, type, onBack, onDone }: { pack: PackSummary; type: BusinessType; onBack: () => void; onDone: () => void }) {
+function EquipmentStep({ pack, type, slStarter, onBack, onDone }: { pack: PackSummary; type: BusinessType; slStarter: boolean; onBack: () => void; onDone: () => void }) {
   const qc = useQueryClient();
   const tx = useText();
   const { lang } = useUiLang();
   // Slovenian suggestions come from the API; English keeps its existing generic unit names.
-  const [units, setUnits] = useState<Unit[]>(() => pack.equipmentSuggestions.map((e, i) => ({ id: `s${i}`, on: true, name: lang === 'en' ? `${label('en', 'EQUIPMENT_KIND', e.kind)} ${pack.equipmentSuggestions.slice(0, i + 1).filter((x) => x.kind === e.kind).length}` : e.name, kind: e.kind, limitProfileKey: e.limitProfileKey })));
+  const [units, setUnits] = useState<Unit[]>(() => (slStarter ? [] : pack.equipmentSuggestions).map((e, i) => ({ id: `s${i}`, on: true, name: lang === 'en' ? `${label('en', 'EQUIPMENT_KIND', e.kind)} ${pack.equipmentSuggestions.slice(0, i + 1).filter((x) => x.kind === e.kind).length}` : e.name, kind: e.kind, limitProfileKey: e.limitProfileKey })));
   const kindName = (k: EquipmentKind) => label(lang, 'EQUIPMENT_KIND', k);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
@@ -138,7 +154,7 @@ function EquipmentStep({ pack, type, onBack, onDone }: { pack: PackSummary; type
     setBusy(true);
     setError(undefined);
     try {
-      const r = await api<InstallResult>(`/packs/${type}/install`, { method: 'POST', body: { businessType: type, equipment: chosen.map((u) => ({ name: u.name.trim(), kind: u.kind, ...(u.limitProfileKey ? { limitProfileKey: u.limitProfileKey } : {}) })) } });
+      const r = await api<InstallResult>(`/packs/${slStarter ? 'sl_restaurant' : type}/install`, { method: 'POST', body: { businessType: type, equipment: chosen.map((u) => ({ name: u.name.trim(), kind: u.kind, ...(u.limitProfileKey ? { limitProfileKey: u.limitProfileKey } : {}) })) } });
       setResult(r);
       await qc.invalidateQueries();
     } catch (err) {
@@ -165,6 +181,7 @@ function EquipmentStep({ pack, type, onBack, onDone }: { pack: PackSummary; type
     <form className="onb-step" onSubmit={install}>
       <h2>{tx('haccp.onb.whichUnits')}</h2>
       <p className="meta">{tx('haccp.onb.unitsHint')}</p>
+      {slStarter && <p className="alert">Slovenski osnutek ne nastavi samodejnih temperaturnih mej. Obstoječi privzeti profili imajo lahko nemško podlago; pred uporabo jih preveri in ustrezno nastavi.</p>}
       <ul className="onb-units">
         {units.map((u) => (
           <li key={u.id} data-off={!u.on || undefined}>
@@ -175,7 +192,7 @@ function EquipmentStep({ pack, type, onBack, onDone }: { pack: PackSummary; type
             <div className="onb-unit-body">
               <input className="input" aria-label={tx('haccp.onb.nameFor', { kind: kindName(u.kind) })} placeholder={tx('haccp.onb.namePh')} value={u.name} maxLength={80} disabled={!u.on} onChange={(e) => set(u.id, { name: e.target.value })} />
               {u.id.startsWith('n') ? (
-                <select className="select" aria-label={tx('haccp.onb.kindOf')} value={u.kind} onChange={(e) => { const kind = e.target.value as EquipmentKind; set(u.id, { kind, limitProfileKey: DEFAULT_PROFILE[kind] }); }}>
+                <select className="select" aria-label={tx('haccp.onb.kindOf')} value={u.kind} onChange={(e) => { const kind = e.target.value as EquipmentKind; set(u.id, { kind, limitProfileKey: slStarter ? undefined : DEFAULT_PROFILE[kind] }); }}>
                   {EQUIPMENT_KINDS.map((k) => <option key={k} value={k}>{kindName(k)}</option>)}
                 </select>
               ) : (
@@ -188,7 +205,7 @@ function EquipmentStep({ pack, type, onBack, onDone }: { pack: PackSummary; type
           </li>
         ))}
       </ul>
-      <button type="button" className="btn onb-add" onClick={() => setUnits((us) => [...us, { id: `n${Date.now()}`, on: true, name: '', kind: 'fridge', limitProfileKey: 'chilled' }])}>
+      <button type="button" className="btn onb-add" onClick={() => setUnits((us) => [...us, { id: `n${Date.now()}`, on: true, name: '', kind: 'fridge', limitProfileKey: slStarter ? undefined : 'chilled' }])}>
         <Plus size={20} aria-hidden /> {tx('haccp.onb.addUnit')}
       </button>
       {error && <div className="alert alert-error" role="alert">{error}</div>}

@@ -27,7 +27,7 @@ export async function installPack(tx: Db, actor: Actor, pack: Pack, opts: Instal
   const org = actor.organizationId;
   // Two installs at once would race on template keys and equipment names.
   await sql`select pg_advisory_xact_lock(hashtext(${`haccp-pack:${org}`}))`.execute(tx);
-  const profiles = await ensureDefaultProfiles(tx, org, actor.userId);
+  const profiles = pack.key === 'sl_restaurant' ? 0 : await ensureDefaultProfiles(tx, org, actor.userId);
 
   let equipmentAdded = 0;
   const newEquipment: { id: string; kind: string }[] = [];
@@ -48,7 +48,7 @@ export async function installPack(tx: Db, actor: Actor, pack: Pack, opts: Instal
     if (equipmentIds.length) await tx.insertInto('check_template_equipment').values(equipmentIds.map((equipment_id) => ({ organization_id: org, template_id: templateId, equipment_id }))).onConflict((oc) => oc.doNothing()).execute();
   };
   // Every trade pack brings the common templates (Vorfall melden, Betriebsbegehung) with pack key 'common'.
-  const templates = pack.key === 'common' ? pack.templates.map((t) => ({ t, packKey: 'common' })) : [...pack.templates.map((t) => ({ t, packKey: pack.key as string })), ...commonPack.templates.map((t) => ({ t, packKey: 'common' }))];
+  const templates = pack.key === 'common' || pack.key === 'sl_restaurant' ? pack.templates.map((t) => ({ t, packKey: pack.key as string })) : [...pack.templates.map((t) => ({ t, packKey: pack.key as string })), ...commonPack.templates.map((t) => ({ t, packKey: 'common' }))];
   for (const [i, { t, packKey }] of templates.entries()) {
     const kinds = new Set<string>(t.equipmentKinds ?? []);
     const old = existing.get(t.key);
@@ -118,6 +118,8 @@ export async function installCommonForAll(db: Db) {
     .selectFrom('haccp_settings as s')
     .select('s.organization_id')
     .where('s.onboarded_at', 'is not', null)
+    // An explicit Slovenian starter does not silently receive the German-specific common audit.
+    .where(sql<boolean>`not exists (select 1 from pack_install p where p.organization_id = s.organization_id and p.pack_key = 'sl_restaurant')`)
     .where(sql<boolean>`(select count(*) from check_template t where t.organization_id = s.organization_id and t.key in (${sql.join(COMMON_TEMPLATE_KEYS)})) < ${COMMON_TEMPLATE_KEYS.length}`)
     .execute();
   for (const o of orgs) {

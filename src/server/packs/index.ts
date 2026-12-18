@@ -6,13 +6,14 @@ import { farmShopPack } from './farm-shop.ts';
 import { foodTruckPack } from './food-truck.ts';
 import { imbissPack } from './imbiss.ts';
 import { restaurantPack } from './restaurant.ts';
+import { slRestaurantPack } from './sl-restaurant.ts';
 import { testPack } from './test-pack.ts';
 import type { Pack, PackTemplate } from './types.ts';
 
 /** The seven business-type packs offered in the wizard (the test pack stays in tests and fixtures). */
 export const PACKS: Pack[] = [restaurantPack, imbissPack, foodTruckPack, bakeryPack, butcherPack, cateringPack, farmShopPack];
 
-export const packByKey = (key: string) => PACKS.find((p) => p.key === key);
+export const packByKey = (key: string) => (key === 'sl_restaurant' ? slRestaurantPack : PACKS.find((p) => p.key === key));
 
 /** The shipped German text of a template (for capture translations: only unchanged texts are translated). */
 export function packTemplate(packKey: string | null, templateKey: string): PackTemplate | null {

@@ -84,6 +84,13 @@ export const conceptRoutes: FastifyPluginAsyncZod = async (app) => {
 
   const lockedDraft = (tx: Db, org: string) => tx.selectFrom('haccp_concept_version').selectAll().where('organization_id', '=', org).where('status', '=', 'draft').forUpdate().executeTakeFirst();
 
+  // The Slovenian starter deliberately has no legal concept yet. Never substitute the German restaurant draft.
+  const starterPack = async (conn: Db, org: string, businessType: string | null | undefined) => {
+    const latest = await conn.selectFrom('pack_install').select('pack_key').where('organization_id', '=', org)
+      .where('pack_key', '!=', 'common').orderBy('installed_at', 'desc').orderBy('id', 'desc').executeTakeFirst();
+    return packByKey(latest?.pack_key === 'sl_restaurant' ? 'sl_restaurant' : (businessType ?? ''));
+  };
+
   app.get('/haccp/concept', { schema: { tags, summary: 'HACCP-Konzept: gültige Version, Entwurf, alle Versionen', response: { 200: conceptOverview } } }, async (req) => {
     const actor = allowed(req, 'read');
     const org = actor.organizationId;
@@ -100,7 +107,7 @@ export const conceptRoutes: FastifyPluginAsyncZod = async (app) => {
       draft: draft ? await dto(db, draft) : null,
       versions: rows.reverse().map((r) => ({ id: r.id, version: r.version, status: r.status, validFrom: r.valid_from, validUntil: until.get(r.id) ?? null, releasedAt: r.released_at?.toISOString() ?? null, releasedBy: r.releaser, changeNote: r.change_note })),
       templates,
-      starterAvailable: !!packByKey(settings?.business_type ?? '')?.conceptStarter.length,
+      starterAvailable: !!(await starterPack(db, org, settings?.business_type))?.conceptStarter.length,
     };
   });
 
@@ -127,7 +134,7 @@ export const conceptRoutes: FastifyPluginAsyncZod = async (app) => {
         scopeNote = src.scopeNote;
       } else if (req.body.from === 'starter') {
         const settings = await tx.selectFrom('haccp_settings').select('business_type').where('organization_id', '=', org).executeTakeFirst();
-        const pack = packByKey(settings?.business_type ?? '');
+        const pack = await starterPack(tx, org, settings?.business_type);
         if (!pack?.conceptStarter.length) throw new Problem(409, 'no-starter', 'Für Deinen Betrieb gibt es keine Startvorlage.', 'Wähle in der Einrichtung zuerst die Betriebsart.');
         const keys = await tx.selectFrom('check_template').select(['id', 'key']).where('organization_id', '=', org).where('archived_at', 'is', null).execute();
         steps = pack.conceptStarter.map((source) => {
