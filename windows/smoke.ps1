@@ -19,7 +19,12 @@ function Run-Backup([string]$destination) {
 function Start-App {
   $script:process = Start-Process $exe -PassThru -NoNewWindow -RedirectStandardInput $inputFile -RedirectStandardOutput $stdout -RedirectStandardError $stderr
   for ($i = 0; $i -lt 180; $i++) {
-    if ($script:process.HasExited) { throw "Launcher exited early ($($script:process.ExitCode))" }
+    if ($script:process.HasExited) {
+      $details = @()
+      if (Test-Path $stdout) { $details += Get-Content $stdout -Tail 35 }
+      if (Test-Path $stderr) { $details += Get-Content $stderr -Tail 35 }
+      throw "Launcher exited early ($($script:process.ExitCode)): $($details -join ' | ')"
+    }
     try {
       $result = Invoke-WebRequest 'http://127.0.0.1:3400/api/v1/health' -TimeoutSec 2 -UseBasicParsing
       if ($result.StatusCode -eq 200 -and (Test-Path "$data/postgres/PG_VERSION") -and (Test-Path "$data/secrets.json")) { return }
