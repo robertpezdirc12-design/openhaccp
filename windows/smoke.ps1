@@ -77,6 +77,11 @@ try {
   $restoreLocal = Join-Path $env:RUNNER_TEMP 'openhaccp-smoke-restored-user'
   $restoreData = Join-Path $restoreLocal 'OpenHACCP'
   New-Item -ItemType Directory -Force $restoreData | Out-Null
+  # ZIP does not preserve NTFS ACLs. Give only the current Windows user explicit
+  # inheritable access before extraction, as a clean user-owned restore directory needs.
+  $sid = [System.Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+  & icacls.exe $restoreData /grant "*${sid}:(OI)(CI)F" | Out-Host
+  if ($LASTEXITCODE -ne 0) { throw 'Could not grant the test user access to the isolated restore directory' }
   [System.IO.Compression.ZipFile]::ExtractToDirectory($backup, $restoreData)
   if ((Get-Content "$restoreData/secrets.json" -Raw) -ne $secrets) { throw 'Backup did not preserve the keys' }
   if ((Get-Content "$restoreData/files/smoke-attachment.txt" -Raw).Trim() -ne 'backup attachment') { throw 'Backup did not preserve attachments' }
