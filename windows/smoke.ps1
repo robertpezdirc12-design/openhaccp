@@ -17,6 +17,10 @@ function Run-Backup([string]$destination) {
   $p = Start-Process $exe -ArgumentList @('--backup', ('"' + $destination + '"')) -PassThru -Wait -NoNewWindow -RedirectStandardInput $inputFile -RedirectStandardOutput $backupOut -RedirectStandardError $backupErr
   return $p.ExitCode
 }
+function Run-Restore([string]$source, [string]$parent) {
+  $p = Start-Process $exe -ArgumentList @('--restore', ('"' + $source + '"'), ('"' + $parent + '"')) -PassThru -Wait -NoNewWindow -RedirectStandardInput $inputFile -RedirectStandardOutput $backupOut -RedirectStandardError $backupErr
+  return $p.ExitCode
+}
 function Start-App {
   $script:process = Start-Process $exe -PassThru -NoNewWindow -RedirectStandardInput $inputFile -RedirectStandardOutput $stdout -RedirectStandardError $stderr
   for ($i = 0; $i -lt 180; $i++) {
@@ -76,13 +80,20 @@ try {
   # Restore into a different, empty test directory; never overwrite the original installation.
   $restoreLocal = Join-Path $env:RUNNER_TEMP 'openhaccp-smoke-restored-user'
   $restoreData = Join-Path $restoreLocal 'OpenHACCP'
-  New-Item -ItemType Directory -Force $restoreData | Out-Null
-  # ZIP does not preserve NTFS ACLs. Give only the current Windows user explicit
-  # inheritable access before extraction, as a clean user-owned restore directory needs.
-  $sid = [System.Security.Principal.WindowsIdentity]::GetCurrent().User.Value
-  & icacls.exe $restoreData /grant "*${sid}:(OI)(CI)F" | Out-Host
-  if ($LASTEXITCODE -ne 0) { throw 'Could not grant the test user access to the isolated restore directory' }
-  [System.IO.Compression.ZipFile]::ExtractToDirectory($backup, $restoreData)
+  New-Item -ItemType Directory -Force $restoreLocal | Out-Null
+  if ((Run-Restore $backup $restoreLocal) -ne 0) { throw ("Restore failed: " + (Get-Content $backupErr -Raw)) }
+  # Never replace an existing target, even when it was restored by this program.
+  if ((Run-Restore $backup $restoreLocal) -eq 0) { throw 'Restore must not overwrite existing data' }
+  if ((Get-Content "$restoreData/secrets.json" -Raw) -ne $secrets) { throw 'Second restore changed the keys' }
+  # A ZIP with a traversal entry must be rejected without creating an installation or escaping the destination.
+  $bad = Join-Path $env:RUNNER_TEMP 'openhaccp-malicious.zip'
+  Copy-Item $backup $bad
+  $evil = [System.IO.Compression.ZipFile]::Open($bad, [System.IO.Compression.ZipArchiveMode]::Update)
+  try { [void]$evil.CreateEntry('../openhaccp-escape.txt') } finally { $evil.Dispose() }
+  $badParent = Join-Path $env:RUNNER_TEMP 'openhaccp-bad-restore'
+  New-Item -ItemType Directory -Force $badParent | Out-Null
+  if ((Run-Restore $bad $badParent) -eq 0 -or (Test-Path "$badParent/OpenHACCP") -or (Test-Path "$env:RUNNER_TEMP/openhaccp-escape.txt")) { throw 'Unsafe archive was not rejected' }
+  if (@(Get-ChildItem $badParent -Force).Count -ne 0) { throw 'Failed restore left temporary files' }
   if ((Get-Content "$restoreData/secrets.json" -Raw) -ne $secrets) { throw 'Backup did not preserve the keys' }
   if ((Get-Content "$restoreData/files/smoke-attachment.txt" -Raw).Trim() -ne 'backup attachment') { throw 'Backup did not preserve attachments' }
   @("Original attributes: $((Get-Item "$data/postgres/global/pg_control").Attributes)", (icacls "$data/postgres/global/pg_control"), "Restored attributes: $((Get-Item "$restoreData/postgres/global/pg_control").Attributes)", (icacls "$restoreData/postgres/global/pg_control")) | Set-Content $aclLog
