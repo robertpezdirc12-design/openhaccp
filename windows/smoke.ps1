@@ -17,8 +17,8 @@ function Run-Backup([string]$destination) {
   $p = Start-Process $exe -ArgumentList @('--backup', ('"' + $destination + '"')) -PassThru -Wait -NoNewWindow -RedirectStandardInput $inputFile -RedirectStandardOutput $backupOut -RedirectStandardError $backupErr
   return $p.ExitCode
 }
-function Run-Restore([string]$source, [string]$parent) {
-  $p = Start-Process $exe -ArgumentList @('--restore', ('"' + $source + '"'), ('"' + $parent + '"')) -PassThru -Wait -NoNewWindow -RedirectStandardInput $inputFile -RedirectStandardOutput $backupOut -RedirectStandardError $backupErr
+function Run-Restore([string]$source, [string]$parent, [string]$option = '--restore') {
+  $p = Start-Process $exe -ArgumentList @($option, ('"' + $source + '"'), ('"' + $parent + '"')) -PassThru -Wait -NoNewWindow -RedirectStandardInput $inputFile -RedirectStandardOutput $backupOut -RedirectStandardError $backupErr
   return $p.ExitCode
 }
 function Start-App {
@@ -75,8 +75,48 @@ try {
   $archive = [System.IO.Compression.ZipFile]::OpenRead($backup)
   try {
     $entries = @($archive.Entries | ForEach-Object { $_.FullName })
-    if ('secrets.json' -notin $entries -or 'postgres/PG_VERSION' -notin $entries -or ($entries | Where-Object { $_ -like 'versions/*' })) { throw 'Backup has missing data or contains replaceable program files' }
+    if ('__openhaccp_backup_manifest_v1.txt' -notin $entries -or 'secrets.json' -notin $entries -or 'postgres/PG_VERSION' -notin $entries -or ($entries | Where-Object { $_ -like 'versions/*' })) { throw 'Backup has missing data or contains replaceable program files' }
+    $entryName = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes('files/smoke-attachment.txt'))
+    $reader = [IO.StreamReader]::new($archive.GetEntry('__openhaccp_backup_manifest_v1.txt').Open())
+    try { $manifest = $reader.ReadToEnd() } finally { $reader.Dispose() }
+    $line = ($manifest -split "`n" | Where-Object { $_.EndsWith("`t$entryName") })
+    if (@($line).Count -ne 1) { throw 'Attachment missing from integrity manifest' }
+    $fields = $line -split "`t"
+    if ($fields[2] -ne (Get-FileHash -Algorithm SHA256 "$data/files/smoke-attachment.txt").Hash.ToLowerInvariant()) { throw 'Manifest checksum differs from Windows SHA256' }
   } finally { $archive.Dispose() }
+  # A same-size modification with a valid ZIP entry must fail checksum verification.
+  $damaged = Join-Path $env:RUNNER_TEMP 'openhaccp-damaged.zip'
+  Copy-Item $backup $damaged
+  $modified = [System.IO.Compression.ZipFile]::Open($damaged, [System.IO.Compression.ZipArchiveMode]::Update)
+  try {
+    $bytes = [IO.File]::ReadAllBytes("$data/files/smoke-attachment.txt")
+    $bytes[0] = $bytes[0] -bxor 1
+    $modified.GetEntry('files/smoke-attachment.txt').Delete()
+    $stream = $modified.CreateEntry('files/smoke-attachment.txt').Open()
+    try { $stream.Write($bytes, 0, $bytes.Length) } finally { $stream.Dispose() }
+  } finally { $modified.Dispose() }
+  $damagedParent = Join-Path $env:RUNNER_TEMP 'openhaccp-damaged-restore'
+  New-Item -ItemType Directory -Force $damagedParent | Out-Null
+  if ((Run-Restore $damaged $damagedParent) -eq 0 -or @(Get-ChildItem $damagedParent -Force).Count -ne 0) { throw 'Changed content must fail without leaving a restore' }
+  if ((Run-Restore $damaged $damagedParent '--restore-legacy') -eq 0 -or @(Get-ChildItem $damagedParent -Force).Count -ne 0) { throw 'Legacy mode must not bypass an existing manifest' }
+  # A removed ordinary file must also be detected, even though the ZIP remains valid.
+  $missing = Join-Path $env:RUNNER_TEMP 'openhaccp-missing.zip'
+  Copy-Item $backup $missing
+  $incomplete = [System.IO.Compression.ZipFile]::Open($missing, [System.IO.Compression.ZipArchiveMode]::Update)
+  try { $incomplete.GetEntry('files/smoke-attachment.txt').Delete() } finally { $incomplete.Dispose() }
+  $missingParent = Join-Path $env:RUNNER_TEMP 'openhaccp-missing-restore'
+  New-Item -ItemType Directory -Force $missingParent | Out-Null
+  if ((Run-Restore $missing $missingParent) -eq 0 -or @(Get-ChildItem $missingParent -Force).Count -ne 0) { throw 'Missing file must fail without leaving a restore' }
+  # Older backups lack a manifest: explicit opt-in is required and does not claim verification.
+  $legacy = Join-Path $env:RUNNER_TEMP 'openhaccp-legacy.zip'
+  Copy-Item $backup $legacy
+  $old = [System.IO.Compression.ZipFile]::Open($legacy, [System.IO.Compression.ZipArchiveMode]::Update)
+  try { $old.GetEntry('__openhaccp_backup_manifest_v1.txt').Delete() } finally { $old.Dispose() }
+  $legacyParent = Join-Path $env:RUNNER_TEMP 'openhaccp-legacy-restore'
+  New-Item -ItemType Directory -Force $legacyParent | Out-Null
+  if ((Run-Restore $legacy $legacyParent) -eq 0 -or @(Get-ChildItem $legacyParent -Force).Count -ne 0) { throw 'Legacy restore needs explicit opt-in' }
+  if ((Run-Restore $legacy $legacyParent '--restore-legacy') -ne 0) { throw ("Explicit legacy restore failed: " + (Get-Content $backupErr -Raw)) }
+  if ((Get-Content "$legacyParent/OpenHACCP/secrets.json" -Raw) -ne $secrets) { throw 'Legacy restore lost the keys' }
   # Restore into a different, empty test directory; never overwrite the original installation.
   $restoreLocal = Join-Path $env:RUNNER_TEMP 'openhaccp-smoke-restored-user'
   $restoreData = Join-Path $restoreLocal 'OpenHACCP'

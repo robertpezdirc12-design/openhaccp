@@ -15,12 +15,13 @@ internal static class Launcher
         Console.OutputEncoding = Encoding.UTF8;
         if (args.Length == 1 && args[0] == "--help")
         {
-            Console.WriteLine("OpenHACCP: samodejna lokalna namestitev brez Dockerja in ločene namestitve PostgreSQL.\n\n--backup [pot.zip]  Ob ustavljeni aplikaciji ustvari nešifrirano varnostno kopijo.\nBrez poti odpre okno za izbiro datoteke.\n\n--restore [pot.zip prazna-mapa]  Pripravi kopijo v novi ločeni mapi OpenHACCP; ničesar ne prepiše.\nBrez poti odpre izbirni okni.");
+            Console.WriteLine("OpenHACCP: samodejna lokalna namestitev brez Dockerja in ločene namestitve PostgreSQL.\n\n--backup [pot.zip]  Ob ustavljeni aplikaciji ustvari nešifrirano varnostno kopijo.\nBrez poti odpre okno za izbiro datoteke.\n\n--restore [pot.zip prazna-mapa]  Pripravi kopijo v novi ločeni mapi OpenHACCP; ničesar ne prepiše.\nBrez poti odpre izbirni okni.\n--restore-legacy pot.zip prazna-mapa  Izrecna obnova stare kopije brez preverjanja kontrolnih vsot.");
             return 0;
         }
         bool backup = args.Length > 0 && args[0] == "--backup";
-        bool restore = args.Length > 0 && args[0] == "--restore";
-        if ((!backup && !restore && args.Length != 0) || (backup && args.Length > 2) || (restore && args.Length != 1 && args.Length != 3)) { Console.Error.WriteLine("Neznana možnost. Uporabi --help."); return 2; }
+        bool legacyRestore = args.Length > 0 && args[0] == "--restore-legacy";
+        bool restore = args.Length > 0 && (args[0] == "--restore" || legacyRestore);
+        if ((!backup && !restore && args.Length != 0) || (backup && args.Length > 2) || (restore && args.Length != 1 && args.Length != 3) || (legacyRestore && args.Length != 3)) { Console.Error.WriteLine("Neznana možnost. Uporabi --help."); return 2; }
         string local = Environment.GetEnvironmentVariable("LOCALAPPDATA");
         if (String.IsNullOrWhiteSpace(local)) local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
         string data = Path.Combine(local, "OpenHACCP");
@@ -34,9 +35,9 @@ internal static class Launcher
                 if (source == null) { Console.WriteLine("Obnova preklicana."); return 0; }
                 string parent = args.Length == 3 ? args[2] : Restore.ChooseParent();
                 if (parent == null) { Console.WriteLine("Obnova preklicana."); return 0; }
-                string target = Restore.ToNewDirectory(source, parent, data);
+                string target = Restore.ToNewDirectory(source, parent, data, legacyRestore, args.Length == 1);
                 Console.WriteLine("Kopija je pripravljena v novi mapi: " + target);
-                Console.WriteLine("Obnova ni preverila vsebine ali pravilnosti zbirke. Preizkusi jo ločeno.");
+                Console.WriteLine("Kontrolne vsote ne dokazujejo izvora ali pravilnosti zbirke. Preizkusi jo ločeno.");
                 Console.WriteLine("Za preizkus nastavi LOCALAPPDATA na " + Path.GetFullPath(parent) + " in nato zaženi OpenHACCP.exe.");
                 Console.WriteLine("Ne prepisuj obstoječih podatkov; preveri tudi novejši dnevnik izbrisov osebnih podatkov.");
                 return 0;
@@ -144,6 +145,8 @@ internal static class Launcher
         string secrets = Path.Combine(root, "secrets.json");
         if (!File.Exists(Path.Combine(database, "PG_VERSION")) || !File.Exists(secrets))
             throw new IOException("Podatkovna zbirka ali ključi manjkajo. Najprej preveri namestitev.");
+        if (File.Exists(Path.Combine(root, BackupIntegrity.ManifestName)) || Directory.Exists(Path.Combine(root, BackupIntegrity.ManifestName)))
+            throw new IOException("Rezervirano ime kontrolnega seznama že obstaja v podatkovni mapi.");
         if (File.Exists(Path.Combine(database, "postmaster.pid")))
             throw new IOException("PostgreSQL se morda še izvaja ali ni bil pravilno ustavljen. Kopija ni ustvarjena; preveri stanje zbirke.");
         bool created = false;
@@ -152,7 +155,12 @@ internal static class Launcher
             using (var output = new FileStream(target, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None))
             {
                 created = true;
-                using (var archive = new ZipArchive(output, ZipArchiveMode.Create, true)) AddDirectory(archive, root, "");
+                using (var archive = new ZipArchive(output, ZipArchiveMode.Create, true))
+                {
+                    var manifest = new BackupIntegrity.Writer();
+                    AddDirectory(archive, root, "", manifest);
+                    manifest.Finish(archive);
+                }
                 output.Flush(true);
             }
         }
@@ -163,7 +171,7 @@ internal static class Launcher
         }
     }
 
-    private static void AddDirectory(ZipArchive archive, string dir, string relative)
+    private static void AddDirectory(ZipArchive archive, string dir, string relative, BackupIntegrity.Writer manifest)
     {
         RejectReparse(dir);
         foreach (string child in Directory.GetDirectories(dir))
@@ -172,14 +180,33 @@ internal static class Launcher
             if (relative == "" && name.Equals("versions", StringComparison.OrdinalIgnoreCase)) continue;
             string entry = relative + name + "/";
             archive.CreateEntry(entry);
-            AddDirectory(archive, child, entry);
+            manifest.Directory(entry);
+            AddDirectory(archive, child, entry, manifest);
         }
         foreach (string file in Directory.GetFiles(dir))
         {
             string name = Path.GetFileName(file);
             if (relative == "" && (name.Equals("postgres.log", StringComparison.OrdinalIgnoreCase) || name.Equals("initdb-password.tmp", StringComparison.OrdinalIgnoreCase))) continue;
             RejectReparse(file);
-            archive.CreateEntryFromFile(file, relative + name, CompressionLevel.Optimal);
+            string entryName = relative + name;
+            var entry = archive.CreateEntry(entryName, CompressionLevel.Optimal);
+            using (var input = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.Read))
+            using (var output = entry.Open())
+            using (var hash = SHA256.Create())
+            {
+                var buffer = new byte[81920];
+                long length = 0;
+                int read;
+                while ((read = input.Read(buffer, 0, buffer.Length)) > 0)
+                {
+                    hash.TransformBlock(buffer, 0, read, buffer, 0);
+                    output.Write(buffer, 0, read);
+                    length += read;
+                }
+                hash.TransformFinalBlock(new byte[0], 0, 0);
+                if (length != input.Length) throw new IOException("Datoteka se je med kopiranjem spremenila: " + file);
+                manifest.File(entryName, length, hash.Hash);
+            }
         }
     }
 
