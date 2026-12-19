@@ -325,7 +325,7 @@ export async function dailyReport(db: Db, org: OrgRow, now: Date, today: string,
     .where('valid_until', '<=', addDays(today, 30))
     .orderBy('valid_until')
     .execute();
-  const settings = await db.selectFrom('haccp_settings').select(['ifsg_instruction_months', 'lmhv_refresh_months']).where('organization_id', '=', org.id).executeTakeFirst();
+  const settings = await db.selectFrom('haccp_settings').select(['ifsg_instruction_months', 'lmhv_refresh_months', 'staff_due_mode']).where('organization_id', '=', org.id).executeTakeFirst();
   const staff = await db.selectFrom('person').select(['id', 'initials', 'first_name', 'last_name']).where('organization_id', '=', org.id).where('is_staff', '=', true).where('staff_active', '=', true).where('status', '=', 'active').where('anonymised_at', 'is', null).execute();
   const records = staff.length ? await db.selectFrom('staff_record').select(['person_id', 'kind', 'done_on', 'next_due_on', 'exempt']).where('organization_id', '=', org.id).execute() : [];
   const staffLines = (lang: UiLang) => {

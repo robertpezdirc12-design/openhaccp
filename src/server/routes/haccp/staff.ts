@@ -40,7 +40,7 @@ const none = z.object({}).optional();
 
 type PersonRow = Selectable<Database['person']>;
 type RecordRow = Selectable<Database['staff_record']>;
-type Settings = { ifsg_instruction_months: number; lmhv_refresh_months: number | null; updated_at: Date };
+type Settings = { staff_due_mode: 'german' | 'manual'; ifsg_instruction_months: number; lmhv_refresh_months: number | null; updated_at: Date };
 
 const INITIALS = /^\p{L}[\p{L}.\- ]{0,5}$/u;
 const SLOT_COLUMN = { certificate: 'file_id', signature: 'signature_file_id' } as const;
@@ -50,8 +50,9 @@ const sniff = (b: Buffer) => MAGIC.find(([, m]) => m.every((x, i) => b[i] === x)
 const EXT: Record<string, string> = { 'application/pdf': 'pdf', 'image/png': 'png', 'image/jpeg': 'jpg' };
 
 /** Due date of one record: hand-set, else computed for IfSG instruction (§ 43 Abs. 4) and LMHV (only with a set interval). */
-export function recordNextDue(r: Pick<RecordRow, 'kind' | 'done_on' | 'next_due_on' | 'exempt'>, s: Pick<Settings, 'ifsg_instruction_months' | 'lmhv_refresh_months'>) {
+export function recordNextDue(r: Pick<RecordRow, 'kind' | 'done_on' | 'next_due_on' | 'exempt'>, s: Pick<Settings, 'ifsg_instruction_months' | 'lmhv_refresh_months'> & Partial<Pick<Settings, 'staff_due_mode'>>) {
   if (r.next_due_on) return r.next_due_on;
+  if (s.staff_due_mode === 'manual') return null;
   if (r.kind === 'ifsg_instruction') return addMonths(r.done_on, s.ifsg_instruction_months);
   if (r.kind === 'lmhv_training' && !r.exempt && s.lmhv_refresh_months) return addMonths(r.done_on, s.lmhv_refresh_months);
   return null;
@@ -80,7 +81,7 @@ const recordDto = (r: RecordRow, s: Settings) => ({
   updatedAt: (r.updated_at as Date).toISOString(),
 });
 
-const settingsDto = (s: Settings) => ({ ifsgInstructionMonths: s.ifsg_instruction_months as 12 | 24, lmhvRefreshMonths: s.lmhv_refresh_months, version: versionOf(s.updated_at), updatedAt: s.updated_at.toISOString() });
+const settingsDto = (s: Settings) => ({ dueMode: s.staff_due_mode, ifsgInstructionMonths: s.ifsg_instruction_months as 12 | 24, lmhvRefreshMonths: s.lmhv_refresh_months, version: versionOf(s.updated_at), updatedAt: s.updated_at.toISOString() });
 
 export const staffRoutes: FastifyPluginAsyncZod = async (app) => {
   const { db } = app;
@@ -89,8 +90,8 @@ export const staffRoutes: FastifyPluginAsyncZod = async (app) => {
   app.addContentTypeParser('application/octet-stream', { parseAs: 'buffer', bodyLimit: MAX_FILE_BYTES }, (_req, body, done) => done(null, body));
 
   async function settingsOf(d: Db, org: string): Promise<Settings> {
-    const s = await d.selectFrom('haccp_settings').select(['ifsg_instruction_months', 'lmhv_refresh_months', 'updated_at']).where('organization_id', '=', org).executeTakeFirst();
-    return (s as Settings | undefined) ?? { ifsg_instruction_months: 24, lmhv_refresh_months: null, updated_at: new Date(0) };
+    const s = await d.selectFrom('haccp_settings').select(['ifsg_instruction_months', 'lmhv_refresh_months', 'staff_due_mode', 'updated_at']).where('organization_id', '=', org).executeTakeFirst();
+    return (s as Settings | undefined) ?? { staff_due_mode: 'german', ifsg_instruction_months: 24, lmhv_refresh_months: null, updated_at: new Date(0) };
   }
 
   /** Staff persons of the organisation (not archived, not anonymised), each with its records and linked account. */
@@ -131,7 +132,7 @@ export const staffRoutes: FastifyPluginAsyncZod = async (app) => {
       userId: user?.id ?? null,
       userName: user?.name ?? null,
       due: kindStates(records, settings, today),
-      certificateWarning: certificateWarning(records, p.employed_from),
+      certificateWarning: settings.staff_due_mode !== 'manual' && certificateWarning(records, p.employed_from),
       version: versionOf(p.updated_at as Date),
       updatedAt: (p.updated_at as Date).toISOString(),
     };
@@ -207,10 +208,10 @@ export const staffRoutes: FastifyPluginAsyncZod = async (app) => {
     const b = req.body;
     const s = await db.transaction().execute(async (tx) => {
       await tx.insertInto('haccp_settings').values({ organization_id: actor.organizationId }).onConflict((oc) => oc.column('organization_id').doNothing()).execute();
-      const before = await tx.selectFrom('haccp_settings').select(['ifsg_instruction_months', 'lmhv_refresh_months', 'updated_at']).where('organization_id', '=', actor.organizationId).forUpdate().executeTakeFirstOrThrow();
+      const before = await tx.selectFrom('haccp_settings').select(['ifsg_instruction_months', 'lmhv_refresh_months', 'staff_due_mode', 'updated_at']).where('organization_id', '=', actor.organizationId).forUpdate().executeTakeFirstOrThrow();
       assertIfMatch(req, versionOf(before.updated_at as Date));
-      const values = { ...(b.ifsgInstructionMonths !== undefined ? { ifsg_instruction_months: b.ifsgInstructionMonths } : {}), ...(b.lmhvRefreshMonths !== undefined ? { lmhv_refresh_months: b.lmhvRefreshMonths } : {}) };
-      const after = await tx.updateTable('haccp_settings').set({ ...values, updated_at: new Date() }).where('organization_id', '=', actor.organizationId).returning(['ifsg_instruction_months', 'lmhv_refresh_months', 'updated_at']).executeTakeFirstOrThrow();
+      const values = { ...(b.dueMode !== undefined ? { staff_due_mode: b.dueMode } : {}), ...(b.ifsgInstructionMonths !== undefined ? { ifsg_instruction_months: b.ifsgInstructionMonths } : {}), ...(b.lmhvRefreshMonths !== undefined ? { lmhv_refresh_months: b.lmhvRefreshMonths } : {}) };
+      const after = await tx.updateTable('haccp_settings').set({ ...values, updated_at: new Date() }).where('organization_id', '=', actor.organizationId).returning(['ifsg_instruction_months', 'lmhv_refresh_months', 'staff_due_mode', 'updated_at']).executeTakeFirstOrThrow();
       await audit(tx, actor.organizationId, actor, { action: 'haccp_settings.updated', entityType: 'organization', entityId: actor.organizationId, diff: diffOf(before as Record<string, unknown>, values) });
       return after as Settings;
     });

@@ -4,6 +4,7 @@ import type { ConceptOverview } from '../../../../shared/haccp/concept.ts';
 import type { HaccpSettings, SlTemplateReview, Template } from '../../../../shared/haccp/plan.ts';
 import { useText } from '../../../lang/index.ts';
 import { api } from '../../../lib/api.ts';
+import { UniversalBasics } from '../slovenia/UniversalBasics.tsx';
 
 /** Factual prompts, not a compliance or food-safety assessment. */
 export function SlovenianReview({ templates, canReadConcept }: { templates: Template[]; canReadConcept: boolean }) {
@@ -19,6 +20,7 @@ export function SlovenianReview({ templates, canReadConcept }: { templates: Temp
       <h2 id="sl-review-heading">{tx('haccp.slReview.title')}</h2>
       <p>{tx('haccp.slReview.intro')}</p>
       <p>{tx('haccp.slReview.customize')}</p>
+      <UniversalBasics templates={templates} />
       {canReadConcept && concept.data && !concept.data.current && <p><Link to="/haccp-konzept">{tx('haccp.slReview.noConcept')} {tx('haccp.slReview.conceptLink')}</Link></p>}
       {settings.data && !settings.data.allergenJurisdiction && <p><Link to="/plan/einstellungen">{tx('haccp.slReview.noCountry')} {tx('haccp.slReview.countryLink')}</Link></p>}
       {(review.isError || settings.isError || (canReadConcept && concept.isError)) && <p role="alert">{tx('haccp.slReview.error')}</p>}

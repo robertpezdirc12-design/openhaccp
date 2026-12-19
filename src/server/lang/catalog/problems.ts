@@ -11,6 +11,11 @@ export const PROBLEM_TEXTS: readonly (readonly [string, string, string])[] = [
   ['Prüfe die Gültigkeitsdaten oder wähle nur Gerichte mit aktuell gültigen Angaben.', 'Check the validity dates or select only dishes with currently valid information.', 'Preveri datume veljavnosti ali izberi samo jedi s trenutno veljavnimi podatki.'],
   ['Zu viele Gerichte für einen vollständigen Export.', 'Too many dishes for a complete export.', 'Preveč jedi za popoln izvoz.'],
   ['Wähle höchstens 1000 Gerichte für den Export.', 'Select at most 1000 dishes for export.', 'Za izvoz izberi največ 1000 jedi.'],
+  ['Der Entwurf wurde ersetzt.', 'The draft has been replaced.', 'Osnutek je bil zamenjan.'],
+  ['Lade die Seite neu.', 'Reload the page.', 'Ponovno naloži stran.'],
+  ['Die Prozessauswahl wurde geändert.', 'The process selection has changed.', 'Izbor postopkov je bil spremenjen.'],
+  ['Lade die Seite neu und prüfe die Auswahl.', 'Reload the page and check the selection.', 'Ponovno naloži stran in preveri izbor.'],
+  ['Prozess doppelt ausgewählt.', 'A process was selected twice.', 'Postopek je izbran dvakrat.'],
   // Platform: sign-in, sessions, access
   ['Bitte melde Dich an.', 'Please sign in.', 'Prijavi se.'],
   ['Dafür fehlt Dir die Berechtigung.', 'You do not have permission for this.', 'Za to nimaš dovoljenja.'],

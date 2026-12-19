@@ -2,7 +2,7 @@ import type { FastifyRequest } from 'fastify';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { addDays } from '../../../shared/dates.ts';
-import { conceptDraftCreate, conceptDraftSave, conceptOverview, conceptRelease, conceptVersion, type ConceptStep, type ConceptVersion } from '../../../shared/haccp/concept.ts';
+import { conceptDraftCreate, conceptDraftSave, conceptFlowSelection, conceptOverview, conceptRelease, conceptVersion, type ConceptStep, type ConceptVersion } from '../../../shared/haccp/concept.ts';
 import { audit } from '../../audit.ts';
 import { requireActor } from '../../auth/session.ts';
 import { config } from '../../config.ts';
@@ -151,6 +151,31 @@ export const conceptRoutes: FastifyPluginAsyncZod = async (app) => {
     return one(db, actor, id);
   });
 
+  // The worklist has its own revision and is never included in a released plan or PDF.
+  app.get('/haccp/concept/draft/flow-selection', { schema: { tags, summary: 'Prozessauswahl im Entwurf', response: { 200: conceptFlowSelection } } }, async (req) => {
+    const actor = allowed(req, 'read');
+    const draft = await db.selectFrom('haccp_concept_version').select('id').where('organization_id', '=', actor.organizationId).where('status', '=', 'draft').executeTakeFirst();
+    if (!draft) throw noDraft();
+    const row = await db.selectFrom('haccp_concept_flow_selection').select(['selected', 'revision']).where('concept_version_id', '=', draft.id).executeTakeFirst();
+    return conceptFlowSelection.parse({ draftId: draft.id, selected: row?.selected ?? [], revision: row?.revision ?? 0 });
+  });
+
+  app.put('/haccp/concept/draft/flow-selection', { schema: { tags, summary: 'Prozessauswahl speichern', body: conceptFlowSelection, response: { 200: conceptFlowSelection } } }, async (req) => {
+    const actor = allowed(req, 'write');
+    return db.transaction().execute(async (tx) => {
+      const draft = await lockedDraft(tx, actor.organizationId);
+      if (!draft) throw noDraft();
+      if (draft.id !== req.body.draftId) throw new Problem(409, 'draft-changed', 'Der Entwurf wurde ersetzt.', 'Lade die Seite neu.');
+      const current = await tx.selectFrom('haccp_concept_flow_selection').select(['selected', 'revision']).where('concept_version_id', '=', draft.id).executeTakeFirst();
+      if ((current?.revision ?? 0) !== req.body.revision) throw new Problem(412, 'stale', 'Die Prozessauswahl wurde geändert.', 'Lade die Seite neu und prüfe die Auswahl.');
+      const revision = (current?.revision ?? 0) + 1;
+      const selected = req.body.selected;
+      await tx.insertInto('haccp_concept_flow_selection').values({ concept_version_id: draft.id, selected, revision }).onConflict((oc) => oc.column('concept_version_id').doUpdateSet({ selected, revision })).execute();
+      await audit(tx, actor.organizationId, actor, { action: 'haccp_concept.flow_selection_saved', entityType: 'haccp_concept', entityId: draft.id, diff: { selected: [current?.selected ?? [], selected] } });
+      return { draftId: draft.id, selected, revision };
+    });
+  });
+
   app.put('/haccp/concept/draft', { schema: { tags, summary: 'Entwurf speichern (If-Match)', body: conceptDraftSave, response: { 200: conceptVersion } } }, async (req, reply) => {
     const actor = allowed(req, 'write');
     const org = actor.organizationId;
@@ -202,6 +227,8 @@ export const conceptRoutes: FastifyPluginAsyncZod = async (app) => {
       if (validFrom < (await orgToday(tx, org))) throw invalid('validFrom', 'Gültig ab darf nicht in der Vergangenheit liegen.');
       const last = await tx.selectFrom('haccp_concept_version').select((eb) => eb.fn.max('valid_from').as('v')).where('organization_id', '=', org).where('status', '=', 'released').executeTakeFirst();
       if (last?.v && validFrom < last.v) throw invalid('validFrom', 'Gültig ab darf nicht vor der letzten Freigabe liegen.');
+      // An unimported worklist is not part of a released plan.
+      await tx.deleteFrom('haccp_concept_flow_selection').where('concept_version_id', '=', d.id).execute();
       // One statement: the guard still sees status 'draft' in OLD.
       await tx.updateTable('haccp_concept_version').set({ status: 'released', released_at: new Date(), released_by: actor.userId, valid_from: validFrom }).where('id', '=', d.id).where('status', '=', 'draft').execute();
       await audit(tx, org, actor, { action: 'haccp_concept.released', entityType: 'haccp_concept', entityId: d.id, diff: { version: [null, d.version], validFrom: [null, validFrom] } });

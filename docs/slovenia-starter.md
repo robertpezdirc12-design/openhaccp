@@ -93,3 +93,23 @@ Uporabnik s pravico za urejanje načrta lahko odpre **Načrt → Predloge**, izb
 Če drug uporabnik med urejanjem shrani novo različico predloge, aplikacija opozori na konflikt namesto tihega prepisovanja. Pred ponovnim nalaganjem si uporabnik lahko shrani neshranjeno besedilo. Starejši API-odjemalci brez podatka o pričakovani različici ostanejo združljivi, vendar take zaščite ne dobijo. Samostojna prilagoditev ni pravno potrdilo; primernost meril in postopkov je treba strokovno preveriti.
 
 Pri besedilnih poljih lahko uporabnik določi največjo dolžino (1–2000 znakov). Pri predlogah, ki so bile ustvarjene z zunanjim API in hkrati vsebujejo profil ter lastne temperaturne vrednosti, urejevalnik zdaj pokaže tudi te vrednosti in jih ne odstrani ob nepovezani spremembi. Prednost ima profil naprave, nato imenovani profil, nato lastne vrednosti; manjkajoči imenovani profil povzroči napako, ne tihega preklopa. Namerno spreminjanje vrste omejitve spremeni to nastavitev in zahteva ponoven pregled.
+
+### Skupna slovenska osnova za bare in restavracije
+
+Pri izrecni izbiri slovenskega začetnega paketa je v čarovniku in pregledu predlog na voljo skupen informativni pregled glavnih področij: registracija, higiena in usposabljanje, postopki po načelih HACCP, sledljivost ter informacije o živilih in alergenih. Povezave vodijo do uradnih virov, pri nameščenem paketu tudi do povezanih predlog. Pregled ni seznam vseh veljavnih obveznosti in prisotnost predloge ne pomeni izpolnjevanja zahtev.
+
+Isti osnovni predpisi veljajo za primerljive živilske dejavnosti, vendar se njihova uporaba razlikuje glede na dejanska živila in postopke; denimo pogrevanja ali lastne dostave ni mogoče zahtevati kot izveden postopek v obratu, ki ju nima. Številčne meje in urniki niso univerzalno določeni s tem paketom. Samostojna nastanitev brez živilskega obrata se obravnava ločeno.
+
+### Ročni kadrovski opomniki za Slovenijo
+
+V **Ekipa → razmiki** lahko pooblaščena oseba izrecno izbere **Ročni opomniki (npr. Slovenija)**. Nastavitev je neodvisna od jezika, paketa in države alergenov; obstoječi in novi obrati zaradi združljivosti obdržijo nemški model, dokler ga uporabnik ne spremeni. Sprememba je zabeležena v revizijski sledi, starih dokazil in datumov ne izbriše, vrnitev na nemški način pa ponovno uporabi nemške izračune.
+
+V ročnem načinu pregledi, števec in obvestila ne prikazujejo manjkajočih nemških dokazil ali nemških samodejnih rokov. Spremljajo le ročno vnesene roke pod **Drugo usposabljanje**; več vnosov se ne povezuje samodejno, zato pretekle roke ob ponovitvi ustrezno uredi. Prazno stanje ne pomeni, da so izpolnjene slovenske obveznosti, niti ne opozori na nevneseno usposabljanje. Nemški tipi in priponke ostanejo dostopni, vendar njihovi ročni roki v tem načinu ne sprožajo opomnikov; za slovenska usposabljanja uporabi **Drugo usposabljanje**. Dejanske vsebine, odgovornosti, zdravstvene zahteve in roke strokovno preveri.
+
+Inšpekcijski PDF pri običajni izbiri kadrovskih dokazil v ročnem načinu pusti nemške stolpce prazne; podrobna druga usposabljanja vključi samo s posebnim soglasjem in ustreznim dovoljenjem. Javna povezava jih ne vključuje. Preveri vsebino pred deljenjem.
+
+### Vodena izbira postopkov
+
+V urejevalniku osnutka HACCP načrta **Vodena priprava poteka živil** omogoča označiti dejansko izvajane postopke, jih pregledati in po izrecni potrditvi dodati njihova imena v urejevalnik. Izbor lahko uporabnik shrani kot ločen delovni seznam ter ga nadaljuje po ponovnem vstopu ali na drugi napravi. Načrta ne spreminja, dokler uporabnik ne potrdi izbora in nato ne shrani osnutka. Obstoječih korakov ne odstranjuje ali spreminja. Natančno enaka imena v trenutnem jeziku so pri izboru označena kot že prisotna; primerjava ne prepoznava sopomenk in drugih jezikov. Za različne nevarnosti istega procesa lahko uporabnik naknadno doda več korakov.
+
+Čarovnik ne oceni nevarnosti, ne izbere PRP/KKT, ne nastavi mej ali razporedov in ne vključuje vseh mogočih procesov. Za shranjevanje je treba za vsak dodani korak dopolniti obvezna polja. Neshranjen izbor in nepopolni koraki se ob zapustitvi izgubijo. Shranjeni izbor ni del načrta, analize nevarnosti ali PDF in se ob izdaji ali zavrženju osnutka izbriše. Sočasne spremembe izbora so zaščitene pred tihim prepisom; ob konfliktu pred osvežitvijo shrani neshranjeno besedilo. Potrebna sta pregled vseh dejanskih procesov in strokovna presoja pred uporabo.

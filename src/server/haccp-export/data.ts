@@ -327,7 +327,7 @@ export async function loadExport(db: Db, organizationId: string, scope: ExportSc
   let staff: { name: string; records: KindState[] }[] | null = null;
   if (scope.includeStaff) {
     const today = await orgDay(db, organizationId);
-    const settings = (await db.selectFrom('haccp_settings').select(['ifsg_instruction_months', 'lmhv_refresh_months']).where('organization_id', '=', organizationId).executeTakeFirst()) ?? { ifsg_instruction_months: 24, lmhv_refresh_months: null };
+    const settings = (await db.selectFrom('haccp_settings').select(['ifsg_instruction_months', 'lmhv_refresh_months', 'staff_due_mode']).where('organization_id', '=', organizationId).executeTakeFirst()) ?? { ifsg_instruction_months: 24, lmhv_refresh_months: null };
     const people = await db.selectFrom('person').select(['id', 'first_name', 'last_name', 'initials', 'anonymised_at']).where('organization_id', '=', organizationId).where('is_staff', '=', true).where('staff_active', '=', true).where('status', '=', 'active').where('anonymised_at', 'is', null).orderBy('last_name').orderBy('first_name').execute();
     const records = await db.selectFrom('staff_record').select(['person_id', 'kind', 'done_on', 'next_due_on', 'exempt']).where('organization_id', '=', organizationId).execute();
     staff = people.map((p) => ({ name: personLabel(p), records: kindStates(records.filter((r) => r.person_id === p.id), settings, today) }));

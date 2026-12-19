@@ -1,6 +1,6 @@
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { inflateRawSync } from 'node:zlib';
-import { addMonths } from '../../src/server/haccp/staffDue.ts';
+import { addMonths, staffDueCount } from '../../src/server/haccp/staffDue.ts';
 import { certificateWarning, recordNextDue } from '../../src/server/routes/haccp/staff.ts';
 import { orgToday } from '../../src/server/tenant.ts';
 import { reset, testApp } from '../helpers.ts';
@@ -94,6 +94,32 @@ describe('staff API', () => {
     expect(m.due.find((d: { kind: string }) => d.kind === 'ifsg_instruction')).toMatchObject({ state: 'due', nextDueOn: addMonths(done, 12) });
     const due = (await lead.get('/staff/due')).body;
     expect(due).toEqual(expect.arrayContaining([expect.objectContaining({ personId: k.persons.cook, kind: 'ifsg_instruction', state: 'due' })]));
+  });
+
+  it('allows an explicit manual reminder mode without deleting records or asserting compliance', async () => {
+    const lead = k.as('lead');
+    const done = addMonths(today, -30);
+    const german = (await lead.post(`/staff/${k.persons.cook}/records`, { kind: 'ifsg_instruction', doneOn: done })).body;
+    const training = (await lead.post(`/staff/${k.persons.cook}/records`, { kind: 'other_training', doneOn: done, nextDueOn: addMonths(today, -1), topics: 'Higiena' })).body;
+    expect((await k.as('reader').patch('/staff/settings', { dueMode: 'manual' })).status).toBe(403);
+    const initial = (await lead.get('/staff/settings')).body;
+    const changed = await lead.patch('/staff/settings', { dueMode: 'manual' });
+    expect(changed.body.dueMode).toBe('manual');
+    const stale = await ctx.app.inject({ method: 'PATCH', url: '/api/v1/staff/settings', headers: { cookie: k.cookies.lead, 'if-match': `"${initial.version}"` }, payload: { dueMode: 'german' } });
+    expect(stale.statusCode).toBe(412);
+    const member = (await lead.get(`/staff/${k.persons.cook}`)).body;
+    expect(member.due).toEqual([expect.objectContaining({ kind: 'other_training', state: 'due' })]);
+    expect(member.certificateWarning).toBe(false);
+    expect(await staffDueCount(ctx.db, k.org, today)).toBe(1);
+    const due = (await lead.get('/staff/due')).body;
+    expect(due.every((d: { kind: string }) => d.kind === 'other_training')).toBe(true);
+    const records = (await lead.get(`/staff/${k.persons.cook}/records`)).body;
+    expect(records.find((r: { id: string }) => r.id === german.id).nextDueOn).toBeNull();
+    expect(records.find((r: { id: string }) => r.id === training.id).nextDueOn).toBe(addMonths(today, -1));
+    const audit = await ctx.db.selectFrom('audit_event').select('diff').where('action', '=', 'haccp_settings.updated').where('organization_id', '=', k.org).orderBy('at', 'desc').executeTakeFirstOrThrow();
+    expect(audit.diff).toMatchObject({ staff_due_mode: ['german', 'manual'] });
+    expect((await lead.patch('/staff/settings', { dueMode: 'german' })).body.dueMode).toBe('german');
+    expect((await lead.get(`/staff/${k.persons.cook}`)).body.due.find((d: { kind: string }) => d.kind === 'ifsg_instruction').state).toBe('due');
   });
 
   it('shows an instruction as soon due in the last 30 days', async () => {

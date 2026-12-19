@@ -433,6 +433,7 @@ export interface HaccpSettingsTable {
   business_type: BusinessTypeKey | null;
   onboarded_at: Date | null;
   late_grace_minutes: Generated<number>;
+  staff_due_mode: Generated<'german' | 'manual'>;
   ifsg_instruction_months: Generated<number>;
   lmhv_refresh_months: number | null;
   oral_allergen_notice: Generated<boolean>;
@@ -719,6 +720,12 @@ export interface HaccpConceptVersionTable {
   updated_at: Timestamp;
 }
 
+export interface HaccpConceptFlowSelectionTable {
+  concept_version_id: string;
+  selected: Generated<string[]>;
+  revision: Generated<number>;
+}
+
 export interface HaccpConceptStepTable {
   id: Generated<string>;
   organization_id: string;
@@ -942,6 +949,7 @@ export interface Database {
   dish_version: DishVersionTable;
   haccp_concept_version: HaccpConceptVersionTable;
   haccp_concept_step: HaccpConceptStepTable;
+  haccp_concept_flow_selection: HaccpConceptFlowSelectionTable;
   inspector_link: InspectorLinkTable;
   site: SiteTable;
   area: AreaTable;
