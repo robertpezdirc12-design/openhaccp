@@ -76,7 +76,7 @@ export function TemplatesPage({ canWrite, canReadConcept }: { canWrite: boolean;
         </ul>
       )}
       <Sheet title={id === 'neu' ? tx('haccp.tpl.new') : (current?.displayName ?? current?.name ?? tx('haccp.tpl.sheet'))} open={!!id} onClose={close} footer={id === 'neu' && canWrite ? <button form="tpl-new" className="btn btn-primary btn-block">{tx('haccp.tpl.saveTemplate')}</button> : undefined}>
-        {id === 'neu' ? canWrite && <NewTemplate onCreated={(tid) => navigate(`/plan/vorlagen/${tid}`)} /> : id && <TemplateSheet key={id} id={id} canWrite={canWrite} onArchived={close} onCopied={(tid) => navigate(`/plan/vorlagen/${tid}`)} />}
+        {id === 'neu' ? canWrite && <NewTemplateGate onCreated={(tid) => navigate(`/plan/vorlagen/${tid}`)} /> : id && <TemplateSheet key={id} id={id} canWrite={canWrite} onArchived={close} onCopied={(tid) => navigate(`/plan/vorlagen/${tid}`)} />}
       </Sheet>
     </section>
   );
@@ -100,7 +100,16 @@ function EquipmentPicks({ equipment: all, value, onChange, siteId }: { equipment
   );
 }
 
-function NewTemplate({ onCreated }: { onCreated: (id: string) => void }) {
+function NewTemplateGate({ onCreated }: { onCreated: (id: string) => void }) {
+  const tx = useText();
+  const context = useQuery({ queryKey: ['plan', 'new-template-context'], queryFn: () => api<{ neutralDefaults: boolean }>('/plan/new-template-context'), refetchOnMount: 'always', refetchOnWindowFocus: false, refetchOnReconnect: false });
+  if (context.isError) return <p className="alert alert-error" role="alert">{tx('haccp.tpl.contextFailed')}</p>;
+  // Never start with stale defaults while the installation context is being refreshed.
+  if (!context.isFetchedAfterMount || !context.data) return <p aria-busy="true">{tx('haccp.tpl.contextLoading')}</p>;
+  return <NewTemplate neutralDefaults={context.data.neutralDefaults} onCreated={onCreated} />;
+}
+
+function NewTemplate({ onCreated, neutralDefaults }: { onCreated: (id: string) => void; neutralDefaults: boolean }) {
   const qc = useQueryClient();
   const tx = useText();
   const { lang } = useUiLang();
@@ -109,13 +118,13 @@ function NewTemplate({ onCreated }: { onCreated: (id: string) => void }) {
   const [name, setName] = useState('');
   const [category, setCategory] = useState<TemplateCategory>('chill');
   const [scope, setScope] = useState<'organization' | 'equipment'>('equipment');
-  const [schedule, setSchedule] = useState<Schedule>({ kind: 'daily' });
+  const [schedule, setSchedule] = useState<Schedule>(neutralDefaults ? { kind: 'on_demand' } : { kind: 'daily' });
   const [equipmentIds, setEquipmentIds] = useState<string[]>([]);
   const sites = useSites();
   const areas = useAreas();
   const [siteId, setSiteId] = useState<string | null>(null);
   const [areaId, setAreaId] = useState<string | null>(null);
-  const [draft, setDraft] = useState<Draft>(() => starterDraft('chill', lang));
+  const [draft, setDraft] = useState<Draft>(() => starterDraft('chill', lang, neutralDefaults));
   const [touched, setTouched] = useState(false);
   const [error, setError] = useState<unknown>();
   const [busy, setBusy] = useState(false);
@@ -124,9 +133,9 @@ function NewTemplate({ onCreated }: { onCreated: (id: string) => void }) {
   function pickCategory(c: TemplateCategory) {
     setCategory(c);
     if (touched) return;
-    setDraft(starterDraft(c, lang));
+    setDraft(starterDraft(c, lang, neutralDefaults));
     setScope(PER_UNIT.has(c) ? 'equipment' : 'organization');
-    setSchedule(ON_DEMAND.has(c) ? { kind: 'on_demand' } : c === 'pests' ? { kind: 'weekly', weekday: 1 } : { kind: 'daily' });
+    setSchedule(neutralDefaults ? { kind: 'on_demand' } : ON_DEMAND.has(c) ? { kind: 'on_demand' } : c === 'pests' ? { kind: 'weekly', weekday: 1 } : { kind: 'daily' });
   }
 
   async function save(ev: FormEvent<HTMLFormElement>) {
@@ -146,6 +155,7 @@ function NewTemplate({ onCreated }: { onCreated: (id: string) => void }) {
 
   return (
     <form id="tpl-new" className="plan-form" onSubmit={save} noValidate aria-busy={busy}>
+      {neutralDefaults && <p className="alert alert-warn">{tx('haccp.tpl.neutralDefaults')}</p>}
       <ProblemNote error={error} labels={labelsOf(tx)} />
       <Field label={tx('haccp.common.name')} value={name} onChange={(e) => setName(e.target.value)} maxLength={120} placeholder={tx('haccp.tpl.namePh')} />
       <div className="field">

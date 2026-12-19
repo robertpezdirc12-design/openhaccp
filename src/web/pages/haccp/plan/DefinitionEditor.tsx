@@ -77,9 +77,9 @@ export function toDraft(d: TemplateDefinition): Draft {
 }
 
 /** A first draft per category, so the common checks need only a name and a schedule. */
-export function starterDraft(category: TemplateCategory, lang: UiLang = 'de'): Draft {
+export function starterDraft(category: TemplateCategory, lang: UiLang = 'de', neutralDefaults = false): Draft {
   const w = (k: TextKey) => textIn(lang, k);
-  const temp = (label: string, mode: LimitMode, profile: string) => ({ ...blankField('temperature', label), limitMode: mode, profile });
+  const temp = (label: string, mode: LimitMode, profile: string) => ({ ...blankField('temperature', label), limitMode: neutralDefaults ? 'none' as const : mode, profile: neutralDefaults ? '' : profile });
   const fields: Record<string, DField[]> = {
     chill: [temp(w('haccp.def.temp'), 'equipment', 'chilled')],
     freeze: [temp(w('haccp.def.temp'), 'equipment', 'frozen')],
@@ -92,7 +92,7 @@ export function starterDraft(category: TemplateCategory, lang: UiLang = 'de'): D
   const yes = (label: string) => ({ ...blankField('yes_no', label), expected: 'yes' as const, allowNa: true });
   fields.checklist = [yes(w('haccp.def.done'))];
   fields.audit = [{ ...blankField('heading', w('haccp.def.rooms')) }, yes(w('haccp.def.floors'))];
-  return { fields: fields[category] ?? [], rules: [], actions: [], legalBasis: RECORD_DUTY.basis, sourceUrl: RECORD_DUTY.sourceUrl, intro: '', photoOnDeviation: false, findings: category === 'audit' };
+  return { fields: fields[category] ?? [], rules: [], actions: [], legalBasis: RECORD_DUTY.basis, sourceUrl: neutralDefaults ? 'https://eur-lex.europa.eu/legal-content/SL/TXT/?uri=CELEX:32004R0852' : RECORD_DUTY.sourceUrl, intro: '', photoOnDeviation: false, findings: category === 'audit' };
 }
 
 /** "Temperatur am Ende" → "temperatur_am_ende", unique among `taken`. */

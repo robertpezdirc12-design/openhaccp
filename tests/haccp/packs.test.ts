@@ -237,6 +237,20 @@ describe('packs API', () => {
     expect(await ctx.db.selectFrom('check_entry').select('id').where('id', '=', saved.body.id).executeTakeFirst()).toBeTruthy();
   });
 
+  it('uses neutral new-template defaults only after an explicit Slovenian pack selection', async () => {
+    expect((await owner.get('/plan/new-template-context')).body).toEqual({ neutralDefaults: false });
+    await owner.put('/language', { language: 'sl' });
+    expect((await owner.get('/plan/new-template-context')).body).toEqual({ neutralDefaults: false });
+    await owner.post('/packs/restaurant/install', { businessType: 'restaurant' });
+    expect((await owner.get('/plan/new-template-context')).body).toEqual({ neutralDefaults: false });
+    await owner.post('/packs/sl_accommodation/install', {});
+    expect((await owner.get('/plan/new-template-context')).body).toEqual({ neutralDefaults: true });
+    await owner.put('/language', { language: 'de' });
+    await owner.post('/packs/restaurant/install', { businessType: 'restaurant' });
+    expect((await owner.get('/plan/new-template-context')).body).toEqual({ neutralDefaults: true });
+    expect((await client(ctx.app, {}).get('/plan/new-template-context')).status).toBe(401);
+  });
+
   it('reports current Slovenian template facts without touching other packs or stored records', async () => {
     expect((await owner.get('/plan/sl-starter-review')).body).toEqual([]);
     await owner.post('/packs/restaurant/install', { businessType: 'restaurant' });

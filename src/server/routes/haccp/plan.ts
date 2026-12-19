@@ -151,6 +151,15 @@ export const planRoutes: FastifyPluginAsyncZod = async (app) => {
     });
   });
 
+  // This is an explicit pack-install history, not an inference from interface language.
+  app.get('/plan/new-template-context', { schema: { tags, summary: 'Sichere Startwerte für neue Vorlagen', response: { 200: z.object({ neutralDefaults: z.boolean() }) } } }, async (req) => {
+    const actor = requireActor(req);
+    requirePermission(actor, 'plan', 'read');
+    const selected = await db.selectFrom('pack_install').select('id').where('organization_id', '=', actor.organizationId)
+      .where('pack_key', 'in', ['sl_restaurant', 'sl_accommodation']).executeTakeFirst();
+    return { neutralDefaults: !!selected };
+  });
+
   // ---------- Equipment ----------
 
   app.get('/plan/equipment', { schema: { tags, summary: 'Geräte und Messstellen', querystring: equipmentListQuery, response: { 200: equipmentList } } }, async (req) => {

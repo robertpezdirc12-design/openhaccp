@@ -69,3 +69,7 @@ Po namestitvi slovenskega paketa je na strani **Načrt → Predloge** na voljo p
 ### Popis dejanskega poteka živil
 
 Urejevalnik HACCP načrta ponuja neobvezne nazive posameznih korakov, na primer prejem, odtaljevanje ali strežbo. Uporabnik doda le postopke, ki se dejansko izvajajo, in dopolni morebitne druge; za različne nevarnosti pri istem postopku lahko doda več zapisov. Predlogi ne vnašajo nevarnosti, ukrepov ali mej. Pri novih korakih mora uporabnik sam izrecno izbrati vrsto nevarnosti in razvrstitev; zaradi praznih obveznih polj takšnega koraka ni mogoče shraniti kot dokončanega. Ustreznost razvrstitve, analiza vseh tveganj in celovita presoja ostajajo strokovna naloga. Obstoječe shranjene različice se ne spreminjajo.
+
+### Nove predloge po izbiri slovenskega paketa
+
+Če je obrat kdaj izrecno namestil slovenski restavracijski ali nastanitveni paket, urejevalnik novih predlog privzeto ne dodeli nemškega temperaturnega profila in začne z razporedom **na zahtevo**. To velja neodvisno od jezika in ne spreminja že shranjenih predlog. Uporabnik lahko nastavitve spremeni, a mora preveriti vir in primernost vseh ročno izbranih profilov, temperaturnih mej, razporeda in ukrepov; »na zahtevo« ni samodejni opomnik in ni nujno primerna pogostost. Obrati brez izbire slovenskega paketa ohranijo prejšnje privzete nastavitve.
