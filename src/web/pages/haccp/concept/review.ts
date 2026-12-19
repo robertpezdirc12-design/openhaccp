@@ -2,6 +2,7 @@
 export interface ReviewStep {
   processStep: string;
   hazard: string;
+  hazardKind: string;
   controlMeasure: string;
   monitoring: string;
   correctiveAction: string;
@@ -10,7 +11,7 @@ export interface ReviewStep {
   classification: string;
   criticalLimit: string;
 }
-export type ReviewIssue = { kind: 'scope' | 'steps' } | { kind: 'processStep' | 'hazard' | 'controlMeasure' | 'monitoring' | 'correctiveAction' | 'verification' | 'responsible' | 'criticalLimit'; index: number };
+export type ReviewIssue = { kind: 'scope' | 'steps' } | { kind: 'processStep' | 'hazard' | 'hazardKind' | 'classification' | 'controlMeasure' | 'monitoring' | 'correctiveAction' | 'verification' | 'responsible' | 'criticalLimit'; index: number };
 
 export function reviewConcept(scope: string, steps: ReviewStep[]): ReviewIssue[] {
   const issues: ReviewIssue[] = [];
@@ -18,6 +19,8 @@ export function reviewConcept(scope: string, steps: ReviewStep[]): ReviewIssue[]
   if (!steps.length) issues.push({ kind: 'steps' });
   steps.forEach((step, index) => {
     if (!step.processStep.trim()) issues.push({ kind: 'processStep', index });
+    if (!step.classification) issues.push({ kind: 'classification', index });
+    if (!step.hazardKind) issues.push({ kind: 'hazardKind', index });
     if (!step.hazard.trim()) issues.push({ kind: 'hazard', index });
     if (!step.controlMeasure.trim()) issues.push({ kind: 'controlMeasure', index });
     if (!step.monitoring.trim()) issues.push({ kind: 'monitoring', index });

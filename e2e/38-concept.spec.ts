@@ -14,6 +14,16 @@ test('concept: start a draft, refuse a CCP without limit, release, see the versi
   const review = page.getByRole('region', { name: 'Hinweise zur Prüfung des Entwurfs' });
   await expect(review).toContainText('kein Nachweis der Rechtskonformität');
 
+  const suggestions = page.getByRole('region', { name: 'Prozessschritt als Ausgangspunkt' });
+  await suggestions.getByLabel('Prozessschritt als Ausgangspunkt').selectOption({ label: 'Wareneingang' });
+  await suggestions.getByRole('button', { name: 'Auswahl hinzufügen' }).click();
+  const suggested = page.locator('.cc-edit-list > li').last();
+  await expect(suggested.getByLabel('Prozessschritt')).toHaveValue('Wareneingang');
+  await expect(suggested.getByLabel('Einstufung')).toHaveValue('');
+  await expect(suggested.getByLabel('Art der Gefahr')).toHaveValue('');
+  await expect(review).toContainText('Einstufung');
+  await suggested.getByRole('button', { name: 'Schritt entfernen' }).click();
+
   await page.getByLabel('Betrieb und Abläufe').fill('Imbiss mit Grill und Fritteuse.');
   await page.getByRole('button', { name: 'Schritt hinzufügen' }).click();
   const step = page.locator('.cc-edit-list > li').last();
@@ -22,6 +32,7 @@ test('concept: start a draft, refuse a CCP without limit, release, see the versi
   await expect(review).toContainText('Grenzwert');
   await expect(review).toContainText('Überwachung');
   await step.getByLabel('Gefahr', { exact: true }).fill('Keime überleben im Kern');
+  await step.getByLabel('Art der Gefahr').selectOption('biological');
   await step.getByLabel('Lenkungsmaßnahme').fill('Durchgaren');
   await step.getByLabel('Überwachung').fill('Einstichthermometer je Charge');
   await step.getByLabel('Korrekturmaßnahme').fill('Weitergaren');

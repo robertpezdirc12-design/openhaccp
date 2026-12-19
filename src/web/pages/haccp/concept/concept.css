@@ -66,3 +66,6 @@
 .cc-review h2 { margin-top: 0; font-size: var(--text-lg); }
 .cc-review li { margin-block: var(--s-1); }
 .cc-review .linklike { text-align: left; }
+.cc-flow { max-width: 70rem; margin: var(--s-5) 0; padding: var(--s-4); border: 1px solid var(--line); }
+.cc-flow h2 { margin-top: 0; font-size: var(--text-lg); }
+.cc-flow .select { max-width: 32rem; }

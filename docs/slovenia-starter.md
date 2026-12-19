@@ -48,7 +48,7 @@ Odstopanje v novih predlogah zahteva opis dejansko izvedenega korektivnega ukrep
 
 V razdelku **HACCP načrt** za slovenski začetni paket začnite prazen osnutek; slovenski paket ne ustvari analize nevarnosti. Opišite obseg in dodajte dejanske korake ter njihove nevarnosti, ukrepe, razvrstitev in po potrebi povezave na evidence. Urejevalnik opozori na nekatera prazna polja in pred objavo ponovi omejitve preverjanja. Opomniki niso popoln seznam zahtev, ne preprečijo objave in ne morejo presoditi, ali so podatki resnični, tveganja pravilno ocenjena ali kontrole izvedene. Tudi če ni opomnikov, potrebujete strokovni pregled in dejansko izvajanje.
 
-Vnaprej izbrani PRP ni strokovna razvrstitev; za vsak korak preverite ustreznost. Meje, preverjanje, odgovornosti in roke določite za obrat. Predloge sprva beležijo temperature brez avtomatske presoje; strokovno določeno mejo je mogoče nastaviti v urejevalniku predloge, toda opis postopka in kakršni koli prej nameščeni napotki se ne popravijo samodejno in jih je treba uskladiti.
+Pri novih korakih je treba vrsto nevarnosti in razvrstitev izrecno izbrati; sama izbira ni strokovna presoja. Za vsak korak preverite ustreznost. Meje, preverjanje, odgovornosti in roke določite za obrat. Predloge sprva beležijo temperature brez avtomatske presoje; strokovno določeno mejo je mogoče nastaviti v urejevalniku predloge, toda opis postopka in kakršni koli prej nameščeni napotki se ne popravijo samodejno in jih je treba uskladiti.
 
 ### Veljavnost podatkov o alergenih
 
@@ -65,3 +65,7 @@ Na strani **Alergeni** je poleg interne mape na voljo PDF **Pregled za goste**, 
 ### Pregled začetnih nastavitev
 
 Po namestitvi slovenskega paketa je na strani **Načrt → Predloge** na voljo pregled živih nastavitev: opozarja na predloge na zahtevo, začasno ustavljene predloge, temperaturna polja brez samodejne meje in manjkajočo izbiro države za alergene. Kdor sme brati HACCP načrt, vidi tudi opozorilo, če trenutno ni veljavne izdane različice. Predloge v pregledu povezujejo neposredno na urejanje. Kontrola na zahtevo je lahko pravilna za dogodke, kot je prevzem; razpored in primernost določi obrat. Seznam ne vključuje arhiviranih predlog in ne preveri, ali so že nastavljene meje, profili, razporedi ali dejansko izvajanje ustrezni. Ni ocena skladnosti.
+
+### Popis dejanskega poteka živil
+
+Urejevalnik HACCP načrta ponuja neobvezne nazive posameznih korakov, na primer prejem, odtaljevanje ali strežbo. Uporabnik doda le postopke, ki se dejansko izvajajo, in dopolni morebitne druge; za različne nevarnosti pri istem postopku lahko doda več zapisov. Predlogi ne vnašajo nevarnosti, ukrepov ali mej. Pri novih korakih mora uporabnik sam izrecno izbrati vrsto nevarnosti in razvrstitev; zaradi praznih obveznih polj takšnega koraka ni mogoče shraniti kot dokončanega. Ustreznost razvrstitve, analiza vseh tveganj in celovita presoja ostajajo strokovna naloga. Obstoječe shranjene različice se ne spreminjajo.
