@@ -94,6 +94,20 @@ describe('inspector PDF', () => {
     }
   });
 
+  it('uses manual staff reminders in inspector data and keeps detailed training opt-in', async () => {
+    const today = await orgToday(ctx.db, k.org);
+    await k.as('lead').patch('/staff/settings', { dueMode: 'manual' });
+    await k.as('lead').post(`/staff/${k.persons.cook}/records`, { kind: 'other_training', doneOn: today, topics: 'Higiena živil' });
+    const data = await loadExport(ctx.db, k.org, { ...NOV, includeStaff: true }, 'sl');
+    expect(data.staff?.every((p) => p.records.every((r) => r.kind === 'other_training'))).toBe(true);
+    expect(data.staffTraining).toBeNull();
+    const document = JSON.stringify(inspectionDoc(data, { number: '1', createdAt: new Date(), createdBy: 'Test', lang: 'sl' }));
+    expect(document).toContain('V ročnem načinu so ti stolpci prazni');
+    expect(document).not.toContain('Higiena živil');
+    const withTraining = await loadExport(ctx.db, k.org, { ...NOV, includeStaff: true, includeStaffTraining: true }, 'sl');
+    expect(withTraining.staffTraining).toEqual(expect.arrayContaining([expect.objectContaining({ topics: 'Higiena živil' })]));
+  });
+
   it('includes other training only by explicit choice, without notes or files, with separate staff permission', async () => {
     const today = await orgToday(ctx.db, k.org);
     const future = addDays(today, 365);

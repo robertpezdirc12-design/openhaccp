@@ -24,21 +24,23 @@ export interface KindState {
  * LMHV training: only due again when the organisation set a refresh interval; missing if never recorded and not exempt.
  * IfSG certificate: missing if none. Hand-set next_due_on dates of any record count as well.
  */
-export function kindStates(records: { kind: StaffRecordKind; done_on: string; next_due_on: string | null; exempt: boolean }[], settings: { ifsg_instruction_months: number; lmhv_refresh_months: number | null }, today: string, withinDays = 30): KindState[] {
+export function kindStates(records: { kind: StaffRecordKind; done_on: string; next_due_on: string | null; exempt: boolean }[], settings: { ifsg_instruction_months: number; lmhv_refresh_months: number | null; staff_due_mode?: 'german' | 'manual' }, today: string, withinDays = 30): KindState[] {
   const soonLimit = new Date(`${today}T00:00:00Z`);
   soonLimit.setUTCDate(soonLimit.getUTCDate() + withinDays);
   const soon = soonLimit.toISOString().slice(0, 10);
   const newest = (k: StaffRecordKind) => records.filter((r) => r.kind === k).sort((a, b) => b.done_on.localeCompare(a.done_on))[0];
   const state = (next: string | null): DueState => (next === null ? 'ok' : next <= today ? 'due' : next <= soon ? 'soon' : 'ok');
   const out: KindState[] = [];
-  const cert = newest('ifsg_certificate');
-  out.push({ kind: 'ifsg_certificate', state: cert ? state(cert.next_due_on) : 'missing', doneOn: cert?.done_on ?? null, nextDueOn: cert?.next_due_on ?? null });
-  const instr = newest('ifsg_instruction');
-  const instrNext = instr ? (instr.next_due_on ?? addMonths(instr.done_on, settings.ifsg_instruction_months)) : null;
-  out.push({ kind: 'ifsg_instruction', state: instr ? state(instrNext) : 'missing', doneOn: instr?.done_on ?? null, nextDueOn: instrNext });
-  const lmhv = newest('lmhv_training');
-  const lmhvNext = lmhv && !lmhv.exempt ? (lmhv.next_due_on ?? (settings.lmhv_refresh_months ? addMonths(lmhv.done_on, settings.lmhv_refresh_months) : null)) : null;
-  out.push({ kind: 'lmhv_training', state: lmhv ? state(lmhvNext) : 'missing', doneOn: lmhv?.done_on ?? null, nextDueOn: lmhvNext });
+  if (settings.staff_due_mode !== 'manual') {
+    const cert = newest('ifsg_certificate');
+    out.push({ kind: 'ifsg_certificate', state: cert ? state(cert.next_due_on) : 'missing', doneOn: cert?.done_on ?? null, nextDueOn: cert?.next_due_on ?? null });
+    const instr = newest('ifsg_instruction');
+    const instrNext = instr ? (instr.next_due_on ?? addMonths(instr.done_on, settings.ifsg_instruction_months)) : null;
+    out.push({ kind: 'ifsg_instruction', state: instr ? state(instrNext) : 'missing', doneOn: instr?.done_on ?? null, nextDueOn: instrNext });
+    const lmhv = newest('lmhv_training');
+    const lmhvNext = lmhv && !lmhv.exempt ? (lmhv.next_due_on ?? (settings.lmhv_refresh_months ? addMonths(lmhv.done_on, settings.lmhv_refresh_months) : null)) : null;
+    out.push({ kind: 'lmhv_training', state: lmhv ? state(lmhvNext) : 'missing', doneOn: lmhv?.done_on ?? null, nextDueOn: lmhvNext });
+  }
   const other = records.filter((r) => r.kind === 'other_training' && r.next_due_on).sort((a, b) => a.next_due_on!.localeCompare(b.next_due_on!))[0];
   if (other) out.push({ kind: 'other_training', state: state(other.next_due_on), doneOn: other.done_on, nextDueOn: other.next_due_on });
   return out;
@@ -46,7 +48,7 @@ export function kindStates(records: { kind: StaffRecordKind; done_on: string; ne
 
 /** Active staff with at least one record that is due, due within `withinDays`, or missing. */
 export async function staffDueCount(db: Db, organizationId: string, today: string, withinDays = 30) {
-  const settings = await db.selectFrom('haccp_settings').select(['ifsg_instruction_months', 'lmhv_refresh_months']).where('organization_id', '=', organizationId).executeTakeFirst();
+  const settings = await db.selectFrom('haccp_settings').select(['ifsg_instruction_months', 'lmhv_refresh_months', 'staff_due_mode']).where('organization_id', '=', organizationId).executeTakeFirst();
   const staff = await db.selectFrom('person').select('id').where('organization_id', '=', organizationId).where('is_staff', '=', true).where('staff_active', '=', true).where('status', '=', 'active').where('anonymised_at', 'is', null).execute();
   if (!staff.length) return 0;
   const records = await db.selectFrom('staff_record').select(['person_id', 'kind', 'done_on', 'next_due_on', 'exempt']).where('organization_id', '=', organizationId).execute();

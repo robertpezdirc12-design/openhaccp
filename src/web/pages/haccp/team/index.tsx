@@ -62,6 +62,8 @@ export function TeamPage({ me }: { me: Me }) {
   const inactive = params.get('status') === 'inaktiv';
   const [creating, setCreating] = useState(false);
   const canWrite = me.permissions.staff === 'write';
+  const staffSettings = useQuery({ queryKey: ['staff-settings'], queryFn: () => api<Settings>('/staff/settings') });
+  const manualMode = staffSettings.data?.dueMode === 'manual';
   const list = useQuery({
     queryKey: ['staff', q, inactive],
     queryFn: () => api<StaffMember[]>(`/staff?active=${!inactive}${q ? `&q=${encodeURIComponent(q)}` : ''}`),
@@ -79,7 +81,7 @@ export function TeamPage({ me }: { me: Me }) {
         intro={tx('haccp.team.intro')}
         actions={canWrite && <button className="btn btn-primary" onClick={() => setCreating(true)}><Plus size={18} aria-hidden /> {tx('haccp.team.new')}</button>}
       />
-      <p className="alert alert-warn">{tx('haccp.team.jurisdictionWarning')}</p>
+      <p className="alert alert-warn">{tx(manualMode ? 'haccp.team.manualWarning' : 'haccp.team.jurisdictionWarning')}</p>
       <p className="hint">{tx('haccp.team.trainingHint')}</p>
       <div className="toolbar">
         <label className="search">
@@ -102,7 +104,7 @@ export function TeamPage({ me }: { me: Me }) {
           {list.data && !inactive && (
             <p className="team-summary" aria-live="polite">
               <span>{tx('haccp.team.inTeam', { n: items.length })}</span>
-              <span>{open === 0 ? tx('haccp.team.allOk') : tx('haccp.team.withTodo', { n: open })}</span>
+              <span>{open === 0 ? tx(manualMode ? 'haccp.team.manualNoDue' : 'haccp.team.allOk') : tx('haccp.team.withTodo', { n: open })}</span>
             </p>
           )}
           <ul className="roster" aria-label={tx('haccp.team.title')}>
@@ -117,7 +119,7 @@ export function TeamPage({ me }: { me: Me }) {
                       <span className="roster-meta">{[m.kitchenRole && label(lang, 'KITCHEN_ROLE', m.kitchenRole), m.pinLocked ? tx('haccp.team.pinLocked') : m.hasPin ? null : tx('haccp.team.noPin')].filter(Boolean).join(' · ')}</span>
                     </span>
                     <span className="roster-chips">
-                      {todo.length === 0 ? <DueChip state="ok" nextDueOn={null} /> : todo.map((d) => <DueChip key={d.kind} kind={d.kind} state={d.state} nextDueOn={d.nextDueOn} />)}
+                      {todo.length === 0 ? (manualMode ? <span>{tx('haccp.team.manualNoDue')}</span> : <DueChip state="ok" nextDueOn={null} />) : todo.map((d) => <DueChip key={d.kind} kind={d.kind} state={d.state} nextDueOn={d.nextDueOn} />)}
                       {m.certificateWarning && <span className="kit-pill due-chip" data-s="overdue"><TriangleAlert size={16} strokeWidth={2.5} aria-hidden />{tx('haccp.team.certTooOld')}</span>}
                     </span>
                     <ChevronRight className="roster-chev" size={20} aria-hidden />
@@ -471,7 +473,7 @@ function DetailsSection({ m, me, onChange }: { m: StaffMember; me: Me; onChange:
   );
 }
 
-type Settings = { ifsgInstructionMonths: 12 | 24; lmhvRefreshMonths: number | null; version: string };
+type Settings = { dueMode: 'german' | 'manual'; ifsgInstructionMonths: 12 | 24; lmhvRefreshMonths: number | null; version: string };
 
 function TeamSettings({ canWrite }: { canWrite: boolean }) {
   const qc = useQueryClient();
@@ -488,7 +490,7 @@ function TeamSettings({ canWrite }: { canWrite: boolean }) {
     setError(undefined);
     setSaved(false);
     try {
-      await api('/staff/settings', { method: 'PATCH', ifMatch: s.data!.version, body: { ifsgInstructionMonths: Number(f.get('ifsg')), lmhvRefreshMonths: lmhv ? Number(lmhv) : null } });
+      await api('/staff/settings', { method: 'PATCH', ifMatch: s.data!.version, body: { dueMode: f.get('dueMode'), ifsgInstructionMonths: Number(f.get('ifsg')), lmhvRefreshMonths: lmhv ? Number(lmhv) : null } });
       setSaved(true);
       await Promise.all([qc.invalidateQueries({ queryKey: ['staff-settings'] }), qc.invalidateQueries({ queryKey: ['staff'] }), qc.invalidateQueries({ queryKey: ['staff-member'] }), qc.invalidateQueries({ queryKey: ['staff-records'] })]);
     } catch (err) {
@@ -499,10 +501,19 @@ function TeamSettings({ canWrite }: { canWrite: boolean }) {
   return (
     <section className="team-settings" aria-labelledby="team-settings-head">
       <h2 id="team-settings-head">{tx('haccp.team.intervals')}</h2>
+      <p>{tx(d.dueMode === 'manual' ? 'haccp.team.manualWarning' : 'haccp.team.jurisdictionWarning')}</p>
       {!canWrite ? (
         <p>{tx('haccp.team.intervalsRo', { n: d.ifsgInstructionMonths, lmhv: d.lmhvRefreshMonths ? tx('haccp.team.everyMonths', { n: d.lmhvRefreshMonths }) : tx('haccp.team.noInterval') })}</p>
       ) : (
         <form key={d.version} noValidate onSubmit={(e) => void save(e)}>
+          <div className="field">
+            <label htmlFor="staff-due-mode">{tx('haccp.team.mode')}</label>
+            <select id="staff-due-mode" name="dueMode" className="input select" defaultValue={d.dueMode}>
+              <option value="german">{tx('haccp.team.modeGerman')}</option>
+              <option value="manual">{tx('haccp.team.modeManual')}</option>
+            </select>
+            <span className="hint">{tx('haccp.team.modeHint')}</span>
+          </div>
           <div className="field">
             <label htmlFor="ifsg-months">{tx('haccp.team.ifsgRepeat')}</label>
             <select id="ifsg-months" name="ifsg" className="input select" defaultValue={String(d.ifsgInstructionMonths)}>

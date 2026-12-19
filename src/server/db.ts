@@ -433,6 +433,7 @@ export interface HaccpSettingsTable {
   business_type: BusinessTypeKey | null;
   onboarded_at: Date | null;
   late_grace_minutes: Generated<number>;
+  staff_due_mode: Generated<'german' | 'manual'>;
   ifsg_instruction_months: Generated<number>;
   lmhv_refresh_months: number | null;
   oral_allergen_notice: Generated<boolean>;

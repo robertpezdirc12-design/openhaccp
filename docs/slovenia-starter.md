@@ -99,3 +99,11 @@ Pri besedilnih poljih lahko uporabnik določi največjo dolžino (1–2000 znako
 Pri izrecni izbiri slovenskega začetnega paketa je v čarovniku in pregledu predlog na voljo skupen informativni pregled glavnih področij: registracija, higiena in usposabljanje, postopki po načelih HACCP, sledljivost ter informacije o živilih in alergenih. Povezave vodijo do uradnih virov, pri nameščenem paketu tudi do povezanih predlog. Pregled ni seznam vseh veljavnih obveznosti in prisotnost predloge ne pomeni izpolnjevanja zahtev.
 
 Isti osnovni predpisi veljajo za primerljive živilske dejavnosti, vendar se njihova uporaba razlikuje glede na dejanska živila in postopke; denimo pogrevanja ali lastne dostave ni mogoče zahtevati kot izveden postopek v obratu, ki ju nima. Številčne meje in urniki niso univerzalno določeni s tem paketom. Samostojna nastanitev brez živilskega obrata se obravnava ločeno.
+
+### Ročni kadrovski opomniki za Slovenijo
+
+V **Ekipa → razmiki** lahko pooblaščena oseba izrecno izbere **Ročni opomniki (npr. Slovenija)**. Nastavitev je neodvisna od jezika, paketa in države alergenov; obstoječi in novi obrati zaradi združljivosti obdržijo nemški model, dokler ga uporabnik ne spremeni. Sprememba je zabeležena v revizijski sledi, starih dokazil in datumov ne izbriše, vrnitev na nemški način pa ponovno uporabi nemške izračune.
+
+V ročnem načinu pregledi, števec in obvestila ne prikazujejo manjkajočih nemških dokazil ali nemških samodejnih rokov. Spremljajo le ročno vnesene roke pod **Drugo usposabljanje**; več vnosov se ne povezuje samodejno, zato pretekle roke ob ponovitvi ustrezno uredi. Prazno stanje ne pomeni, da so izpolnjene slovenske obveznosti, niti ne opozori na nevneseno usposabljanje. Nemški tipi in priponke ostanejo dostopni, vendar njihovi ročni roki v tem načinu ne sprožajo opomnikov; za slovenska usposabljanja uporabi **Drugo usposabljanje**. Dejanske vsebine, odgovornosti, zdravstvene zahteve in roke strokovno preveri.
+
+Inšpekcijski PDF pri običajni izbiri kadrovskih dokazil v ročnem načinu pusti nemške stolpce prazne; podrobna druga usposabljanja vključi samo s posebnim soglasjem in ustreznim dovoljenjem. Javna povezava jih ne vključuje. Preveri vsebino pred deljenjem.

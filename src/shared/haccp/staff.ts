@@ -85,5 +85,5 @@ export const staffFileQuery = z.object({ slot: z.enum(['certificate', 'signature
 export const staffDueQuery = z.object({ withinDays: z.coerce.number().int().min(0).max(365).default(30) });
 export const staffDueList = z.array(z.object({ personId: z.uuid(), displayName: z.string(), kind: z.enum(STAFF_RECORD_KINDS), state: dueState, nextDueOn: z.string().nullable() }));
 
-export const staffSettings = z.object({ ifsgInstructionMonths: z.union([z.literal(12), z.literal(24)]), lmhvRefreshMonths: z.number().nullable(), version: z.string(), updatedAt: z.string() });
-export const staffSettingsPatch = z.object({ ifsgInstructionMonths: z.union([z.literal(12), z.literal(24)]).optional(), lmhvRefreshMonths: z.number().int().min(1).max(60).nullable().optional() });
+export const staffSettings = z.object({ dueMode: z.enum(['german', 'manual']), ifsgInstructionMonths: z.union([z.literal(12), z.literal(24)]), lmhvRefreshMonths: z.number().nullable(), version: z.string(), updatedAt: z.string() });
+export const staffSettingsPatch = z.object({ dueMode: z.enum(['german', 'manual']).optional(), ifsgInstructionMonths: z.union([z.literal(12), z.literal(24)]).optional(), lmhvRefreshMonths: z.number().int().min(1).max(60).nullable().optional() });
