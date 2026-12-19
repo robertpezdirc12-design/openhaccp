@@ -107,3 +107,9 @@ V **Ekipa → razmiki** lahko pooblaščena oseba izrecno izbere **Ročni opomni
 V ročnem načinu pregledi, števec in obvestila ne prikazujejo manjkajočih nemških dokazil ali nemških samodejnih rokov. Spremljajo le ročno vnesene roke pod **Drugo usposabljanje**; več vnosov se ne povezuje samodejno, zato pretekle roke ob ponovitvi ustrezno uredi. Prazno stanje ne pomeni, da so izpolnjene slovenske obveznosti, niti ne opozori na nevneseno usposabljanje. Nemški tipi in priponke ostanejo dostopni, vendar njihovi ročni roki v tem načinu ne sprožajo opomnikov; za slovenska usposabljanja uporabi **Drugo usposabljanje**. Dejanske vsebine, odgovornosti, zdravstvene zahteve in roke strokovno preveri.
 
 Inšpekcijski PDF pri običajni izbiri kadrovskih dokazil v ročnem načinu pusti nemške stolpce prazne; podrobna druga usposabljanja vključi samo s posebnim soglasjem in ustreznim dovoljenjem. Javna povezava jih ne vključuje. Preveri vsebino pred deljenjem.
+
+### Vodena izbira postopkov
+
+V urejevalniku osnutka HACCP načrta **Vodena priprava poteka živil** omogoča označiti dejansko izvajane postopke, jih pregledati in po izrecni potrditvi dodati njihova imena v urejevalnik. Načrta ne spreminja, dokler uporabnik ne potrdi izbora in nato ne shrani osnutka. Obstoječih korakov ne odstranjuje ali spreminja. Natančno enaka imena v trenutnem jeziku so pri izboru označena kot že prisotna; primerjava ne prepoznava sopomenk in drugih jezikov. Za različne nevarnosti istega procesa lahko uporabnik naknadno doda več korakov.
+
+Čarovnik ne oceni nevarnosti, ne izbere PRP/KKT, ne nastavi mej ali razporedov in ne vključuje vseh mogočih procesov. Za shranjevanje je treba za vsak dodani korak dopolniti obvezna polja. Izbor in nepopolni koraki obstajajo le na strani in se brez shranjevanja ob zapustitvi izgubijo. Potrebna sta pregled vseh dejanskih procesov in strokovna presoja pred uporabo.

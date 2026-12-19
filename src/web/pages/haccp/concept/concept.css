@@ -69,3 +69,9 @@
 .cc-flow { max-width: 70rem; margin: var(--s-5) 0; padding: var(--s-4); border: 1px solid var(--line); }
 .cc-flow h2 { margin-top: 0; font-size: var(--text-lg); }
 .cc-flow .select { max-width: 32rem; }
+
+.cc-wizard { max-width: 70rem; margin: var(--s-5) 0; padding: var(--s-4); border: 1.5px solid var(--ink); background: var(--surface-sunk); }
+.cc-wizard h2 { margin-top: 0; font-size: var(--text-lg); }
+.cc-wizard h3 { font-size: var(--text-lg); }
+.cc-wizard-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: var(--s-3); border: 0; padding: 0; margin: var(--s-4) 0; }
+.cc-wizard-options legend { font-weight: 700; margin-bottom: var(--s-3); }

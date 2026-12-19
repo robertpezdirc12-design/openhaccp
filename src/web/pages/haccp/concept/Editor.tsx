@@ -10,9 +10,10 @@ import { PageHead } from '../../../components/PageHead.tsx';
 import { api, ApiError } from '../../../lib/api.ts';
 import { useTitle } from '../../../lib/useTitle.ts';
 import { reviewConcept } from './review.ts';
+import { suggestedSteps } from './flow-wizard.ts';
+import { FlowWizard } from './FlowWizard.tsx';
 
 type Step = { key: number; processStep: string; hazard: string; hazardKind: HazardKind | '';  controlMeasure: string; classification: Classification | '';  criticalLimit: string; monitoring: string; correctiveAction: string; verification: string; responsible: string; templateId: string };
-const suggestedSteps = ['goods', 'storage', 'thaw', 'preparation', 'cooking', 'cooling', 'reheat', 'hot', 'service', 'transport', 'return', 'cleaning'] as const;
 let seq = 0;
 const toStep = (s: Partial<ConceptStep>): Step => ({
   key: ++seq, processStep: s.processStep ?? '', hazard: s.hazard ?? '', hazardKind: s.hazardKind ?? '', controlMeasure: s.controlMeasure ?? '', classification: s.classification ?? '',
@@ -120,6 +121,11 @@ export function ConceptEditor({ draft, templates }: { draft: ConceptVersion; tem
         </div>
       </div>
 
+      <FlowWizard existing={steps.map((step) => step.processStep)} onAdd={(names) => {
+        const added = names.map((processStep) => toStep({ processStep }));
+        edit((all) => [...all, ...added]);
+        setOpenKey(added[0]?.key ?? null);
+      }} />
       <section className="cc-flow" aria-labelledby="cc-flow-title">
         <h2 id="cc-flow-title">{tx('haccp.cc.flow.title')}</h2>
         <p>{tx('haccp.cc.flow.intro')}</p>
