@@ -18,6 +18,7 @@ import type { Area, Site } from '../../../../shared/haccp/sites.ts';
 import { Basis, dateDe, ProblemNote, profileLimit, SiteAreaPicks, useAreas, useEquipment, useProfiles, useSites, useTemplates } from './common.tsx';
 import { DefinitionEditor, fromDraft, starterDraft, toDraft, type Draft, type FieldError } from './DefinitionEditor.tsx';
 import { ScheduleEditor } from './ScheduleEditor.tsx';
+import { SlovenianReview } from './SlovenianReview.tsx';
 
 const PER_UNIT = new Set<TemplateCategory>(['chill', 'freeze', 'frying_oil', 'calibration']);
 const ON_DEMAND = new Set<TemplateCategory>(['goods_in', 'core_temp', 'cooling', 'raw_egg', 'maintenance', 'retained_sample']);
@@ -27,7 +28,7 @@ const labelsOf = (tx: Tx) => ({ name: tx('haccp.common.name'), schedule: tx('hac
 const definitionErrors = (err: unknown): FieldError[] => (err instanceof ApiError ? (err.problem.errors ?? []).filter((e) => e.field.startsWith('definition.')).map((e) => ({ ...e, field: e.field.slice('definition.'.length) })) : []);
 
 /** Vorlagen: the list of checks and the sheet to build or change one. */
-export function TemplatesPage({ canWrite }: { canWrite: boolean }) {
+export function TemplatesPage({ canWrite, canReadConcept }: { canWrite: boolean; canReadConcept: boolean }) {
   const tx = useText();
   const { lang } = useUiLang();
   const { id } = useParams();
@@ -50,6 +51,7 @@ export function TemplatesPage({ canWrite }: { canWrite: boolean }) {
         </div>
         {canWrite && <Link className="btn btn-primary" to="/plan/vorlagen/neu"><Plus size={18} aria-hidden />{tx('haccp.tpl.new')}</Link>}
       </div>
+      {!archived && list.data?.some((template) => template.packKey === 'sl_restaurant') && <SlovenianReview templates={list.data} canReadConcept={canReadConcept} />}
       {list.data?.length === 0 ? (
         <EmptyState icon={ClipboardList} title={tx(archived ? 'haccp.tpl.emptyArchived' : 'haccp.tpl.empty')} action={canWrite && !archived ? <Link className="btn btn-primary" to="/plan/vorlagen/neu">{tx('haccp.tpl.first')}</Link> : undefined}>
           {tx(archived ? 'haccp.tpl.emptyArchivedHint' : 'haccp.tpl.emptyHint')}
@@ -74,7 +76,7 @@ export function TemplatesPage({ canWrite }: { canWrite: boolean }) {
         </ul>
       )}
       <Sheet title={id === 'neu' ? tx('haccp.tpl.new') : (current?.displayName ?? current?.name ?? tx('haccp.tpl.sheet'))} open={!!id} onClose={close} footer={id === 'neu' && canWrite ? <button form="tpl-new" className="btn btn-primary btn-block">{tx('haccp.tpl.saveTemplate')}</button> : undefined}>
-        {id === 'neu' ? canWrite && <NewTemplate onCreated={(tid) => navigate(`/plan/vorlagen/${tid}`)} /> : id && <TemplateSheet key={id} id={id} canWrite={canWrite} onArchived={close} onCopied={(tid) => navigate(`/plan/vorlagen/${tid}`)} />}
+        {id === 'neu' ? canWrite && <NewTemplateGate onCreated={(tid) => navigate(`/plan/vorlagen/${tid}`)} /> : id && <TemplateSheet key={id} id={id} canWrite={canWrite} onArchived={close} onCopied={(tid) => navigate(`/plan/vorlagen/${tid}`)} />}
       </Sheet>
     </section>
   );
@@ -98,7 +100,16 @@ function EquipmentPicks({ equipment: all, value, onChange, siteId }: { equipment
   );
 }
 
-function NewTemplate({ onCreated }: { onCreated: (id: string) => void }) {
+function NewTemplateGate({ onCreated }: { onCreated: (id: string) => void }) {
+  const tx = useText();
+  const context = useQuery({ queryKey: ['plan', 'new-template-context'], queryFn: () => api<{ neutralDefaults: boolean }>('/plan/new-template-context'), refetchOnMount: 'always', refetchOnWindowFocus: false, refetchOnReconnect: false });
+  if (context.isError) return <p className="alert alert-error" role="alert">{tx('haccp.tpl.contextFailed')}</p>;
+  // Never start with stale defaults while the installation context is being refreshed.
+  if (!context.isFetchedAfterMount || !context.data) return <p aria-busy="true">{tx('haccp.tpl.contextLoading')}</p>;
+  return <NewTemplate neutralDefaults={context.data.neutralDefaults} onCreated={onCreated} />;
+}
+
+function NewTemplate({ onCreated, neutralDefaults }: { onCreated: (id: string) => void; neutralDefaults: boolean }) {
   const qc = useQueryClient();
   const tx = useText();
   const { lang } = useUiLang();
@@ -107,13 +118,13 @@ function NewTemplate({ onCreated }: { onCreated: (id: string) => void }) {
   const [name, setName] = useState('');
   const [category, setCategory] = useState<TemplateCategory>('chill');
   const [scope, setScope] = useState<'organization' | 'equipment'>('equipment');
-  const [schedule, setSchedule] = useState<Schedule>({ kind: 'daily' });
+  const [schedule, setSchedule] = useState<Schedule>(neutralDefaults ? { kind: 'on_demand' } : { kind: 'daily' });
   const [equipmentIds, setEquipmentIds] = useState<string[]>([]);
   const sites = useSites();
   const areas = useAreas();
   const [siteId, setSiteId] = useState<string | null>(null);
   const [areaId, setAreaId] = useState<string | null>(null);
-  const [draft, setDraft] = useState<Draft>(() => starterDraft('chill', lang));
+  const [draft, setDraft] = useState<Draft>(() => starterDraft('chill', lang, neutralDefaults));
   const [touched, setTouched] = useState(false);
   const [error, setError] = useState<unknown>();
   const [busy, setBusy] = useState(false);
@@ -122,9 +133,9 @@ function NewTemplate({ onCreated }: { onCreated: (id: string) => void }) {
   function pickCategory(c: TemplateCategory) {
     setCategory(c);
     if (touched) return;
-    setDraft(starterDraft(c, lang));
+    setDraft(starterDraft(c, lang, neutralDefaults));
     setScope(PER_UNIT.has(c) ? 'equipment' : 'organization');
-    setSchedule(ON_DEMAND.has(c) ? { kind: 'on_demand' } : c === 'pests' ? { kind: 'weekly', weekday: 1 } : { kind: 'daily' });
+    setSchedule(neutralDefaults ? { kind: 'on_demand' } : ON_DEMAND.has(c) ? { kind: 'on_demand' } : c === 'pests' ? { kind: 'weekly', weekday: 1 } : { kind: 'daily' });
   }
 
   async function save(ev: FormEvent<HTMLFormElement>) {
@@ -144,6 +155,7 @@ function NewTemplate({ onCreated }: { onCreated: (id: string) => void }) {
 
   return (
     <form id="tpl-new" className="plan-form" onSubmit={save} noValidate aria-busy={busy}>
+      {neutralDefaults && <p className="alert alert-warn">{tx('haccp.tpl.neutralDefaults')}</p>}
       <ProblemNote error={error} labels={labelsOf(tx)} />
       <Field label={tx('haccp.common.name')} value={name} onChange={(e) => setName(e.target.value)} maxLength={120} placeholder={tx('haccp.tpl.namePh')} />
       <div className="field">
@@ -244,6 +256,7 @@ function TemplateSheet({ id, canWrite, onArchived, onCopied }: { id: string; can
         </dl>
         {t.archivedAt && <p className="alert alert-warn">{tx('haccp.tpl.archivedOn', { date: dateDe(t.archivedAt, lang) })}</p>}
       </div>
+      {t.packKey === 'sl_restaurant' && <p className="alert">{tx(writable ? 'haccp.tpl.slCustomize' : 'haccp.tpl.slCustomizeReadOnly')}</p>}
       <PlanSettings key={t.version} t={t} equipment={equipment.data ?? []} sites={sites.data ?? []} areas={areas.data ?? []} writable={writable} onSaved={refresh} />
       <div className="sheet-section">
         <div className="section-head">
@@ -349,7 +362,7 @@ function VersionEditor({ category, t, definition, profiles, onDone }: { category
     setBusy(true);
     setError(undefined);
     try {
-      await onDone(await api<TemplateDetail>(`/plan/templates/${t.id}/versions`, { method: 'POST', body: { definition: fromDraft(draft), changeNote: note } }));
+      await onDone(await api<TemplateDetail>(`/plan/templates/${t.id}/versions`, { method: 'POST', body: { definition: fromDraft(draft), changeNote: note, expectedVersion: t.currentVersion } }));
     } catch (err) {
       setError(err);
       setBusy(false);

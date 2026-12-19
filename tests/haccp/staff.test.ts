@@ -122,6 +122,17 @@ describe('staff API', () => {
     expect(ok.json()).toMatchObject({ topics: 'Kühlkette', durationMinutes: 90 });
   });
 
+  it('lets an operator explicitly clear a completed training reminder, with audit and concurrency protection', async () => {
+    const record = (await k.as('lead').post(`/staff/${k.persons.cook}/records`, { kind: 'other_training', doneOn: today, nextDueOn: addMonths(today, 12), topics: 'Hygiene' })).body;
+    const patch = (version: string) => ctx.app.inject({ method: 'PATCH', url: `/api/v1/staff/records/${record.id}`, headers: { cookie: k.cookies.lead, 'if-match': `"${version}"` }, payload: { nextDueOn: null } });
+    const updated = await patch(record.version);
+    expect(updated.statusCode).toBe(200);
+    expect(updated.json().nextDueOn).toBeNull();
+    expect((await patch(record.version)).statusCode).toBe(412);
+    const audit = await ctx.db.selectFrom('audit_event').select('diff').where('entity_id', '=', record.id).where('action', '=', 'staff_record.updated').executeTakeFirstOrThrow();
+    expect(audit.diff).toMatchObject({ next_due_on: [record.nextDueOn, null] });
+  });
+
   it('links and unlinks an account', async () => {
     const lead = k.as('lead');
     const p = (await lead.post('/staff', { firstName: 'Mia', lastName: 'Wolf', kitchenRole: 'service' })).body;

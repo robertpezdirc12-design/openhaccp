@@ -1,0 +1,90 @@
+name: Windows x64
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'windows/**'
+      - 'src/**'
+      - 'migrations/**'
+      - 'package*.json'
+      - '.github/workflows/windows.yml'
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24, cache: npm, architecture: x64 }
+      - run: npm ci
+      - run: npm run build
+      - run: npm prune --omit=dev
+      - name: Sestavi prenosni paket
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          trap { Write-Output "::error title=Windows::$($_.Exception.Message)"; exit 1 }
+          $out = Join-Path $env:RUNNER_TEMP 'OpenHACCP'
+          New-Item -ItemType Directory -Force $out, "$out/runtime", "$out/source" | Out-Null
+          $nodeExe = (Get-Command node).Source
+          Copy-Item $nodeExe "$out/runtime/node.exe"
+          $nodeLicense = Join-Path (Split-Path $nodeExe) 'LICENSE'
+          if (!(Test-Path $nodeLicense)) { throw 'Node.js license is missing' }
+          Copy-Item $nodeLicense "$out/runtime/LICENSE"
+          Copy-Item -Recurse src, migrations, dist, node_modules $out
+          Copy-Item package.json, LICENSE, NOTICE, windows/WINDOWS.md $out
+          if (!(Test-Path "$out/node_modules/@embedded-postgres/windows-x64/native/bin/initdb.exe")) { throw 'PostgreSQL binaries are missing' }
+          & git archive --format=tar.gz "--output=$out/source/source.tar.gz" HEAD
+          if ($LASTEXITCODE -ne 0) { throw 'git archive failed' }
+          (git rev-parse HEAD) | Set-Content -NoNewline "$out/source/GIT_SHA"
+      - name: Stisni in sestavi EXE
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          trap { Write-Output "::error title=EXE::$($_.Exception.Message)"; exit 1 }
+          $out = Join-Path $env:RUNNER_TEMP 'OpenHACCP'
+          $payload = Join-Path $env:RUNNER_TEMP 'openhaccp-payload.zip'
+          Compress-Archive -Path "$out/*" -DestinationPath $payload
+          $compilerOutput = & "$env:WINDIR/Microsoft.NET/Framework64/v4.0.30319/csc.exe" /nologo /target:exe /reference:System.IO.Compression.FileSystem.dll "/resource:$payload,payload.zip" /out:OpenHACCP.exe (Resolve-Path windows/Launcher.cs).Path 2>&1
+          if ($LASTEXITCODE -ne 0) { throw "launcher compilation failed: $($compilerOutput -join ' ')" }
+          & ./OpenHACCP.exe --help
+          if ($LASTEXITCODE -ne 0) { throw 'launcher smoke test failed' }
+      - name: Preveri prvi zagon in PostgreSQL
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          trap { Write-Output "::error title=Smoke::$($_.Exception.Message)"; exit 1 }
+          ./windows/smoke.ps1
+      - name: Izračunaj kontrolno vsoto
+        shell: pwsh
+        run: |
+          $hash = (Get-FileHash -Algorithm SHA256 OpenHACCP.exe).Hash.ToLowerInvariant()
+          "$hash  OpenHACCP.exe" | Set-Content -Encoding ascii OpenHACCP.exe.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OpenHACCP-windows-x64
+          path: |
+            OpenHACCP.exe
+            OpenHACCP.exe.sha256
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: package
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: OpenHACCP-windows-x64 }
+      - name: Objavi datoteki izdaje
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: gh release create "$TAG" OpenHACCP.exe OpenHACCP.exe.sha256 --title "$TAG" --generate-notes

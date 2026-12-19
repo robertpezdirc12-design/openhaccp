@@ -1,3 +1,6 @@
+import { addDays } from '../../src/shared/dates.ts';
+import { ALLERGENS } from '../../src/shared/haccp/labels.ts';
+import { orgToday } from '../../src/server/tenant.ts';
 import { createHash } from 'node:crypto';
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { recordEntry } from '../../src/server/haccp/entries.ts';
@@ -69,6 +72,56 @@ describe('inspector PDF', () => {
     expect(text).toContain('Nachweise des Teams');
     expect(text).not.toContain('2026-12-02');
     expect(doc.footer).toContain('Export 2026-0009');
+  });
+
+  it('uses currently valid allergens, labels unknown dishes, and chooses legal context independently of language', async () => {
+    const today = await orgToday(ctx.db, k.org);
+    const set = (milk: boolean) => Object.fromEntries(ALLERGENS.map((key) => [key, key === 'milk' && milk ? { contains: true, source: 'Milk' } : { contains: false }]));
+    const dish = (await k.as('owner').post('/allergens/dishes', { name: 'Today', validFrom: today, allergens: set(true) })).body.dish;
+    expect((await k.as('owner').post(`/allergens/dishes/${dish.id}/versions`, { validFrom: addDays(today, 3), allergens: set(false) })).status).toBe(201);
+    expect((await k.as('owner').post('/allergens/dishes', { name: 'Future', validFrom: addDays(today, 3), allergens: set(false) })).status).toBe(201);
+    for (const jurisdiction of [null, 'SI', 'DE'] as const) {
+      await ctx.db.updateTable('haccp_settings').set({ allergen_jurisdiction: jurisdiction }).where('organization_id', '=', k.org).execute();
+      const data = await loadExport(ctx.db, k.org, { ...NOV, includeStaff: true, includeAllergens: true }, 'sl');
+      expect(data.allergens?.find((a) => a.name === 'Today')).toMatchObject({ available: true, contains: ['Mleko'] });
+      expect(data.allergens?.find((a) => a.name === 'Future')).toMatchObject({ available: false, contains: [] });
+      const rendered = JSON.stringify(inspectionDoc(data, { number: '1', createdAt: new Date(), createdBy: 'Test', lang: 'sl' }));
+      expect(rendered).toContain('Ni veljavnih ali popolnih podatkov');
+      expect(rendered).toContain('nemških predpisih');
+      if (jurisdiction === 'SI') expect(rendered).toContain('slovenska Uredba o informacijah');
+      if (jurisdiction === null) expect(rendered).toContain('Država ni izbrana');
+      if (jurisdiction === 'DE') expect(rendered).toContain('LMIDV');
+    }
+  });
+
+  it('includes other training only by explicit choice, without notes or files, with separate staff permission', async () => {
+    const today = await orgToday(ctx.db, k.org);
+    const future = addDays(today, 365);
+    const response = await k.as('lead').post(`/staff/${k.persons.cook}/records`, { kind: 'other_training', doneOn: today, nextDueOn: future, topics: 'Higiena živil', issuer: 'Izvajalec', durationMinutes: 90, note: 'PRIVATE NOTE' });
+    expect(response.status).toBe(201);
+    await k.as('lead').post(`/staff/${k.persons.staff}/records`, { kind: 'other_training', doneOn: today, topics: 'Inactive training' });
+    await ctx.db.updateTable('person').set({ staff_active: false }).where('id', '=', k.persons.staff).execute();
+    const base = { ...NOV, includeStaff: false, siteId: null };
+    const no = await loadExport(ctx.db, k.org, base, 'sl');
+    expect(no.staffTraining).toBeNull();
+    const yes = await loadExport(ctx.db, k.org, { ...base, includeStaffTraining: true }, 'sl');
+    expect(yes.staffTraining).toHaveLength(1);
+    expect(yes.staffTraining![0]).toMatchObject({ topics: 'Higiena živil', issuer: 'Izvajalec', doneOn: today, nextDueOn: future, durationMinutes: 90 });
+    const rendered = JSON.stringify(inspectionDoc(yes, { number: '1', createdAt: new Date(), createdBy: 'Test', lang: 'sl' }));
+    expect(rendered).toContain('Higiena živil');
+    expect(rendered).toContain('Druga evidentirana usposabljanja');
+    expect(rendered).not.toContain('PRIVATE NOTE');
+    expect(rendered).not.toContain('Inactive training');
+    const pdf = await ctx.app.inject({ method: 'POST', url: '/api/v1/exports/inspection.pdf', headers: { cookie: k.cookies.owner }, payload: { ...base, includeStaffTraining: true, language: 'sl' } });
+    expect(pdf.statusCode).toBe(200);
+    const audit = await ctx.db.selectFrom('audit_event').select('diff').where('action', '=', 'export.inspector_pdf').orderBy('at', 'desc').executeTakeFirstOrThrow();
+    expect(audit.diff).toMatchObject({ includeStaffTraining: true });
+    const role = await ctx.db.insertInto('role').values({ organization_id: k.org, builtin_key: null, name: 'Export only', permissions: { exports: 'read', staff: 'none' } }).returning('id').executeTakeFirstOrThrow();
+    await ctx.db.updateTable('role_grant').set({ role_id: role.id }).where('user_id', '=', k.users.reader).execute();
+    const without = await ctx.app.inject({ method: 'POST', url: '/api/v1/exports/inspection.pdf', headers: { cookie: k.cookies.reader }, payload: base });
+    expect(without.statusCode).toBe(200);
+    const forbidden = await ctx.app.inject({ method: 'POST', url: '/api/v1/exports/inspection.pdf', headers: { cookie: k.cookies.reader }, payload: { ...base, includeStaffTraining: true } });
+    expect(forbidden.statusCode).toBe(403);
   });
 
   it('localizes Slovenian exports without changing historical entries or free text', async () => {

@@ -14,7 +14,9 @@ export interface AllergenSheetDoc {
   asOf: string;
   /** Print the note that guests get the information orally (haccp_settings.oral_allergen_notice). */
   oralNotice: boolean;
-  dishes: Dish[];
+  /** Explicit business setting, independent of the document language. */
+  jurisdiction: 'DE' | 'SI' | null;
+  dishes: (Dish & { current: NonNullable<Dish['current']> })[];
   demo?: boolean;
   /** Language of the folder; German when missing. */
   lang?: UiLang;
@@ -22,8 +24,16 @@ export interface AllergenSheetDoc {
 
 const mm = (v: number) => (v * 72) / 25.4;
 
+/** Country selection controls legal references; language controls only their translation. */
+export function allergenSheetLegalText(lang: UiLang, jurisdiction: AllergenSheetDoc['jurisdiction'], oralNotice: boolean) {
+  const t = textsIn(lang);
+  const basis = jurisdiction === 'DE' ? 'allergen.basis' : jurisdiction === 'SI' ? 'allergen.basis.si' : 'allergen.basis.unset';
+  return { basis: t(basis), oral: jurisdiction === 'DE' && oralNotice ? { title: t('allergen.guests'), text: t('allergen.guests.text') } : null };
+}
+
+
 /**
- * The allergen folder (LMIDV § 4): a cover with business, date and the oral-information note, followed by one overview table of all
+ * The allergen folder: a cover with business, date and the oral-information note, followed by one overview table of all
  * dishes against the 14 groups ("ja" in bold, "–" otherwise, never colour alone), then one page per dish with the
  * ingredient each allergen comes from. A4 landscape; "Seite x von y" on every page.
  */
@@ -31,6 +41,7 @@ export function renderAllergenSheet(d: AllergenSheetDoc): Promise<Buffer> {
   const lang = d.lang ?? 'de';
   const t = textsIn(lang);
   const title = t('allergen.title');
+  const legal = allergenSheetLegalText(lang, d.jurisdiction, d.oralNotice);
   const doc = new PDFDocument({ size: 'A4', layout: 'landscape', bufferPages: true, margins: { top: mm(14), left: mm(16), right: mm(16), bottom: mm(18) }, info: { Title: title, Author: d.org[0] ?? '', Creator: BRAND.name } });
   registerBrandFonts(doc);
   const chunks: Buffer[] = [];
@@ -62,13 +73,13 @@ export function renderAllergenSheet(d: AllergenSheetDoc): Promise<Buffer> {
   y = doc.y + 24;
   const count = d.dishes.length === 1 ? t('allergen.count.one') : t('allergen.count.many', { n: d.dishes.length });
   txt(t('allergen.intro', { count }), left, y, { size: 11, width: width * 0.65 });
-  if (d.oralNotice) {
+  if (legal.oral) {
     y = doc.y + 18;
     doc.moveTo(left, y).lineTo(left, y + 44).lineWidth(3).strokeColor(C.rail).stroke();
-    txt(t('allergen.guests'), left + 12, y, { size: 11, bold: true, width: width * 0.6 });
-    txt(t('allergen.guests.text'), left + 12, doc.y + 2, { size: 11, width: width * 0.6 });
+    txt(legal.oral.title, left + 12, y, { size: 11, bold: true, width: width * 0.6 });
+    txt(legal.oral.text, left + 12, doc.y + 2, { size: 11, width: width * 0.6 });
   }
-  txt(t('allergen.basis'), left, doc.y + 12, { size: 9, color: C.muted });
+  txt(legal.basis, left, doc.y + 12, { size: 9, color: C.muted });
 
   // Overview: one row per dish, one column per group, on the cover while it fits (rows below break to a new page).
   y = doc.y + 28;

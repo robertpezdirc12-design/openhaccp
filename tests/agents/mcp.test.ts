@@ -1,4 +1,5 @@
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
+import { orgToday } from '../../src/server/tenant.ts';
 import { config } from '../../src/server/config.ts';
 import { client, reset, testApp } from '../helpers.ts';
 import { haccpOrg } from '../haccp/fixtures.ts';
@@ -19,7 +20,7 @@ async function token(who: 'owner' | 'staff' | 'reader', body: Record<string, unk
   expect(r.status, JSON.stringify(r.body)).toBe(201);
   return r.body.token as string;
 }
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => orgToday(ctx.db, k.org);
 
 describe('MCP endpoint', () => {
   it('answers 401 with the way to OAuth without a token, 405 on GET, and refuses batches', async () => {
@@ -96,10 +97,10 @@ describe('tools/call', () => {
     const owner = await token('owner', { access: 'read' });
     const open = json(await call(ctx.app, owner, 'getDeviations', { status: 'open' })) as unknown as { items?: { id: string }[] } | { id: string }[];
     expect(JSON.stringify(open)).toContain(entry.deviationId);
-    expect(JSON.stringify(json(await call(ctx.app, owner, 'getRecordEntries', { from: today(), to: today() })))).toContain(entry.id);
-    const byAgent = JSON.stringify(json(await call(ctx.app, owner, 'getRecordEntries', { from: today(), to: today(), capture: 'agent' })));
+    expect(JSON.stringify(json(await call(ctx.app, owner, 'getRecordEntries', { from: await today(), to: await today() })))).toContain(entry.id);
+    const byAgent = JSON.stringify(json(await call(ctx.app, owner, 'getRecordEntries', { from: await today(), to: await today(), capture: 'agent' })));
     expect(byAgent).toContain(entry.id);
-    expect(JSON.stringify(json(await call(ctx.app, owner, 'getRecordEntries', { from: today(), to: today(), capture: 'online' })))).not.toContain(entry.id);
+    expect(JSON.stringify(json(await call(ctx.app, owner, 'getRecordEntries', { from: await today(), to: await today(), capture: 'online' })))).not.toContain(entry.id);
     expect(json(await call(ctx.app, owner, 'getRecordChainVerify'))).toMatchObject({ ok: true });
   });
 
@@ -125,7 +126,7 @@ describe('tools/call', () => {
 
   it('starts the inspection export and returns the PDF', async () => {
     const t = await token('owner', { access: 'write' });
-    const pdf = await call(ctx.app, t, 'postExportsInspectionPdf', { body: { from: today(), to: today() } });
+    const pdf = await call(ctx.app, t, 'postExportsInspectionPdf', { body: { from: await today(), to: await today() } });
     expect(pdf.isError, pdf.content[0]?.text).toBeFalsy();
     expect(pdf.content[0]!.resource!.mimeType).toBe('application/pdf');
     expect(Buffer.from(pdf.content[0]!.resource!.blob, 'base64').subarray(0, 4).toString()).toBe('%PDF');

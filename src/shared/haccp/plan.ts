@@ -90,6 +90,9 @@ export const template = z.object({
   version: z.string(),
 });
 export type Template = z.infer<typeof template>;
+/** Factual checks only; this is not an assessment of HACCP compliance. */
+export const slTemplateReview = z.array(z.object({ id: z.uuid(), missingDefinition: z.boolean(), manualTemperatureFields: z.number().int().nonnegative() }));
+export type SlTemplateReview = z.infer<typeof slTemplateReview>;
 export const templateList = z.array(template);
 export const templateVersion = z.object({ id: z.uuid(), version: z.number(), definition: templateDefinition, changeNote: z.string().nullable(), createdAt: z.string(), texts: templateTexts.optional() });
 export const templateDetail = z.object({ template, versions: z.array(templateVersion) });
@@ -118,7 +121,7 @@ export const templatePatch = z.object({
   siteId: z.uuid().nullish(),
   areaId: z.uuid().nullish(),
 });
-export const templateVersionCreate = z.object({ definition: templateDefinition, changeNote: z.string().trim().min(3).max(500) });
+export const templateVersionCreate = z.object({ definition: templateDefinition, changeNote: z.string().trim().min(3).max(500), /** Optional for existing API clients; editors send the version they opened. */ expectedVersion: z.number().int().min(1).optional() });
 
 export const closedDay = z.object({ id: z.uuid(), kind: z.enum(['weekly', 'dates']), weekday: z.number().nullable(), dateFrom: z.string().nullable(), dateTo: z.string().nullable(), reason: z.string().nullable(), siteId: z.uuid().nullable() });
 export type ClosedDay = z.infer<typeof closedDay>;
@@ -133,13 +136,14 @@ export const haccpSettings = z.object({
   onboardedAt: z.string().nullable(),
   lateGraceMinutes: z.number(),
   oralAllergenNotice: z.boolean(),
+  allergenJurisdiction: z.enum(['DE', 'SI']).nullable(),
   defaultSiteId: z.uuid().nullable(),
   updatedAt: z.string(),
   /** ETag for If-Match. */
   version: z.string(),
 });
 export type HaccpSettings = z.infer<typeof haccpSettings>;
-export const haccpSettingsPatch = z.object({ lateGraceMinutes: z.number().int().min(5).max(1440).optional(), oralAllergenNotice: z.boolean().optional(), defaultSiteId: z.uuid().optional() });
+export const haccpSettingsPatch = z.object({ lateGraceMinutes: z.number().int().min(5).max(1440).optional(), oralAllergenNotice: z.boolean().optional(), allergenJurisdiction: z.enum(['DE', 'SI']).nullable().optional(), defaultSiteId: z.uuid().optional() });
 
 /** Re-exported for forms that edit inline limits. */
 export { httpsUrl, legalBasis };

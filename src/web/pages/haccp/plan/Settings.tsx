@@ -18,6 +18,7 @@ export function SettingsPage({ canWrite }: { canWrite: boolean }) {
   const [error, setError] = useState<unknown>();
   const [saved, setSaved] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [jurisdiction, setJurisdiction] = useState<'DE' | 'SI' | '' | null>(null);
   const sites = useSites();
   if (!s.data) return null;
   const grace = GRACE.includes(s.data.lateGraceMinutes) ? GRACE : [...GRACE, s.data.lateGraceMinutes].sort((a, b) => a - b);
@@ -29,7 +30,7 @@ export function SettingsPage({ canWrite }: { canWrite: boolean }) {
     setError(undefined);
     setSaved(false);
     try {
-      qc.setQueryData(['plan', 'settings'], await api<HaccpSettings>('/plan/settings', { method: 'PATCH', body: { lateGraceMinutes: Number(f.get('grace')), oralAllergenNotice: f.get('oral') === 'on', ...(f.get('site') ? { defaultSiteId: String(f.get('site')) } : {}) }, ifMatch: s.data!.version }));
+      qc.setQueryData(['plan', 'settings'], await api<HaccpSettings>('/plan/settings', { method: 'PATCH', body: { lateGraceMinutes: Number(f.get('grace')), allergenJurisdiction: f.get('jurisdiction') || null, ...((jurisdiction ?? s.data!.allergenJurisdiction) === 'DE' ? { oralAllergenNotice: f.get('oral') === 'on' } : {}), ...(f.get('site') ? { defaultSiteId: String(f.get('site')) } : {}) }, ifMatch: s.data!.version }));
       setSaved(true);
     } catch (err) {
       setError(err);
@@ -59,13 +60,24 @@ export function SettingsPage({ canWrite }: { canWrite: boolean }) {
             <span className="hint">{tx('haccp.settings.defaultSiteHint')}</span>
           </div>
         )}
-        <label className="check plan-check-block">
+        <div className="field">
+          <label htmlFor="st-jurisdiction">{tx('haccp.settings.country')}</label>
+          <select id="st-jurisdiction" name="jurisdiction" className="select" value={jurisdiction ?? s.data.allergenJurisdiction ?? ''} onChange={(e) => setJurisdiction(e.target.value as 'DE' | 'SI' | '')}>
+            <option value="">{tx('haccp.settings.countryUnset')}</option>
+            <option value="DE">{tx('haccp.settings.countryDE')}</option>
+            <option value="SI">{tx('haccp.settings.countrySI')}</option>
+          </select>
+          <span className="hint">{tx('haccp.settings.countryHint')}</span>
+          {(jurisdiction ?? s.data.allergenJurisdiction) === 'SI' && <span className="hint">{tx('haccp.settings.countrySIHint')}</span>}
+          {!(jurisdiction ?? s.data.allergenJurisdiction) && <span className="hint">{tx('haccp.settings.countryUnsetHint')}</span>}
+        </div>
+        {(jurisdiction ?? s.data.allergenJurisdiction) === 'DE' && <label className="check plan-check-block">
           <input type="checkbox" name="oral" defaultChecked={s.data.oralAllergenNotice} />
           <span>
             {tx('haccp.settings.oral')}
             <span className="hint">{tx('haccp.settings.oralHint')} <Basis basis="LMIDV § 4" sourceUrl="https://www.gesetze-im-internet.de/lmidv/__4.html" /></span>
           </span>
-        </label>
+        </label>}
       </fieldset>
       {s.data.businessType && <p className="plan-row-meta">{tx('haccp.settings.businessType', { type: label(lang, 'BUSINESS_TYPE', s.data.businessType) })}</p>}
       {canWrite && <button className="btn btn-primary btn-block" disabled={busy}>{tx('haccp.common.save')}</button>}

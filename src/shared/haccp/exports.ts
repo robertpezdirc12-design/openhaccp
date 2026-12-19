@@ -14,6 +14,8 @@ export const inspectionExportRequest = z
     to: day.describe('Day YYYY-MM-DD'),
     templateIds: z.array(z.uuid()).max(200).optional(),
     includeStaff: z.boolean().default(true),
+    /** Explicitly include personal training details in the downloaded PDF only. */
+    includeStaffTraining: z.boolean().default(false),
     includeAllergens: z.boolean().default(false),
     includeConcept: z.boolean().default(false),
     /** null or missing = every site, one section per site. */

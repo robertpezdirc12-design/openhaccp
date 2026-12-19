@@ -164,6 +164,41 @@ describe('templates', () => {
     await expect(sql`delete from check_template_version where template_id = ${id}`.execute(ctx.db)).rejects.toThrow();
   });
 
+  it('prevents a stale editor from replacing a newer definition while keeping old versions', async () => {
+    const created = await k.as('lead').post('/plan/templates', { name: 'Moja kontrola', category: 'cooling', scope: 'organization', schedule: { kind: 'on_demand' }, definition: definition() });
+    const id = created.body.template.id;
+    const first = await k.as('lead').post(`/plan/templates/${id}/versions`, { definition: definition(6), changeNote: 'Prva prilagoditev', expectedVersion: 1 });
+    expect(first.status).toBe(201);
+    const stale = await k.as('lead').post(`/plan/templates/${id}/versions`, { definition: definition(5), changeNote: 'Zastarela sprememba', expectedVersion: 1 });
+    expect(stale.status).toBe(412);
+    expect(stale.body.currentVersion).toBe(2);
+    const current = (await k.as('owner').get(`/plan/templates/${id}`)).body;
+    expect(current.versions).toHaveLength(2);
+    expect(current.versions[0].definition.fields[3].limit.max).toBe(6);
+    expect(current.versions[1].definition.fields[3].limit.max).toBe(7);
+    expect((await auditRows('template.version_created'))).toHaveLength(1);
+    // Existing clients that do not yet send expectedVersion remain compatible.
+    expect((await k.as('lead').post(`/plan/templates/${id}/versions`, { definition: definition(5), changeNote: 'Starejši odjemalec' })).status).toBe(201);
+  });
+
+  it('allows a Slovenian starter to be customised without changing the original recorded entry', async () => {
+    expect((await k.as('owner').post('/packs/sl_restaurant/install', { businessType: 'restaurant' })).status).toBe(200);
+    const template = (await k.as('owner').get('/plan/templates')).body.find((t: { key: string }) => t.key === 'sl_ciscenje');
+    const detail = (await k.as('owner').get(`/plan/templates/${template.id}`)).body;
+    const oldVersion = detail.versions[0];
+    const recorded = await k.recordAt(new Date(), { templateId: template.id, values: { obmocje: 'Kuhinja', izvedeno: true, sredstva: true } });
+    const changed = structuredClone(oldVersion.definition);
+    changed.fields[0].label = 'Območje lastnega obrata';
+    changed.intro = 'Navodilo za naš obrat';
+    const result = await k.as('owner').post(`/plan/templates/${template.id}/versions`, { definition: changed, changeNote: 'Prilagoditev obratu', expectedVersion: oldVersion.version });
+    expect(result.status).toBe(201);
+    expect(result.body.versions[0].definition.fields[0].label).toBe('Območje lastnega obrata');
+    expect(result.body.versions[1].definition.fields[0].label).toBe('Prostor, površina ali oprema');
+    const entry = await ctx.db.selectFrom('check_entry').select(['template_version_id', 'values']).where('id', '=', recorded.entry.id).executeTakeFirstOrThrow();
+    expect(entry.template_version_id).toBe(oldVersion.id);
+    expect(entry.values).toMatchObject({ obmocje: 'Kuhinja' });
+  });
+
   it('refuses an inline limit without a source and names the field', async () => {
     const def = definition();
     delete (def.fields[3] as { limit?: { sourceUrl?: string } }).limit!.sourceUrl;
@@ -235,6 +270,20 @@ describe('closed days and settings', () => {
   it('refuses the same weekday twice', async () => {
     expect((await k.as('owner').post('/plan/closed-days', { kind: 'weekly', weekday: 1 })).status).toBe(201);
     expect((await k.as('owner').post('/plan/closed-days', { kind: 'weekly', weekday: 1 })).status).toBe(409);
+  });
+
+  it('stores the explicit allergen jurisdiction independently of language, with an audited unset state', async () => {
+    expect((await k.as('owner').get('/plan/settings')).body.allergenJurisdiction).toBeNull();
+    expect((await k.as('owner').patch('/plan/settings', { allergenJurisdiction: 'SI', oralAllergenNotice: true })).body.allergenJurisdiction).toBe('SI');
+    await k.as('owner').put('/language', { language: 'de' });
+    expect((await k.as('owner').get('/plan/settings')).body.allergenJurisdiction).toBe('SI');
+    expect((await k.as('staff').patch('/plan/settings', { allergenJurisdiction: 'DE' })).status).toBe(403);
+    expect((await k.as('owner').patch('/plan/settings', { allergenJurisdiction: 'XY' })).status).toBe(400);
+    expect((await k.as('owner').patch('/plan/settings', { allergenJurisdiction: 'DE' })).body.allergenJurisdiction).toBe('DE');
+    const unset = await k.as('owner').patch('/plan/settings', { allergenJurisdiction: null });
+    expect(unset.body).toMatchObject({ allergenJurisdiction: null, oralAllergenNotice: true });
+    const audits = await auditRows('haccp_settings.updated');
+    expect(audits.map((a) => a.diff)).toEqual(expect.arrayContaining([expect.objectContaining({ allergen_jurisdiction: [null, 'SI'] }), expect.objectContaining({ allergen_jurisdiction: ['DE', null] })]));
   });
 
   it('changes the late grace with audit; staff may not', async () => {

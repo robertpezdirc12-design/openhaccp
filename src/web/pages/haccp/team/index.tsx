@@ -79,6 +79,8 @@ export function TeamPage({ me }: { me: Me }) {
         intro={tx('haccp.team.intro')}
         actions={canWrite && <button className="btn btn-primary" onClick={() => setCreating(true)}><Plus size={18} aria-hidden /> {tx('haccp.team.new')}</button>}
       />
+      <p className="alert alert-warn">{tx('haccp.team.jurisdictionWarning')}</p>
+      <p className="hint">{tx('haccp.team.trainingHint')}</p>
       <div className="toolbar">
         <label className="search">
           <Search size={16} aria-hidden />
@@ -233,7 +235,7 @@ function StaffSheet({ id, me, onClose }: { id: string | null; me: Me; onClose: (
                   </div>
                   {rows.length > 0 && (
                     <ul className="team-rec-list">
-                      {rows.map((r) => <RecordRow key={r.id} r={r} />)}
+                      {rows.map((r) => <RecordRow key={r.id} r={r} canWrite={canWrite && m.staffActive} onChange={reload} />)}
                     </ul>
                   )}
                   {canWrite && m.staffActive && (adding === kind
@@ -252,16 +254,41 @@ function StaffSheet({ id, me, onClose }: { id: string | null; me: Me; onClose: (
   );
 }
 
-function RecordRow({ r }: { r: StaffRecord }) {
+function RecordRow({ r, canWrite, onChange }: { r: StaffRecord; canWrite: boolean; onChange: () => Promise<void> }) {
   const tx = useText();
   const { lang } = useUiLang();
   const file = (slot: string) => `/api/v1/staff/records/${r.id}/file?slot=${slot}`;
+  const [editing, setEditing] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string>();
+  async function updateDue(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setBusy(true);
+    setError(undefined);
+    try {
+      const value = String(new FormData(e.currentTarget).get('nextDueOn') ?? '');
+      await api(`/staff/records/${r.id}`, { method: 'PATCH', ifMatch: r.version, body: { nextDueOn: value || null } });
+      await onChange();
+      setEditing(false);
+    } catch (err) {
+      setError(err instanceof ApiError ? (err.fieldError('nextDueOn') ?? errorText(err, lang)) : errorText(err, lang));
+    } finally {
+      setBusy(false);
+    }
+  }
   return (
     <li>
       <span><span className="team-rec-date">{formatDate(r.doneOn, lang)}</span>{r.nextDueOn && <> · {tx('haccp.team.nextBy', { date: formatDate(r.nextDueOn, lang) })}</>}{r.exempt && ` · ${tx('haccp.team.exempt')}`}</span>
       {(r.issuer || r.durationMinutes) && <span className="muted">{[r.issuer, r.durationMinutes && tx('haccp.team.min', { n: r.durationMinutes })].filter(Boolean).join(' · ')}</span>}
       {r.topics && <span className="muted">{r.topics}</span>}
       {r.note && <span className="muted">{r.note}</span>}
+      {r.kind === 'other_training' && canWrite && (editing ? (
+        <form className="rec-form" onSubmit={(e) => void updateDue(e)}>
+          <Field label={tx('haccp.team.nextOpt')} name="nextDueOn" type="date" defaultValue={r.nextDueOn ?? ''} hint={tx('haccp.team.editDueHint')} />
+          {error && <div className="alert alert-error" role="alert">{error}</div>}
+          <div className="actions-row"><button className="btn btn-primary" disabled={busy}>{tx('haccp.common.save')}</button><button type="button" className="btn btn-ghost" onClick={() => setEditing(false)}>{tx('haccp.common.cancel')}</button></div>
+        </form>
+      ) : <button type="button" className="btn" onClick={() => setEditing(true)}>{tx('haccp.team.editDue')}</button>)}
       {(r.hasFile || r.hasSignature) && (
         <span className="rec-links">
           {r.hasFile && <a href={file('certificate')} target="_blank" rel="noreferrer"><FileText size={16} aria-hidden /> {tx('haccp.team.viewDoc')}</a>}

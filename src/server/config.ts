@@ -5,6 +5,8 @@ const env = process.env;
 
 export const config = {
   port: Number(env.PORT ?? 3400),
+  // Keep the existing network-facing default; local desktop installations can bind only to loopback.
+  host: env.HOST || '0.0.0.0',
   /** Search engines may index the pages only with ALLOW_INDEXING=true; otherwise every page says noindex. */
   allowIndexing: env.ALLOW_INDEXING === 'true',
   /** API requests per minute and client address (one office behind one address shares it) */

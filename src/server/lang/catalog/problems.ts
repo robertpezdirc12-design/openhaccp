@@ -7,6 +7,10 @@
  * tests/english-server.test.ts checks that every German problem text in the sources is here.
  */
 export const PROBLEM_TEXTS: readonly (readonly [string, string, string])[] = [
+  ['Für mindestens ein Gericht gibt es noch keine gültigen Allergenangaben.', 'At least one dish has no currently valid allergen information.', 'Vsaj ena jed še nima veljavnih podatkov o alergenih.'],
+  ['Prüfe die Gültigkeitsdaten oder wähle nur Gerichte mit aktuell gültigen Angaben.', 'Check the validity dates or select only dishes with currently valid information.', 'Preveri datume veljavnosti ali izberi samo jedi s trenutno veljavnimi podatki.'],
+  ['Zu viele Gerichte für einen vollständigen Export.', 'Too many dishes for a complete export.', 'Preveč jedi za popoln izvoz.'],
+  ['Wähle höchstens 1000 Gerichte für den Export.', 'Select at most 1000 dishes for export.', 'Za izvoz izberi največ 1000 jedi.'],
   // Platform: sign-in, sessions, access
   ['Bitte melde Dich an.', 'Please sign in.', 'Prijavi se.'],
   ['Dafür fehlt Dir die Berechtigung.', 'You do not have permission for this.', 'Za to nimaš dovoljenja.'],
@@ -16,6 +20,7 @@ export const PROBLEM_TEXTS: readonly (readonly [string, string, string])[] = [
   ['Diese Funktion folgt in Kürze.', 'This feature is coming soon.', 'Ta funkcija prihaja kmalu.'],
   ['Konflikt mit vorhandenen Daten.', 'Conflict with existing data.', 'Skladnost s obstoječimi podatki.'],
   ['Die Eingaben sind nicht gültig.', 'The input is not valid.', 'Vnosi niso veljavni.'],
+  ['Diese Unterkunftseinrichtung fügt keine Lebensmittelgeräte oder Betriebsart hinzu.', 'This accommodation setup does not add food equipment or a business type.', 'Ta nastavitev nastanitve ne dodaja živilskih naprav ali vrste obrata.'],
   ['Diese Angaben kollidieren mit einem vorhandenen Eintrag.', 'This clashes with an existing entry.', 'Ti podatki se ujemajo z obstoječim vnosom.'],
   ['Darauf bauen noch andere Daten auf.', 'Other data still depends on this.', 'Na to se še vedno nanašajo drugi podatki.'],
   ['Da ist etwas schiefgegangen.', 'Something went wrong.', 'Nekaj je šlo narobe.'],

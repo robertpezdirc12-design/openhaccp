@@ -10,7 +10,7 @@ import { audit } from '../../audit.ts';
 import { requireActor } from '../../auth/session.ts';
 import type { Db } from '../../db.ts';
 import { regenerateDue } from '../../haccp/due.ts';
-import { notFound } from '../../http/problem.ts';
+import { notFound, Problem } from '../../http/problem.ts';
 import { PACKS, packByKey } from '../../packs/index.ts';
 import { installPack } from '../../packs/install.ts';
 import type { Pack } from '../../packs/types.ts';
@@ -34,9 +34,11 @@ const summary = (p: Pack, lang: UiLang) => ({
 /** Where the wizard stands: each step counts as done once its data exists, so the wizard can be left and resumed. */
 export async function onboarding(db: Db, org: string) {
   const s = await db.selectFrom('haccp_settings').select(['business_type', 'onboarded_at']).where('organization_id', '=', org).executeTakeFirst();
+  const lastPack = await db.selectFrom('pack_install').select('pack_key').where('organization_id', '=', org).where('pack_key', '!=', 'common').orderBy('installed_at', 'desc').orderBy('id', 'desc').executeTakeFirst();
   const count = async (q: Promise<{ n: string | number | bigint } | undefined>) => Number((await q)?.n ?? 0) > 0;
   return {
     businessType: s?.business_type ?? null,
+    lastPackKey: lastPack?.pack_key ?? null,
     onboardedAt: s?.onboarded_at?.toISOString() ?? null,
     steps: {
       businessType: !!s?.business_type,
@@ -72,6 +74,7 @@ export const packRoutes: FastifyPluginAsyncZod = async (app) => {
     requirePermission(actor, 'plan', 'write');
     const p = packByKey(req.params.key);
     if (!p) throw notFound('Paket');
+    if (p.key === 'sl_accommodation' && (req.body.businessType || req.body.equipment.length)) throw new Problem(400, 'invalid-accommodation-setup', 'Die Eingaben sind nicht gültig.', 'Diese Unterkunftseinrichtung fügt keine Lebensmittelgeräte oder Betriebsart hinzu.');
     const result = await db.transaction().execute((tx) => installPack(tx, actor, p, { ...req.body, language: req.uiLang }));
     await regenerateDue(db, actor.organizationId);
     return result;

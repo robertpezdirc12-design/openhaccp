@@ -1,7 +1,7 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { sql, type Selectable } from 'kysely';
 import { z } from 'zod';
-import type { TemplateDefinition } from '../../../shared/haccp/fields.ts';
+import { templateDefinition, type TemplateDefinition } from '../../../shared/haccp/fields.ts';
 import {
   closedDay,
   closedDayCreate,
@@ -23,6 +23,7 @@ import {
   templateDetail,
   templateList,
   templateListQuery,
+  slTemplateReview,
   templatePatch,
   templateVersionCreate,
 } from '../../../shared/haccp/plan.ts';
@@ -50,7 +51,7 @@ const profileDto = (r: Selectable<LimitProfileTable>) => ({ id: r.id, key: r.key
 const equipmentDto = (r: Selectable<EquipmentTable>, templateIds: string[]) => ({ id: r.id, name: r.name, kind: r.kind as z.infer<typeof equipment>['kind'], location: r.location, limitProfileKey: r.limit_profile_key, identifier: r.identifier, note: r.note, position: r.position, archivedAt: iso(r.archived_at), templateIds, siteId: r.site_id, areaId: r.area_id, updatedAt: r.updated_at.toISOString(), version: versionOf(r.updated_at) });
 const templateDto = (r: Selectable<CheckTemplateTable>, equipmentIds: string[]) => ({ id: r.id, key: r.key, name: r.name, category: r.category as z.infer<typeof templateDetail>['template']['category'], scope: r.scope, equipmentKinds: r.equipment_kinds, schedule: r.schedule as z.infer<typeof templateDetail>['template']['schedule'], currentVersion: r.current_version, retentionYears: r.retention_years, position: r.position, active: r.active, archivedAt: iso(r.archived_at), packKey: r.pack_key, equipmentIds, siteId: r.site_id, areaId: r.area_id, updatedAt: r.updated_at.toISOString(), version: versionOf(r.updated_at) });
 const closedDayDto = (r: Selectable<ClosedDayTable>) => ({ id: r.id, kind: r.kind, weekday: r.weekday, dateFrom: r.date_from, dateTo: r.date_to, reason: r.reason, siteId: r.site_id });
-const settingsDto = (r: Selectable<HaccpSettingsTable>) => ({ businessType: r.business_type, onboardedAt: iso(r.onboarded_at), lateGraceMinutes: r.late_grace_minutes, oralAllergenNotice: r.oral_allergen_notice, defaultSiteId: r.default_site_id, updatedAt: r.updated_at.toISOString(), version: versionOf(r.updated_at) });
+const settingsDto = (r: Selectable<HaccpSettingsTable>) => ({ businessType: r.business_type, onboardedAt: iso(r.onboarded_at), lateGraceMinutes: r.late_grace_minutes, oralAllergenNotice: r.oral_allergen_notice, allergenJurisdiction: r.allergen_jurisdiction, defaultSiteId: r.default_site_id, updatedAt: r.updated_at.toISOString(), version: versionOf(r.updated_at) });
 
 /** "Kühlschrank prüfen" → "kuehlschrank_pruefen": a stable key for a template created by hand. */
 function slug(name: string) {
@@ -136,6 +137,28 @@ export const planRoutes: FastifyPluginAsyncZod = async (app) => {
       versions: versions.map((v) => ({ id: v.id, version: v.version, definition: v.definition as TemplateDefinition, ...(lang === 'sl' ? { texts: textsFor(r, v.definition as TemplateDefinition, 'sl') } : {}), changeNote: v.change_note, createdAt: v.created_at.toISOString() })),
     };
   }
+
+  // Inspection is scoped to installed Slovenian templates; it never modifies definitions or judges compliance.
+  app.get('/plan/sl-starter-review', { schema: { tags, summary: 'Prüfhinweise für slowenische Startvorlagen', response: { 200: slTemplateReview } } }, async (req) => {
+    const actor = requireActor(req);
+    requirePermission(actor, 'plan', 'read');
+    const rows = await db.selectFrom('check_template as t')
+      .leftJoin('check_template_version as v', (join) => join.onRef('v.template_id', '=', 't.id').onRef('v.version', '=', 't.current_version').onRef('v.organization_id', '=', 't.organization_id'))
+      .select(['t.id', 'v.definition']).where('t.organization_id', '=', actor.organizationId).where('t.pack_key', '=', 'sl_restaurant').where('t.archived_at', 'is', null).execute();
+    return rows.map((row) => {
+      const result = templateDefinition.safeParse(row.definition);
+      return { id: row.id, missingDefinition: !result.success, manualTemperatureFields: result.success ? result.data.fields.filter((field) => field.type === 'temperature' && !field.limit).length : 0 };
+    });
+  });
+
+  // This is an explicit pack-install history, not an inference from interface language.
+  app.get('/plan/new-template-context', { schema: { tags, summary: 'Sichere Startwerte für neue Vorlagen', response: { 200: z.object({ neutralDefaults: z.boolean() }) } } }, async (req) => {
+    const actor = requireActor(req);
+    requirePermission(actor, 'plan', 'read');
+    const selected = await db.selectFrom('pack_install').select('id').where('organization_id', '=', actor.organizationId)
+      .where('pack_key', 'in', ['sl_restaurant', 'sl_accommodation']).executeTakeFirst();
+    return { neutralDefaults: !!selected };
+  });
 
   // ---------- Equipment ----------
 
@@ -401,6 +424,8 @@ export const planRoutes: FastifyPluginAsyncZod = async (app) => {
       const t = await tx.selectFrom('check_template').select(['id', 'current_version', 'archived_at', 'category']).where('id', '=', req.params.id).where('organization_id', '=', org).forUpdate().executeTakeFirst();
       if (!t) throw notFound('Vorlage');
       if (t.archived_at) throw new Problem(409, 'archived', 'Diese Vorlage ist archiviert.');
+      // The browser sends the definition version it opened; do not silently replace a concurrent edit.
+      if (req.body.expectedVersion !== undefined && req.body.expectedVersion !== t.current_version) throw new Problem(412, 'stale', 'Jemand hat das inzwischen geändert.', 'Lade neu und mach Deine Änderung noch einmal.', { currentVersion: t.current_version });
       await assertDefinitionProfiles(tx, org, req.body.definition);
       await assertDefinitionWave2(tx, org, t.category, req.body.definition);
       const version = t.current_version + 1;
@@ -525,7 +550,7 @@ export const planRoutes: FastifyPluginAsyncZod = async (app) => {
       const before = await tx.selectFrom('haccp_settings').selectAll().where('organization_id', '=', org).forUpdate().executeTakeFirstOrThrow();
       assertIfMatch(req, versionOf(before.updated_at));
       if (b.defaultSiteId) await assertSite(tx, org, b.defaultSiteId, 'defaultSiteId');
-      const values = { late_grace_minutes: b.lateGraceMinutes, oral_allergen_notice: b.oralAllergenNotice, default_site_id: b.defaultSiteId };
+      const values = { late_grace_minutes: b.lateGraceMinutes, oral_allergen_notice: b.oralAllergenNotice, allergen_jurisdiction: b.allergenJurisdiction, default_site_id: b.defaultSiteId };
       const diff = diffOf(before as unknown as Record<string, unknown>, values);
       if (Object.keys(diff).length) {
         await tx.updateTable('haccp_settings').set({ ...Object.fromEntries(Object.entries(values).filter(([, v]) => v !== undefined)), updated_at: new Date() }).where('organization_id', '=', org).execute();

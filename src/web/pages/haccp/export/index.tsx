@@ -55,7 +55,7 @@ export function ExportPage({ me }: { me: Me }) {
   const [range, setRange] = useState(() => rangeOf(3));
   const [preset, setPreset] = useState<number | null>(3);
   const [picked, setPicked] = useState<Set<string> | null>(null); // null = all
-  const [opts, setOpts] = useState({ includeStaff: true, includeAllergens: false, includeConcept: true });
+  const [opts, setOpts] = useState({ includeStaff: true, includeStaffTraining: false, includeAllergens: false, includeConcept: true });
   const [busy, setBusy] = useState<'pdf' | 'csv' | 'xlsx' | null>(null);
   const [error, setError] = useState<string>();
   const [done, setDone] = useState<string>();
@@ -72,7 +72,7 @@ export function ExportPage({ me }: { me: Me }) {
     setDone(undefined);
     // A file answer, so not through api(): that one reads JSON.
     const res = await (kind === 'pdf'
-      ? fetch('/api/v1/exports/inspection.pdf', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...range, templateIds, ...opts, siteId }) })
+      ? fetch('/api/v1/exports/inspection.pdf', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...range, templateIds, ...opts, siteId, language: lang }) })
       : fetch(`/api/v1/exports/checks.${kind}?${new URLSearchParams({ ...range, ...(templateIds ? { templateIds: templateIds.join(',') } : {}), ...(siteId ? { siteId } : {}) })}`, { credentials: 'same-origin' })
     ).catch(() => null);
     setBusy(null);
@@ -140,6 +140,7 @@ export function ExportPage({ me }: { me: Me }) {
           <legend>{tx('haccp.xp.inPdf')}</legend>
           <ul className="check-list">
             <li><label className="check"><input type="checkbox" checked={opts.includeStaff} onChange={(e) => setOpts({ ...opts, includeStaff: e.target.checked })} /> {tx('haccp.xp.staff')}</label></li>
+            {(me.permissions.staff === 'read' || me.permissions.staff === 'write') && <li><label className="check"><input type="checkbox" checked={opts.includeStaffTraining} onChange={(e) => setOpts({ ...opts, includeStaffTraining: e.target.checked })} /> {tx('haccp.xp.training')}</label><p className="hint">{tx('haccp.xp.trainingHint')}</p></li>}
             <li><label className="check"><input type="checkbox" checked={opts.includeAllergens} onChange={(e) => setOpts({ ...opts, includeAllergens: e.target.checked })} /> {tx('haccp.xp.allergens')}</label></li>
             <li><label className="check"><input type="checkbox" checked={opts.includeConcept} onChange={(e) => setOpts({ ...opts, includeConcept: e.target.checked })} /> {tx('haccp.xp.concept')}</label></li>
           </ul>

@@ -58,7 +58,7 @@
 /* Wide screens: the pack preview sits beside the types, so the button stays in reach. */
 @media (min-width: 1180px) {
   .onb .onb-type-step { max-width: 1120px; grid-template-columns: minmax(0, 640px) minmax(300px, 400px); column-gap: var(--s-7); align-items: start; }
-  .onb .onb-type-step > .onb-types, .onb .onb-type-step > .onb-foot { grid-column: 1; }
+  .onb .onb-type-step > :not(.onb-preview) { grid-column: 1; }
   .onb .onb-type-step > .onb-preview { grid-column: 2; grid-row: 1 / span 2; position: sticky; top: var(--s-5); border-top: 0; padding-top: var(--s-7); }
 }
 
@@ -67,3 +67,8 @@
   .onb.page { padding: var(--s-5) var(--s-4) var(--s-7); }
   .onb .onb-day-grid { grid-template-columns: 1fr 1fr; }
 }
+
+.onb .onb-accommodation-choice { display: grid; gap: var(--s-2); margin-top: var(--s-3); padding: var(--s-3); border: 1px solid var(--line-strong); border-radius: var(--radius); }
+.onb .onb-accommodation-choice label { display: flex; align-items: flex-start; gap: var(--s-2); }
+.onb .onb-accommodation-choice input { flex: none; margin-top: .25em; }
+.onb .onb-accommodation-choice .btn { justify-self: start; }

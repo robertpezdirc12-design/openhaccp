@@ -22,7 +22,7 @@ export async function inspectionPdf(db: Db, organizationId: string, scope: Expor
       action: 'export.inspector_pdf',
       entityType: 'export',
       entityId: null,
-      diff: { number, from: scope.from, to: scope.to, templateIds: scope.templateIds ?? null, templates: data.templates.map((t) => t.name), headSeq: data.chain.headSeq, headHash: data.chain.headHash, chainOk: data.chain.ok, sha256 },
+      diff: { number, from: scope.from, to: scope.to, includeStaffTraining: !!scope.includeStaffTraining, templateIds: scope.templateIds ?? null, templates: data.templates.map((t) => t.name), headSeq: data.chain.headSeq, headHash: data.chain.headHash, chainOk: data.chain.ok, sha256 },
     });
     return { pdf, number, sha256 };
   });

@@ -29,7 +29,9 @@ export interface DField {
   expected: '' | 'yes' | 'no';
   suppliers: boolean;
   options: { uid: string; key?: string; label: string; deviation: boolean }[];
-  maxLength?: number;
+  maxLength: string;
+  /** An imported mixed limit can carry manual values alongside a profile. */
+  manualWithProfile: boolean;
   /** Value fields: the answer „trifft nicht zu“ with a reason is allowed. */
   allowNa: boolean;
   /** Info fields: the hint text and an optional image. */
@@ -45,7 +47,7 @@ export type FieldError = { field: string; message: string };
 let n = 0;
 const uid = () => `u${++n}`;
 
-const blankField = (type: FieldType, label = ''): DField => ({ uid: uid(), type, label, required: !NO_VALUE.has(type) && type !== 'photo' && type !== 'signature' && type !== 'text', allowNa: false, text: '', help: '', limitMode: 'none', profile: '', min: '', max: '', basis: '', sourceUrl: '', unit: '', decimals: '1', expected: type === 'yes_no' ? 'yes' : '', suppliers: false, options: type === 'choice' ? [{ uid: uid(), label: '', deviation: false }] : [] });
+const blankField = (type: FieldType, label = ''): DField => ({ uid: uid(), type, label, required: !NO_VALUE.has(type) && type !== 'photo' && type !== 'signature' && type !== 'text', allowNa: false, text: '', help: '', limitMode: 'none', profile: '', min: '', max: '', basis: '', sourceUrl: '', unit: '', decimals: '1', expected: type === 'yes_no' ? 'yes' : '', suppliers: false, options: type === 'choice' ? [{ uid: uid(), label: '', deviation: false }] : [], maxLength: '', manualWithProfile: false });
 
 export function toDraft(d: TemplateDefinition): Draft {
   const fields = d.fields.map((f): DField => {
@@ -55,12 +57,12 @@ export function toDraft(d: TemplateDefinition): Draft {
     if (f.type === 'temperature' && f.limit) {
       const l = f.limit;
       x.limitMode = l.fromEquipment ? 'equipment' : l.profile ? 'profile' : 'own';
-      Object.assign(x, { profile: l.profile ?? '', min: numText(l.min), max: numText(l.max), basis: l.basis ?? '', sourceUrl: l.sourceUrl ?? '' });
+      Object.assign(x, { profile: l.profile ?? '', min: numText(l.min), max: numText(l.max), basis: l.basis ?? '', sourceUrl: l.sourceUrl ?? '', manualWithProfile: x.limitMode !== 'own' && (l.min !== undefined || l.max !== undefined || !!l.basis || !!l.sourceUrl) });
     }
     if (f.type === 'number') Object.assign(x, { unit: f.unit, min: numText(f.min), max: numText(f.max), decimals: String(f.decimals ?? 1), basis: f.basis ?? '', sourceUrl: f.sourceUrl ?? '' });
     if (f.type === 'yes_no') x.expected = f.expected === undefined ? '' : f.expected ? 'yes' : 'no';
     if (f.type === 'choice') Object.assign(x, { suppliers: f.source === 'suppliers', options: (f.options ?? []).map((o) => ({ uid: uid(), key: o.key, label: o.label, deviation: !!o.deviation })) });
-    if (f.type === 'text') x.maxLength = f.maxLength;
+    if (f.type === 'text') x.maxLength = f.maxLength === undefined ? '' : String(f.maxLength);
     return x;
   });
   const uidOf = (key: string) => fields.find((f) => f.key === key)?.uid ?? '';
@@ -77,9 +79,9 @@ export function toDraft(d: TemplateDefinition): Draft {
 }
 
 /** A first draft per category, so the common checks need only a name and a schedule. */
-export function starterDraft(category: TemplateCategory, lang: UiLang = 'de'): Draft {
+export function starterDraft(category: TemplateCategory, lang: UiLang = 'de', neutralDefaults = false): Draft {
   const w = (k: TextKey) => textIn(lang, k);
-  const temp = (label: string, mode: LimitMode, profile: string) => ({ ...blankField('temperature', label), limitMode: mode, profile });
+  const temp = (label: string, mode: LimitMode, profile: string) => ({ ...blankField('temperature', label), limitMode: neutralDefaults ? 'none' as const : mode, profile: neutralDefaults ? '' : profile });
   const fields: Record<string, DField[]> = {
     chill: [temp(w('haccp.def.temp'), 'equipment', 'chilled')],
     freeze: [temp(w('haccp.def.temp'), 'equipment', 'frozen')],
@@ -92,7 +94,7 @@ export function starterDraft(category: TemplateCategory, lang: UiLang = 'de'): D
   const yes = (label: string) => ({ ...blankField('yes_no', label), expected: 'yes' as const, allowNa: true });
   fields.checklist = [yes(w('haccp.def.done'))];
   fields.audit = [{ ...blankField('heading', w('haccp.def.rooms')) }, yes(w('haccp.def.floors'))];
-  return { fields: fields[category] ?? [], rules: [], actions: [], legalBasis: RECORD_DUTY.basis, sourceUrl: RECORD_DUTY.sourceUrl, intro: '', photoOnDeviation: false, findings: category === 'audit' };
+  return { fields: fields[category] ?? [], rules: [], actions: [], legalBasis: RECORD_DUTY.basis, sourceUrl: neutralDefaults ? 'https://eur-lex.europa.eu/legal-content/SL/TXT/?uri=CELEX:32004R0852' : RECORD_DUTY.sourceUrl, intro: '', photoOnDeviation: false, findings: category === 'audit' };
 }
 
 /** "Temperatur am Ende" → "temperatur_am_ende", unique among `taken`. */
@@ -116,8 +118,9 @@ export function fromDraft(d: Draft): TemplateDefinition {
     switch (f.type) {
       case 'temperature': {
         if (f.limitMode === 'none') return { ...base, type: 'temperature' };
-        if (f.limitMode === 'equipment') return { ...base, type: 'temperature', limit: { fromEquipment: true, ...(f.profile ? { profile: f.profile } : {}) } };
-        if (f.limitMode === 'profile') return { ...base, type: 'temperature', limit: { profile: f.profile } };
+        const manual = f.manualWithProfile ? { min: parseNum(f.min), max: parseNum(f.max), basis: opt(f.basis), sourceUrl: opt(f.sourceUrl) } : {};
+        if (f.limitMode === 'equipment') return { ...base, type: 'temperature', limit: { fromEquipment: true, ...(f.profile ? { profile: f.profile } : {}), ...manual } };
+        if (f.limitMode === 'profile') return { ...base, type: 'temperature', limit: { profile: f.profile, ...manual } };
         return { ...base, type: 'temperature', limit: { min: parseNum(f.min), max: parseNum(f.max), basis: opt(f.basis), sourceUrl: opt(f.sourceUrl) } };
       }
       case 'number':
@@ -130,7 +133,7 @@ export function fromDraft(d: Draft): TemplateDefinition {
         return { ...base, type: 'choice', options: f.options.map((o) => ({ key: o.key ?? keyFor(o.label, used, 'option'), label: o.label.trim(), ...(o.deviation ? { deviation: true } : {}) })) };
       }
       case 'text':
-        return { ...base, type: 'text', ...(f.maxLength ? { maxLength: f.maxLength } : {}) };
+        return { ...base, type: 'text', ...(f.maxLength.trim() ? { maxLength: Number(f.maxLength) } : {}) };
       case 'heading':
         return { key: base.key, label: base.label, type: 'heading', ...help };
       case 'info':
@@ -334,12 +337,22 @@ function FieldOptions({ f, set, profiles }: { f: DField; set: (p: Partial<DField
           <Select
             label={tx('haccp.eq.limit')}
             value={f.limitMode}
-            onChange={(v) => set({ limitMode: v as LimitMode, profile: f.profile || (v === 'profile' ? (profiles[0]?.key ?? '') : '') })}
+            onChange={(v) => set({ limitMode: v as LimitMode, manualWithProfile: v === f.limitMode && f.manualWithProfile, profile: f.profile || (v === 'profile' ? (profiles[0]?.key ?? '') : '') })}
             options={[['equipment', tx('haccp.def.limitMode.equipment')], ['profile', tx('haccp.def.limitMode.profile')], ['own', tx('haccp.def.limitMode.own')], ['none', tx('haccp.def.limitMode.none')]]}
           />
           {f.limitMode === 'equipment' && <Select label={tx('haccp.def.fallback')} value={f.profile} onChange={(v) => set({ profile: v })} options={[['', tx('haccp.def.noneMasc')], ...profileOptions]} />}
           {f.limitMode === 'profile' && <Select label={tx('haccp.def.fromList')} value={f.profile} onChange={(v) => set({ profile: v })} options={profileOptions} />}
           {(f.limitMode === 'profile' || f.limitMode === 'equipment') && chosen && <p className="hint">{basisText(chosen.basis, lang)}</p>}
+          {f.manualWithProfile && (f.limitMode === 'profile' || f.limitMode === 'equipment') && (
+            <div className="plan-source">
+              <p className="alert alert-warn">{tx('haccp.def.mixedLimitHint')}</p>
+              <div className="form-row">
+                <Text label={tx('haccp.limits.minC')} value={f.min} onChange={(v) => set({ min: v })} inputMode="decimal" />
+                <Text label={tx('haccp.limits.maxC')} value={f.max} onChange={(v) => set({ max: v })} inputMode="decimal" />
+              </div>
+              <SourcePair basis={f.basis} sourceUrl={f.sourceUrl} set={set} why={tx('haccp.def.ownWhy')} />
+            </div>
+          )}
           {f.limitMode === 'own' && (
             <>
               <div className="form-row">
@@ -386,6 +399,8 @@ function FieldOptions({ f, set, profiles }: { f: DField; set: (p: Partial<DField
           )}
         </>
       );
+    case 'text':
+      return <Text label={tx('haccp.def.textMax')} value={f.maxLength} onChange={(v) => set({ maxLength: v })} inputMode="numeric" hint={tx('haccp.def.textMaxHint')} />;
     case 'time':
       return <p className="hint">{tx('haccp.def.timeHint')}</p>;
     case 'photo':

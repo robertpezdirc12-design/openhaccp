@@ -9,11 +9,13 @@ import { useText, useUiLang } from '../../../lang/index.ts';
 import { PageHead } from '../../../components/PageHead.tsx';
 import { api, ApiError } from '../../../lib/api.ts';
 import { useTitle } from '../../../lib/useTitle.ts';
+import { reviewConcept } from './review.ts';
 
-type Step = { key: number; processStep: string; hazard: string; hazardKind: HazardKind; controlMeasure: string; classification: Classification; criticalLimit: string; monitoring: string; correctiveAction: string; verification: string; responsible: string; templateId: string };
+type Step = { key: number; processStep: string; hazard: string; hazardKind: HazardKind | '';  controlMeasure: string; classification: Classification | '';  criticalLimit: string; monitoring: string; correctiveAction: string; verification: string; responsible: string; templateId: string };
+const suggestedSteps = ['goods', 'storage', 'thaw', 'preparation', 'cooking', 'cooling', 'reheat', 'hot', 'service', 'transport', 'return', 'cleaning'] as const;
 let seq = 0;
 const toStep = (s: Partial<ConceptStep>): Step => ({
-  key: ++seq, processStep: s.processStep ?? '', hazard: s.hazard ?? '', hazardKind: s.hazardKind ?? 'biological', controlMeasure: s.controlMeasure ?? '', classification: s.classification ?? 'PRP',
+  key: ++seq, processStep: s.processStep ?? '', hazard: s.hazard ?? '', hazardKind: s.hazardKind ?? '', controlMeasure: s.controlMeasure ?? '', classification: s.classification ?? '',
   criticalLimit: s.criticalLimit ?? '', monitoring: s.monitoring ?? '', correctiveAction: s.correctiveAction ?? '', verification: s.verification ?? '', responsible: s.responsible ?? '', templateId: s.templateId ?? '',
 });
 const out = ({ key: _k, ...s }: Step) => ({ ...s, criticalLimit: s.criticalLimit || null, monitoring: s.monitoring || null, correctiveAction: s.correctiveAction || null, verification: s.verification || null, responsible: s.responsible || null, templateId: s.templateId || null });
@@ -37,6 +39,10 @@ export function ConceptEditor({ draft, templates }: { draft: ConceptVersion; tem
   const dialog = useRef<HTMLDialogElement>(null);
   const today = todayIn(Intl.DateTimeFormat().resolvedOptions().timeZone);
   const [validFrom, setValidFrom] = useState(today);
+  const [suggestion, setSuggestion] = useState<(typeof suggestedSteps)[number] | ''>('');
+  const review = reviewConcept(scopeNote, steps);
+  const issueFields = { processStep: tx('haccp.cc.step'), classification: tx('haccp.cc.class'), hazardKind: tx('haccp.cc.hazardKind'), hazard: tx('haccp.cc.hazard'), controlMeasure: tx('haccp.cc.controlLong'), monitoring: tx('haccp.cc.monitoring'), correctiveAction: tx('haccp.cc.corrective'), verification: tx('haccp.cc.verification'), responsible: tx('haccp.cc.responsible'), criticalLimit: tx('haccp.cc.limit') };
+  const stepIssues = steps.map((_, i) => review.flatMap((issue) => 'index' in issue && issue.index === i ? [issueFields[issue.kind]] : []));
 
   const edit = (fn: (s: Step[]) => Step[]) => { setSteps(fn); setDirty(true); setNotice(undefined); };
   const patch = (key: number, p: Partial<Step>) => edit((all) => all.map((s) => (s.key === key ? { ...s, ...p } : s)));
@@ -92,6 +98,17 @@ export function ConceptEditor({ draft, templates }: { draft: ConceptVersion; tem
       <p className="crumbs"><Link to="/haccp-konzept">{tx('haccp.cc.title')}</Link> / {tx('haccp.cc.draft')}</p>
       <PageHead title={tx('haccp.cc.draftVersion', { n: draft.version })} intro={tx('haccp.cc.edIntro')} />
 
+      <section className="cc-review" aria-labelledby="cc-review-title">
+        <h2 id="cc-review-title">{tx('haccp.cc.review.title')}</h2>
+        <p>{tx('haccp.cc.review.intro')}</p>
+        <p>{tx('haccp.cc.review.guide')}</p>
+        {review.length ? <ul>
+          {review.some((issue) => issue.kind === 'scope') && <li><a href="#cc-scope">{tx('haccp.cc.review.scope')}</a></li>}
+          {review.some((issue) => issue.kind === 'steps') && <li>{tx('haccp.cc.review.steps')}</li>}
+          {stepIssues.map((fields, i) => fields.length > 0 && <li key={steps[i]!.key}><button type="button" className="linklike" onClick={() => { setOpenKey(steps[i]!.key); document.getElementById(`cc-step-${steps[i]!.key}`)?.scrollIntoView({ block: 'start' }); }}>{tx('haccp.cc.review.step', { n: i + 1, fields: fields.join(', ') })}</button></li>)}
+        </ul> : <p>{tx('haccp.cc.review.noGaps')}</p>}
+      </section>
+
       <div className="form cc-meta">
         <div className="field">
           <label htmlFor="cc-scope">{tx('haccp.cc.scope')}</label>
@@ -103,18 +120,36 @@ export function ConceptEditor({ draft, templates }: { draft: ConceptVersion; tem
         </div>
       </div>
 
+      <section className="cc-flow" aria-labelledby="cc-flow-title">
+        <h2 id="cc-flow-title">{tx('haccp.cc.flow.title')}</h2>
+        <p>{tx('haccp.cc.flow.intro')}</p>
+        <div className="actions-row">
+          <label className="sr-only" htmlFor="cc-flow-select">{tx('haccp.cc.flow.title')}</label>
+          <select className="select" id="cc-flow-select" value={suggestion} onChange={(e) => setSuggestion(e.target.value as typeof suggestion)}>
+            <option value="">{tx('haccp.cc.choose')}</option>
+            {suggestedSteps.map((key) => <option key={key} value={key}>{tx(`haccp.cc.flow.${key}`)}</option>)}
+          </select>
+          <button type="button" className="btn" disabled={!suggestion || steps.length >= 200} onClick={() => {
+            if (!suggestion) return;
+            const next = toStep({ processStep: tx(`haccp.cc.flow.${suggestion}`) });
+            edit((all) => [...all, next]);
+            setOpenKey(next.key);
+            setSuggestion('');
+          }}><Plus size={18} aria-hidden />{tx('haccp.cc.flow.add')}</button>
+        </div>
+      </section>
       <h2 className="cc-h2">{tx('haccp.cc.steps')} <span className="meta">({steps.length})</span></h2>
       <ol className="cc-edit-list">
         {steps.map((s, i) => {
           const hasError = !!error?.problem.errors?.some((x) => x.field.startsWith(`steps.${i}.`));
           const isCcp = s.classification === 'CCP';
           return (
-            <li key={s.key} data-error={hasError || undefined}>
+            <li key={s.key} id={`cc-step-${s.key}`} data-error={hasError || undefined}>
               <details open={openKey === s.key || hasError || !s.processStep} onToggle={(e) => (e.currentTarget.open ? setOpenKey(s.key) : openKey === s.key && setOpenKey(null))}>
                 <summary>
                   <span className="cc-num" aria-hidden>{i + 1}</span>
                   <span className="cc-sum-title">{s.processStep || tx('haccp.cc.newStep')}</span>
-                  <span className="cc-class" data-c={s.classification}>{s.classification}</span>
+                  {s.classification && <span className="cc-class" data-c={s.classification}>{s.classification}</span>}
                   {hasError && <span className="cc-sum-err">{tx('haccp.cc.check')}</span>}
                 </summary>
                 <div className="cc-step-form">
@@ -122,7 +157,8 @@ export function ConceptEditor({ draft, templates }: { draft: ConceptVersion; tem
                     <Text label={tx('haccp.cc.step')} value={s.processStep} max={200} error={errorAt(i, 'processStep')} onChange={(v) => patch(s.key, { processStep: v })} />
                     <div className="field">
                       <label htmlFor={`cls-${s.key}`}>{tx('haccp.cc.class')}</label>
-                      <select id={`cls-${s.key}`} className="select" value={s.classification} onChange={(e) => patch(s.key, { classification: e.target.value as Classification })}>
+                      <select id={`cls-${s.key}`} className="select" value={s.classification} onChange={(e) => patch(s.key, { classification: e.target.value as Classification | '' })}>
+                        <option value="">{tx('haccp.cc.choose')}</option>
                         {Object.entries(labels(lang, 'CLASSIFICATION')).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
                       </select>
                     </div>
@@ -131,7 +167,8 @@ export function ConceptEditor({ draft, templates }: { draft: ConceptVersion; tem
                     <Text label={tx('haccp.cc.hazard')} value={s.hazard} max={500} error={errorAt(i, 'hazard')} onChange={(v) => patch(s.key, { hazard: v })} />
                     <div className="field">
                       <label htmlFor={`hk-${s.key}`}>{tx('haccp.cc.hazardKind')}</label>
-                      <select id={`hk-${s.key}`} className="select" value={s.hazardKind} onChange={(e) => patch(s.key, { hazardKind: e.target.value as HazardKind })}>
+                      <select id={`hk-${s.key}`} className="select" value={s.hazardKind} onChange={(e) => patch(s.key, { hazardKind: e.target.value as HazardKind | '' })}>
+                        <option value="">{tx('haccp.cc.choose')}</option>
                         {Object.entries(labels(lang, 'HAZARD_KIND')).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
                       </select>
                     </div>
@@ -166,7 +203,7 @@ export function ConceptEditor({ draft, templates }: { draft: ConceptVersion; tem
           );
         })}
       </ol>
-      <button type="button" className="btn" onClick={() => { const n = toStep({}); edit((all) => [...all, n]); setOpenKey(n.key); }}><Plus size={18} aria-hidden />{tx('haccp.cc.addStep')}</button>
+      <button type="button" className="btn" disabled={steps.length >= 200} onClick={() => { const n = toStep({}); edit((all) => [...all, n]); setOpenKey(n.key); }}><Plus size={18} aria-hidden />{tx('haccp.cc.addStep')}</button>
       <p className="cc-discard"><button type="button" className="linklike" onClick={() => void discard()}>{tx('haccp.cc.discard')}</button></p>
 
       <div className="cc-savebar" role="region" aria-label={tx('haccp.cc.saveBar')}>
@@ -180,6 +217,8 @@ export function ConceptEditor({ draft, templates }: { draft: ConceptVersion; tem
       <dialog ref={dialog} className="stepup cc-release" aria-labelledby="cc-rel-title">
         <h2 id="cc-rel-title">{tx('haccp.cc.releaseN', { n: draft.version })}</h2>
         <p>{tx('haccp.cc.releaseText')}</p>
+        <p>{tx('haccp.cc.review.intro')}</p>
+        {review.length > 0 && <p>{tx('haccp.cc.review.title')}: {review.length}</p>}
         <div className="field">
           <label htmlFor="cc-from">{tx('haccp.cc.validFromLabel')}</label>
           <input id="cc-from" type="date" className="input" min={today} value={validFrom} onChange={(e) => setValidFrom(e.target.value)} />
