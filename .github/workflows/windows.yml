@@ -50,8 +50,9 @@ jobs:
           $out = Join-Path $env:RUNNER_TEMP 'OpenHACCP'
           $payload = Join-Path $env:RUNNER_TEMP 'openhaccp-payload.zip'
           Compress-Archive -Path "$out/*" -DestinationPath $payload
-          $compilerOutput = & "$env:WINDIR/Microsoft.NET/Framework64/v4.0.30319/csc.exe" /nologo /target:exe /reference:System.IO.Compression.FileSystem.dll /reference:System.IO.Compression.dll /reference:System.Windows.Forms.dll /reference:System.Web.Extensions.dll "/resource:$payload,payload.zip" /out:OpenHACCP.exe (Resolve-Path windows/Launcher.cs).Path (Resolve-Path windows/Restore.cs).Path (Resolve-Path windows/BackupIntegrity.cs).Path 2>&1
+          $compilerOutput = & "$env:WINDIR/Microsoft.NET/Framework64/v4.0.30319/csc.exe" /nologo /target:exe /reference:System.IO.Compression.FileSystem.dll /reference:System.IO.Compression.dll /reference:System.Windows.Forms.dll /reference:System.Drawing.dll /reference:System.Web.Extensions.dll "/resource:$payload,payload.zip" /out:OpenHACCP.exe (Resolve-Path windows/Launcher.cs).Path (Resolve-Path windows/Restore.cs).Path (Resolve-Path windows/BackupIntegrity.cs).Path (Resolve-Path windows/Maintenance.cs).Path 2>&1
           if ($LASTEXITCODE -ne 0) { throw "launcher compilation failed: $($compilerOutput -join ' ')" }
+          Copy-Item windows/OpenHACCP-kopije.cmd OpenHACCP-kopije.cmd
           & ./OpenHACCP.exe --help
           if ($LASTEXITCODE -ne 0) { throw 'launcher smoke test failed' }
       - name: Preveri prvi zagon in PostgreSQL
@@ -71,6 +72,7 @@ jobs:
           path: |
             OpenHACCP.exe
             OpenHACCP.exe.sha256
+            OpenHACCP-kopije.cmd
           if-no-files-found: error
 
   release:
@@ -87,4 +89,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           TAG: ${{ github.ref_name }}
-        run: gh release create "$TAG" OpenHACCP.exe OpenHACCP.exe.sha256 --title "$TAG" --generate-notes
+        run: gh release create "$TAG" OpenHACCP.exe OpenHACCP.exe.sha256 OpenHACCP-kopije.cmd --title "$TAG" --generate-notes

@@ -38,6 +38,70 @@ internal static class Restore
         }
     }
 
+    // The operator must identify a complete newer journal from the same installation.
+    internal static bool ChooseNewerJournal(out string journal)
+    {
+        journal = null;
+        var answer = MessageBox.Show("Ali je izvorna namestitev ustavljena in imaš novejši popoln dnevnik izbrisov iz ISTE namestitve? Če ga nimaš, obnova lahko vrne pozneje izbrisane osebne podatke. Da: izberi dnevnik. Ne: samo izolirana testna obnova. Prekliči: brez obnove.", "Novejši dnevnik izbrisov", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Warning);
+        if (answer == DialogResult.Cancel) return false;
+        if (answer == DialogResult.No) return true;
+        using (var dialog = new OpenFileDialog())
+        {
+            dialog.Title = "Izberi novejši popolni erasure-log.jsonl iz iste namestitve";
+            dialog.Filter = "Dnevnik izbrisov (*.jsonl)|*.jsonl|Vse datoteke (*.*)|*.*";
+            dialog.CheckFileExists = true;
+            if (dialog.ShowDialog() != DialogResult.OK) return false;
+            journal = dialog.FileName;
+            return true;
+        }
+    }
+
+    private const int MaxJournalBytes = 64 * 1024 * 1024;
+    private static string ReadJournal(string path)
+    {
+        RejectReparseAncestors(Path.GetDirectoryName(path));
+        RejectReparse(path);
+        using (var input = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read))
+        {
+            if (input.Length > MaxJournalBytes) throw new IOException("Dnevnik izbrisov je prevelik.");
+            using (var reader = new StreamReader(input, new UTF8Encoding(false, true), false))
+            {
+                string text = reader.ReadToEnd();
+                if (text.Length != 0 && !text.EndsWith("\n", StringComparison.Ordinal)) throw new IOException("Dnevnik izbrisov je morda prekinjen.");
+                var json = new JavaScriptSerializer();
+                var uuid = new Regex(@"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$");
+                foreach (string line in text.Split('\n'))
+                {
+                    if (String.IsNullOrWhiteSpace(line)) continue;
+                    try
+                    {
+                        var obj = json.Deserialize<Dictionary<string, object>>(line);
+                        object o, p, purge;
+                        if (obj == null || !obj.TryGetValue("o", out o) || !(o is string) || !uuid.IsMatch((string)o)) throw new FormatException();
+                        if (obj.TryGetValue("purge", out purge) && purge is bool) continue;
+                        if (!obj.TryGetValue("p", out p) || !(p is string) || !uuid.IsMatch((string)p)) throw new FormatException();
+                    }
+                    catch (Exception ex) { throw new IOException("Dnevnik izbrisov vsebuje neveljavno vrstico.", ex); }
+                }
+                return text;
+            }
+        }
+    }
+
+    private static void AppendNewerJournal(string stage, string newerJournal)
+    {
+        string source = Path.GetFullPath(newerJournal);
+        string newer = ReadJournal(source);
+        string dir = Path.Combine(stage, "files");
+        Directory.CreateDirectory(dir);
+        string target = Path.Combine(dir, "erasure-log.jsonl");
+        string earlier = File.Exists(target) ? ReadJournal(target) : "";
+        if (Encoding.UTF8.GetByteCount(earlier) + (long)Encoding.UTF8.GetByteCount(newer) > MaxJournalBytes)
+            throw new IOException("Združeni dnevnik izbrisov je prevelik.");
+        using (var output = new FileStream(target, FileMode.Append, FileAccess.Write, FileShare.None))
+        using (var writer = new StreamWriter(output, new UTF8Encoding(false, true))) writer.Write(newer);
+    }
+
     private static void RejectReparse(string path)
     {
         if ((File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0)
@@ -141,7 +205,14 @@ internal static class Restore
         RejectReparseAncestors(Path.GetDirectoryName(archivePath));
         RejectReparse(archivePath);
         using (var input = new FileStream(archivePath, FileMode.Open, FileAccess.Read, FileShare.Read))
-        using (var zip = new ZipArchive(input, ZipArchiveMode.Read))
+            VerifyStream(input);
+    }
+
+    // The caller owns the stream, so backup creation can retain its exclusive file handle.
+    internal static void VerifyStream(Stream input)
+    {
+        input.Position = 0;
+        using (var zip = new ZipArchive(input, ZipArchiveMode.Read, true))
         {
             Validate(zip);
             var hashes = BackupIntegrity.ReadAndValidate(zip);
@@ -169,7 +240,7 @@ internal static class Restore
         }
     }
 
-    internal static string ToNewDirectory(string source, string parent, string activeData, bool allowLegacy, bool askLegacy)
+    internal static string ToNewDirectory(string source, string parent, string activeData, bool allowLegacy, bool askLegacy, string newerJournal)
     {
         string archivePath = Path.GetFullPath(source);
         string baseDir = Path.GetFullPath(parent);
@@ -236,6 +307,7 @@ internal static class Restore
                     }
                 }
             }
+            if (newerJournal != null) AppendNewerJournal(stage, newerJournal);
             Directory.Move(stage, target); // Fails if a target appeared in the meantime.
             created = false;
             return target;
