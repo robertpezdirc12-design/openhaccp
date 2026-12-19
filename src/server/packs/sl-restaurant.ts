@@ -8,7 +8,7 @@ const SI_ALLERGEN = 'https://pisrs.si/Pis.web/pregledPredpisa?id=URED6495';
 const yes = (key: string, label: string) => ({ key, type: 'yes_no' as const, label, required: true, expected: true, ...(key === 'merilo' || key === 'meja' ? {} : { allowNa: true }) });
 const checklist = (key: string, name: string, intro: string, fields: PackTemplate['definition']['fields'], sourceUrl = HYGIENE, legalBasis = 'Preveri ustreznost za svoj obrat; vir je naveden za orientacijo.'): PackTemplate => ({
   key, name, category: 'checklist', scope: 'organization', schedule: { kind: 'on_demand' }, retentionYears: 2,
-  definition: { schema: 1, intro: fields.some((f) => f.type === 'temperature') ? `${intro} Sistem temperature ne presoja samodejno.` : intro, fields, rules: [], correctiveActions: [], legalBasis, sourceUrl },
+  definition: { schema: 1, intro: fields.some((f) => f.type === 'temperature') ? `${intro} Predloga ob namestitvi temperature ne presoja samodejno; po spremembi preveri nastavitve.` : intro, fields, rules: [], correctiveActions: [], legalBasis, sourceUrl },
 });
 
 /** Explicit opt-in; never replaces existing templates, values, profiles or the German trade pack. */

@@ -43,3 +43,9 @@ Ta pregled ni strokovna potrditev. Upoštevani so javno dostopni predpisi in pri
 Predloge se namestijo le ob izrecni namestitvi oziroma ponovni namestitvi slovenskega paketa. Dodajo se manjkajoči ključi; že spremenjene predloge, koncepti in evidence se ne prepisujejo. Ker so vse predloge začetno **na zahtevo**, niso samodejen dnevni razpored in ne zagotavljajo, da so ustrezne kontrole dejansko izvedene.
 
 Odstopanje v novih predlogah zahteva opis dejansko izvedenega korektivnega ukrepa; program ne sme domnevati, da je bilo živilo sanirano ali varno. Že nameščene in uporabljene predloge se pri nadgradnji ne prepišejo, zato lahko ohranijo prejšnje možnosti ukrepov; preverite in po potrebi uredite svojo predlogo.
+
+## Priprava načrta v aplikaciji
+
+V razdelku **HACCP načrt** za slovenski začetni paket začnite prazen osnutek; slovenski paket ne ustvari analize nevarnosti. Opišite obseg in dodajte dejanske korake ter njihove nevarnosti, ukrepe, razvrstitev in po potrebi povezave na evidence. Urejevalnik opozori na nekatera prazna polja in pred objavo ponovi omejitve preverjanja. Opomniki niso popoln seznam zahtev, ne preprečijo objave in ne morejo presoditi, ali so podatki resnični, tveganja pravilno ocenjena ali kontrole izvedene. Tudi če ni opomnikov, potrebujete strokovni pregled in dejansko izvajanje.
+
+Vnaprej izbrani PRP ni strokovna razvrstitev; za vsak korak preverite ustreznost. Meje, preverjanje, odgovornosti in roke določite za obrat. Predloge sprva beležijo temperature brez avtomatske presoje; strokovno določeno mejo je mogoče nastaviti v urejevalniku predloge, toda opis postopka in kakršni koli prej nameščeni napotki se ne popravijo samodejno in jih je treba uskladiti.

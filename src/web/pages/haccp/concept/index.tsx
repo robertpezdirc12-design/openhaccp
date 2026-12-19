@@ -128,7 +128,7 @@ export function ConceptPage({ me }: { me: Me }) {
             <button className="btn" onClick={() => void startDraft('empty')}>{tx('haccp.cc.empty')}</button>
           </div>
         ) : undefined}>
-          {tx(canWrite ? 'haccp.cc.noneOwner' : 'haccp.cc.noneReader')}
+          {tx(canWrite ? (o.starterAvailable ? 'haccp.cc.noneOwner' : 'haccp.cc.noneNoStarter') : 'haccp.cc.noneReader')}
         </EmptyState>
       )}
       {o && !o.current && released.length > 0 && <p className="alert alert-warn">{tx('haccp.cc.notYet', { n: released[0]!.version, date: formatDate(released[0]!.validFrom, lang) })}</p>}

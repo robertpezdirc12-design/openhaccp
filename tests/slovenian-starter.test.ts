@@ -23,7 +23,7 @@ describe('opt-in Slovenian restaurant starter', () => {
       for (const f of d.fields) {
         if (f.type === 'temperature') {
           expect(f.limit).toBeUndefined();
-          expect(d.intro).toContain('temperature ne presoja samodejno');
+          expect(d.intro).toContain('ob namestitvi temperature ne presoja samodejno');
         }
         if (f.key === 'merilo' || f.key === 'meja') expect(f.allowNa).toBeUndefined();
       }

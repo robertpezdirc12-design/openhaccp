@@ -61,3 +61,8 @@
 .cc-step-actions .btn[aria-label] { min-width: var(--control-h); justify-content: center; padding-inline: 0; }
 .cc-discard { margin: var(--s-4) 0 0; }
 @media (max-width: 560px) { .cc-savebar > * { flex: 1 1 100%; } .cc-save-actions { grid-template-columns: 1fr 1fr; } }
+
+.cc-review { max-width: 70rem; margin: var(--s-5) 0; padding: var(--s-4); border: 1px solid var(--line); background: var(--surface-sunk); }
+.cc-review h2 { margin-top: 0; font-size: var(--text-lg); }
+.cc-review li { margin-block: var(--s-1); }
+.cc-review .linklike { text-align: left; }
