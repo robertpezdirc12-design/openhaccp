@@ -12,6 +12,7 @@ $process = $null
 $backup = Join-Path $env:RUNNER_TEMP 'openhaccp-test-backup.zip'
 $backupOut = Join-Path $env:RUNNER_TEMP 'openhaccp-backup-stdout.txt'
 $backupErr = Join-Path $env:RUNNER_TEMP 'openhaccp-backup-stderr.txt'
+$aclLog = Join-Path $env:RUNNER_TEMP 'openhaccp-backup-acl.txt'
 function Run-Backup([string]$destination) {
   $p = Start-Process $exe -ArgumentList @('--backup', ('"' + $destination + '"')) -PassThru -Wait -NoNewWindow -RedirectStandardInput $inputFile -RedirectStandardOutput $backupOut -RedirectStandardError $backupErr
   return $p.ExitCode
@@ -24,6 +25,7 @@ function Start-App {
       if (Test-Path $stdout) { $details += Get-Content $stdout -Tail 35 }
       if (Test-Path $stderr) { $details += Get-Content $stderr -Tail 35 }
       if (Test-Path "$data/postgres.log") { $details += Get-Content "$data/postgres.log" -Tail 40 }
+      if (Test-Path $aclLog) { $details += Get-Content $aclLog -Tail 30 }
       throw "Launcher exited early ($($script:process.ExitCode)): $($details -join ' | ')"
     }
     try {
@@ -78,6 +80,7 @@ try {
   [System.IO.Compression.ZipFile]::ExtractToDirectory($backup, $restoreData)
   if ((Get-Content "$restoreData/secrets.json" -Raw) -ne $secrets) { throw 'Backup did not preserve the keys' }
   if ((Get-Content "$restoreData/files/smoke-attachment.txt" -Raw).Trim() -ne 'backup attachment') { throw 'Backup did not preserve attachments' }
+  @("Original attributes: $((Get-Item "$data/postgres/global/pg_control").Attributes)", (icacls "$data/postgres/global/pg_control"), "Restored attributes: $((Get-Item "$restoreData/postgres/global/pg_control").Attributes)", (icacls "$restoreData/postgres/global/pg_control")) | Set-Content $aclLog
   $env:LOCALAPPDATA = $restoreLocal
   $data = $restoreData
   Start-App
