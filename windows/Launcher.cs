@@ -16,7 +16,7 @@ internal static class Launcher
     {
         Console.OutputEncoding = Encoding.UTF8;
         if (args.Length > 1 && args[args.Length - 1] == "--keep-open" &&
-            (args[0] == "--backup" || args[0] == "--verify" || args[0] == "--restore" || args[0] == "--restore-legacy"))
+            (args[0] == "--backup" || args[0] == "--verify" || args[0] == "--restore" || args[0] == "--restore-legacy" || args[0] == "--restore-with-log"))
         {
             keepOpen = true;
             var shortened = new string[args.Length - 1];
@@ -37,14 +37,15 @@ internal static class Launcher
         }
         if (args.Length == 1 && args[0] == "--help")
         {
-            Console.WriteLine("OpenHACCP: samodejna lokalna namestitev brez Dockerja in ločene namestitve PostgreSQL.\n\n--backup [pot.zip]  Ob ustavljeni aplikaciji ustvari nešifrirano varnostno kopijo.\nBrez poti odpre okno za izbiro datoteke.\n\n--restore [pot.zip prazna-mapa]  Pripravi kopijo v novi ločeni mapi OpenHACCP; ničesar ne prepiše.\nBrez poti odpre izbirni okni.\n--restore-legacy pot.zip prazna-mapa  Izrecna obnova stare kopije brez preverjanja kontrolnih vsot.\n\n--verify [pot.zip]  Preveri novo varnostno kopijo brez obnove.\n--maintenance  Odpri meni za kopije in testno obnovo.");
+            Console.WriteLine("OpenHACCP: samodejna lokalna namestitev brez Dockerja in ločene namestitve PostgreSQL.\n\n--backup [pot.zip]  Ob ustavljeni aplikaciji ustvari nešifrirano varnostno kopijo.\nBrez poti odpre okno za izbiro datoteke.\n\n--restore [pot.zip prazna-mapa]  Pripravi kopijo v novi ločeni mapi OpenHACCP; ničesar ne prepiše.\nBrez poti odpre izbirni okni.\n--restore-legacy pot.zip prazna-mapa  Izrecna obnova stare kopije brez preverjanja kontrolnih vsot.\n\n--verify [pot.zip]  Preveri novo varnostno kopijo brez obnove.\n--maintenance  Odpri meni za kopije in testno obnovo.\n--restore-with-log pot.zip prazna-mapa dnevnik.jsonl  Dodaj izbrani novejši dnevnik iste namestitve.");
             return 0;
         }
         bool backup = args.Length > 0 && args[0] == "--backup";
         bool verify = args.Length > 0 && args[0] == "--verify";
+        bool restoreWithLog = args.Length > 0 && args[0] == "--restore-with-log";
         bool legacyRestore = args.Length > 0 && args[0] == "--restore-legacy";
-        bool restore = args.Length > 0 && (args[0] == "--restore" || legacyRestore);
-        if ((!backup && !restore && !verify && args.Length != 0) || ((backup || verify) && args.Length > 2) || (restore && args.Length != 1 && args.Length != 3) || (legacyRestore && args.Length != 3)) { Console.Error.WriteLine("Neznana možnost. Uporabi --help."); return 2; }
+        bool restore = args.Length > 0 && (args[0] == "--restore" || legacyRestore || restoreWithLog);
+        if ((!backup && !restore && !verify && args.Length != 0) || ((backup || verify) && args.Length > 2) || (restore && !restoreWithLog && args.Length != 1 && args.Length != 3) || (legacyRestore && args.Length != 3) || (restoreWithLog && args.Length != 4)) { Console.Error.WriteLine("Neznana možnost. Uporabi --help."); return 2; }
         string local = Environment.GetEnvironmentVariable("LOCALAPPDATA");
         if (String.IsNullOrWhiteSpace(local)) local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
         string data = Path.Combine(local, "OpenHACCP");
@@ -63,11 +64,14 @@ internal static class Launcher
             }
             if (restore)
             {
-                string source = args.Length == 3 ? args[1] : Restore.ChooseSource();
+                string source = args.Length >= 3 ? args[1] : Restore.ChooseSource();
                 if (source == null) { Console.WriteLine("Obnova preklicana."); return 0; }
-                string parent = args.Length == 3 ? args[2] : Restore.ChooseParent();
+                string parent = args.Length >= 3 ? args[2] : Restore.ChooseParent();
                 if (parent == null) { Console.WriteLine("Obnova preklicana."); return 0; }
-                string target = Restore.ToNewDirectory(source, parent, data, legacyRestore, args.Length == 1);
+                string journal = restoreWithLog ? args[3] : null;
+                if (args.Length == 1 && !Restore.ChooseNewerJournal(out journal)) { Console.WriteLine("Obnova preklicana."); return 0; }
+                string target = Restore.ToNewDirectory(source, parent, data, legacyRestore, args.Length == 1, journal);
+                if (journal != null) Console.WriteLine("Priložen je izbrani novejši dnevnik. Ob zagonu se poskusijo ponoviti izbrisi; njegovega izvora in popolnosti ni mogoče samodejno potrditi.");
                 Console.WriteLine("Kopija je pripravljena v novi mapi: " + target);
                 Console.WriteLine("Kontrolne vsote ne dokazujejo izvora ali pravilnosti zbirke. Preizkusi jo ločeno.");
                 Console.WriteLine("Za preizkus nastavi LOCALAPPDATA na " + Path.GetFullPath(parent) + " in nato zaženi OpenHACCP.exe.");

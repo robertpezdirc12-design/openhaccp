@@ -21,6 +21,10 @@ function Run-Restore([string]$source, [string]$parent, [string]$option = '--rest
   $p = Start-Process $exe -ArgumentList @($option, ('"' + $source + '"'), ('"' + $parent + '"'), '--keep-open') -PassThru -Wait -NoNewWindow -RedirectStandardInput $inputFile -RedirectStandardOutput $backupOut -RedirectStandardError $backupErr
   return $p.ExitCode
 }
+function Run-RestoreWithLog([string]$source, [string]$parent, [string]$journal) {
+  $p = Start-Process $exe -ArgumentList @('--restore-with-log', ('"' + $source + '"'), ('"' + $parent + '"'), ('"' + $journal + '"'), '--keep-open') -PassThru -Wait -NoNewWindow -RedirectStandardInput $inputFile -RedirectStandardOutput $backupOut -RedirectStandardError $backupErr
+  return $p.ExitCode
+}
 function Run-Verify([string]$source) {
   $p = Start-Process $exe -ArgumentList @('--verify', ('"' + $source + '"'), '--keep-open') -PassThru -Wait -NoNewWindow -RedirectStandardInput $inputFile -RedirectStandardOutput $backupOut -RedirectStandardError $backupErr
   return $p.ExitCode
@@ -80,6 +84,9 @@ try {
     if ((Run-Backup $backup) -eq 0 -or (Test-Path $backup)) { throw 'A backup that fails post-write verification must be removed and reported as failed' }
     if ((Get-Content "$data/secrets.json" -Raw) -ne '{"bad":true}') { throw 'Failed backup changed the source secrets' }
   } finally { [IO.File]::WriteAllBytes("$data/secrets.json", $secretBytes) }
+  # A journal in the snapshot, followed by a newer journal, must retain chronological order.
+  $oldEvent = '{"o":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa","purge":true}' + "`n"
+  [IO.File]::WriteAllText("$data/files/erasure-log.jsonl", $oldEvent, [Text.UTF8Encoding]::new($false))
   if ((Run-Backup $backup) -ne 0) { throw ("Backup failed: " + (Get-Content $backupErr -Raw)) }
   if ((Get-Content $backupOut -Raw) -notmatch 'kontrolne vsote so preverjene') { throw 'Backup did not report its post-write verification' }
   $hash = (Get-FileHash -Algorithm SHA256 $backup).Hash
@@ -148,6 +155,20 @@ try {
   if ((Run-Restore $legacy $legacyParent) -eq 0 -or @(Get-ChildItem $legacyParent -Force).Count -ne 0) { throw 'Legacy restore needs explicit opt-in' }
   if ((Run-Restore $legacy $legacyParent '--restore-legacy') -ne 0) { throw ("Explicit legacy restore failed: " + (Get-Content $backupErr -Raw)) }
   if ((Get-Content "$legacyParent/OpenHACCP/secrets.json" -Raw) -ne $secrets) { throw 'Legacy restore lost the keys' }
+  # Add a newer journal from the same installation without changing either source.
+  $newerLog = Join-Path $env:RUNNER_TEMP 'openhaccp-newer-erasure-log.jsonl'
+  $newEvent = '{"o":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa","purge":false}' + "`n" + '{"o":"bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb","p":"cccccccc-cccc-cccc-cccc-cccccccccccc"}' + "`n"
+  [IO.File]::WriteAllText($newerLog, $newEvent, [Text.UTF8Encoding]::new($false))
+  $logParent = Join-Path $env:RUNNER_TEMP 'openhaccp-log-restore'
+  New-Item -ItemType Directory -Force $logParent | Out-Null
+  if ((Run-RestoreWithLog $backup $logParent $newerLog) -ne 0) { throw ("Restore with journal failed: " + (Get-Content $backupErr -Raw)) }
+  if ([IO.File]::ReadAllText("$logParent/OpenHACCP/files/erasure-log.jsonl") -ne ($oldEvent + $newEvent)) { throw 'Journal order or contents changed' }
+  if ([IO.File]::ReadAllText($newerLog) -ne $newEvent -or (Get-FileHash -Algorithm SHA256 $backup).Hash -ne $hash) { throw 'Restore modified its source archive or journal' }
+  $badLog = Join-Path $env:RUNNER_TEMP 'openhaccp-bad-journal.jsonl'
+  [IO.File]::WriteAllText($badLog, '{"o":', [Text.UTF8Encoding]::new($false))
+  $badLogParent = Join-Path $env:RUNNER_TEMP 'openhaccp-bad-journal-restore'
+  New-Item -ItemType Directory -Force $badLogParent | Out-Null
+  if ((Run-RestoreWithLog $backup $badLogParent $badLog) -eq 0 -or @(Get-ChildItem $badLogParent -Force).Count -ne 0) { throw 'Truncated journal must abort and clean up the restore' }
   # Restore into a different, empty test directory; never overwrite the original installation.
   $restoreLocal = Join-Path $env:RUNNER_TEMP 'openhaccp-smoke-restored-user'
   $restoreData = Join-Path $restoreLocal 'OpenHACCP'
