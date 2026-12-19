@@ -10,6 +10,11 @@ test('Slovenian starter review links to the actual templates and warns about man
     await page.goto('/app/plan/vorlagen');
     const review = page.getByRole('region', { name: 'Pregled slovenskega začetnega paketa' });
     await expect(review).toContainText('ne pravne skladnosti');
+    await review.getByText('Skupna slovenska osnova za gostinske obrate').click();
+    await expect(review).toContainText('Skupna zakonodaja ne pomeni enakih postopkov');
+    await expect(review.getByRole('link', { name: 'UVHVVR', exact: true })).toHaveAttribute('href', /gov\.si/);
+    await expect(review.getByRole('link', { name: 'Čiščenje in razkuževanje', exact: true })).toBeVisible();
+    await expect(review).toContainText('Aplikacija obvestil ne pošilja');
     await review.getByText('Preveri predloge', { exact: false }).click();
     await expect(review).toContainText('Na zahtevo; brez samodejnega roka');
     await expect(review).toContainText('Temperaturna polja brez samodejne meje');

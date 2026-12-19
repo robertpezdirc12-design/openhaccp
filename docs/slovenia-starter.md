@@ -93,3 +93,9 @@ Uporabnik s pravico za urejanje načrta lahko odpre **Načrt → Predloge**, izb
 Če drug uporabnik med urejanjem shrani novo različico predloge, aplikacija opozori na konflikt namesto tihega prepisovanja. Pred ponovnim nalaganjem si uporabnik lahko shrani neshranjeno besedilo. Starejši API-odjemalci brez podatka o pričakovani različici ostanejo združljivi, vendar take zaščite ne dobijo. Samostojna prilagoditev ni pravno potrdilo; primernost meril in postopkov je treba strokovno preveriti.
 
 Pri besedilnih poljih lahko uporabnik določi največjo dolžino (1–2000 znakov). Pri predlogah, ki so bile ustvarjene z zunanjim API in hkrati vsebujejo profil ter lastne temperaturne vrednosti, urejevalnik zdaj pokaže tudi te vrednosti in jih ne odstrani ob nepovezani spremembi. Prednost ima profil naprave, nato imenovani profil, nato lastne vrednosti; manjkajoči imenovani profil povzroči napako, ne tihega preklopa. Namerno spreminjanje vrste omejitve spremeni to nastavitev in zahteva ponoven pregled.
+
+### Skupna slovenska osnova za bare in restavracije
+
+Pri izrecni izbiri slovenskega začetnega paketa je v čarovniku in pregledu predlog na voljo skupen informativni pregled glavnih področij: registracija, higiena in usposabljanje, postopki po načelih HACCP, sledljivost ter informacije o živilih in alergenih. Povezave vodijo do uradnih virov, pri nameščenem paketu tudi do povezanih predlog. Pregled ni seznam vseh veljavnih obveznosti in prisotnost predloge ne pomeni izpolnjevanja zahtev.
+
+Isti osnovni predpisi veljajo za primerljive živilske dejavnosti, vendar se njihova uporaba razlikuje glede na dejanska živila in postopke; denimo pogrevanja ali lastne dostave ni mogoče zahtevati kot izveden postopek v obratu, ki ju nima. Številčne meje in urniki niso univerzalno določeni s tem paketom. Samostojna nastanitev brez živilskega obrata se obravnava ločeno.

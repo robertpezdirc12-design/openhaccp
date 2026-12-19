@@ -13,6 +13,7 @@ import { BigAction } from '../../../components/kit/index.ts';
 import { PageHead } from '../../../components/PageHead.tsx';
 import { api, ApiError } from '../../../lib/api.ts';
 import { useTitle } from '../../../lib/useTitle.ts';
+import { UniversalBasics } from '../slovenia/UniversalBasics.tsx';
 import './onboarding.css';
 
 type Status = z.infer<typeof onboardingStatus>;
@@ -111,6 +112,7 @@ function TypeStep({ packs, value, initialSlStarter, onNext }: { packs: PackSumma
         <p>{tx('haccp.onb.si.accommodation')}</p>
         <a href="https://www.gov.si/zbirke/storitve/registracija-zivilskega-obrata/" target="_blank" rel="noreferrer">{tx('haccp.onb.si.registration')}</a>
       </section>
+      <UniversalBasics />
       <AccommodationGuide />
       {picked === 'restaurant' && <label className="alert">
         <input type="checkbox" checked={slStarter} onChange={(e) => setSlStarter(e.target.checked)} />{' '}
