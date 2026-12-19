@@ -14,15 +14,15 @@ $backupOut = Join-Path $env:RUNNER_TEMP 'openhaccp-backup-stdout.txt'
 $backupErr = Join-Path $env:RUNNER_TEMP 'openhaccp-backup-stderr.txt'
 $aclLog = Join-Path $env:RUNNER_TEMP 'openhaccp-backup-acl.txt'
 function Run-Backup([string]$destination) {
-  $p = Start-Process $exe -ArgumentList @('--backup', ('"' + $destination + '"')) -PassThru -Wait -NoNewWindow -RedirectStandardInput $inputFile -RedirectStandardOutput $backupOut -RedirectStandardError $backupErr
+  $p = Start-Process $exe -ArgumentList @('--backup', ('"' + $destination + '"'), '--keep-open') -PassThru -Wait -NoNewWindow -RedirectStandardInput $inputFile -RedirectStandardOutput $backupOut -RedirectStandardError $backupErr
   return $p.ExitCode
 }
 function Run-Restore([string]$source, [string]$parent, [string]$option = '--restore') {
-  $p = Start-Process $exe -ArgumentList @($option, ('"' + $source + '"'), ('"' + $parent + '"')) -PassThru -Wait -NoNewWindow -RedirectStandardInput $inputFile -RedirectStandardOutput $backupOut -RedirectStandardError $backupErr
+  $p = Start-Process $exe -ArgumentList @($option, ('"' + $source + '"'), ('"' + $parent + '"'), '--keep-open') -PassThru -Wait -NoNewWindow -RedirectStandardInput $inputFile -RedirectStandardOutput $backupOut -RedirectStandardError $backupErr
   return $p.ExitCode
 }
 function Run-Verify([string]$source) {
-  $p = Start-Process $exe -ArgumentList @('--verify', ('"' + $source + '"')) -PassThru -Wait -NoNewWindow -RedirectStandardInput $inputFile -RedirectStandardOutput $backupOut -RedirectStandardError $backupErr
+  $p = Start-Process $exe -ArgumentList @('--verify', ('"' + $source + '"'), '--keep-open') -PassThru -Wait -NoNewWindow -RedirectStandardInput $inputFile -RedirectStandardOutput $backupOut -RedirectStandardError $backupErr
   return $p.ExitCode
 }
 function Start-App {
