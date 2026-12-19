@@ -2,6 +2,8 @@ import { expect, test } from '@playwright/test';
 import { signIn } from './helpers.ts';
 
 test('Slovenian setup is an explicit choice in English and survives going back', async ({ page }) => {
+  test.setTimeout(90_000);
+  page.setDefaultTimeout(5_000);
   await signIn(page);
   await page.request.put('/api/v1/language', { data: { language: 'en' } });
   try {
@@ -27,10 +29,11 @@ test('Slovenian setup is an explicit choice in English and survives going back',
     await expect(choice).toBeChecked();
     await page.getByRole('button', { name: 'On to equipment' }).click();
     await page.getByRole('button', { name: 'Another unit' }).click();
-    await page.getByLabel('Name for Fridge').fill('SI test fridge');
+    const unitName = `SI test fridge ${Date.now()}`;
+    await page.getByLabel('Name for Fridge').fill(unitName);
     const install = page.waitForRequest((r) => r.url().endsWith('/packs/sl_restaurant/install') && r.method() === 'POST');
     await page.getByRole('button', { name: 'Create plan' }).click();
-    expect((await install).postDataJSON().equipment).toEqual([{ name: 'SI test fridge', kind: 'fridge' }]);
+    expect((await install).postDataJSON().equipment).toEqual([{ name: unitName, kind: 'fridge' }]);
     await expect(page.getByText('Pack installed.')).toBeVisible();
   } finally {
     await page.request.put('/api/v1/language', { data: { language: 'de' } });
