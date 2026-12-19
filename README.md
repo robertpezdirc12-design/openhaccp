@@ -26,6 +26,8 @@ Navodila za obrat: [docs/anleitung.md](docs/anleitung.md). Sodelovanje in prijav
 
 Vmesnik podpira nemščino, angleščino in slovenščino; pri vnosu kontrol so na voljo tudi dodatni jeziki. Gostitelji v `EN_HOSTS` privzeto uporabljajo angleščino, drugi nemščino, uporabnik pa lahko jezik zamenja. Dokumenti in predloge temeljijo na isti evropski in nemški zakonodaji. Novi osnutek koncepta HACCP se pri slovenski izbiri ustvari v slovenščini; že shranjeni ali spremenjeni koncepti se samodejno ne prepisujejo in ohranijo jezik nastanka.
 
+Izbirni [slovenski začetni osnutek in nastavitev nastanitve brez živilskih predlog](docs/slovenia-starter.md) sta ločena od prevodov nemških paketov; ne predstavljata strokovno potrjenega ali celovitega načrta HACCP. Slovenski začetni osnutek ne ustvari koncepta HACCP.
+
 ## Pomočniki UI in MCP
 
 Strežnik MCP na `/mcp` omogoča povezavo pomočnikov prek OAuth ali osebnega žetona. Pomočnik ima samo pravice povezane osebe: lahko na primer prebere dnevno stanje in zabeleži trenutno meritev z ukrepom, ne more pa vnašati za nazaj. Povezave in klice vidiš pod Nastavitve → Pomočniki. Podrobnosti in varstvo podatkov: [docs/agents.md](docs/agents.md).
