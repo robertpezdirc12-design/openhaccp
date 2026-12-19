@@ -164,6 +164,41 @@ describe('templates', () => {
     await expect(sql`delete from check_template_version where template_id = ${id}`.execute(ctx.db)).rejects.toThrow();
   });
 
+  it('prevents a stale editor from replacing a newer definition while keeping old versions', async () => {
+    const created = await k.as('lead').post('/plan/templates', { name: 'Moja kontrola', category: 'cooling', scope: 'organization', schedule: { kind: 'on_demand' }, definition: definition() });
+    const id = created.body.template.id;
+    const first = await k.as('lead').post(`/plan/templates/${id}/versions`, { definition: definition(6), changeNote: 'Prva prilagoditev', expectedVersion: 1 });
+    expect(first.status).toBe(201);
+    const stale = await k.as('lead').post(`/plan/templates/${id}/versions`, { definition: definition(5), changeNote: 'Zastarela sprememba', expectedVersion: 1 });
+    expect(stale.status).toBe(412);
+    expect(stale.body.currentVersion).toBe(2);
+    const current = (await k.as('owner').get(`/plan/templates/${id}`)).body;
+    expect(current.versions).toHaveLength(2);
+    expect(current.versions[0].definition.fields[3].limit.max).toBe(6);
+    expect(current.versions[1].definition.fields[3].limit.max).toBe(7);
+    expect((await auditRows('template.version_created'))).toHaveLength(1);
+    // Existing clients that do not yet send expectedVersion remain compatible.
+    expect((await k.as('lead').post(`/plan/templates/${id}/versions`, { definition: definition(5), changeNote: 'Starejši odjemalec' })).status).toBe(201);
+  });
+
+  it('allows a Slovenian starter to be customised without changing the original recorded entry', async () => {
+    expect((await k.as('owner').post('/packs/sl_restaurant/install', { businessType: 'restaurant' })).status).toBe(200);
+    const template = (await k.as('owner').get('/plan/templates')).body.find((t: { key: string }) => t.key === 'sl_ciscenje');
+    const detail = (await k.as('owner').get(`/plan/templates/${template.id}`)).body;
+    const oldVersion = detail.versions[0];
+    const recorded = await k.recordAt(new Date(), { templateId: template.id, values: { obmocje: 'Kuhinja', izvedeno: true, sredstva: true } });
+    const changed = structuredClone(oldVersion.definition);
+    changed.fields[0].label = 'Območje lastnega obrata';
+    changed.intro = 'Navodilo za naš obrat';
+    const result = await k.as('owner').post(`/plan/templates/${template.id}/versions`, { definition: changed, changeNote: 'Prilagoditev obratu', expectedVersion: oldVersion.version });
+    expect(result.status).toBe(201);
+    expect(result.body.versions[0].definition.fields[0].label).toBe('Območje lastnega obrata');
+    expect(result.body.versions[1].definition.fields[0].label).toBe('Prostor, površina ali oprema');
+    const entry = await ctx.db.selectFrom('check_entry').select(['template_version_id', 'values']).where('id', '=', recorded.entry.id).executeTakeFirstOrThrow();
+    expect(entry.template_version_id).toBe(oldVersion.id);
+    expect(entry.values).toMatchObject({ obmocje: 'Kuhinja' });
+  });
+
   it('refuses an inline limit without a source and names the field', async () => {
     const def = definition();
     delete (def.fields[3] as { limit?: { sourceUrl?: string } }).limit!.sourceUrl;

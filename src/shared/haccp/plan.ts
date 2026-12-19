@@ -121,7 +121,7 @@ export const templatePatch = z.object({
   siteId: z.uuid().nullish(),
   areaId: z.uuid().nullish(),
 });
-export const templateVersionCreate = z.object({ definition: templateDefinition, changeNote: z.string().trim().min(3).max(500) });
+export const templateVersionCreate = z.object({ definition: templateDefinition, changeNote: z.string().trim().min(3).max(500), /** Optional for existing API clients; editors send the version they opened. */ expectedVersion: z.number().int().min(1).optional() });
 
 export const closedDay = z.object({ id: z.uuid(), kind: z.enum(['weekly', 'dates']), weekday: z.number().nullable(), dateFrom: z.string().nullable(), dateTo: z.string().nullable(), reason: z.string().nullable(), siteId: z.uuid().nullable() });
 export type ClosedDay = z.infer<typeof closedDay>;

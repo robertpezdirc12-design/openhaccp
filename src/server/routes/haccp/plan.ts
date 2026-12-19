@@ -424,6 +424,8 @@ export const planRoutes: FastifyPluginAsyncZod = async (app) => {
       const t = await tx.selectFrom('check_template').select(['id', 'current_version', 'archived_at', 'category']).where('id', '=', req.params.id).where('organization_id', '=', org).forUpdate().executeTakeFirst();
       if (!t) throw notFound('Vorlage');
       if (t.archived_at) throw new Problem(409, 'archived', 'Diese Vorlage ist archiviert.');
+      // The browser sends the definition version it opened; do not silently replace a concurrent edit.
+      if (req.body.expectedVersion !== undefined && req.body.expectedVersion !== t.current_version) throw new Problem(412, 'stale', 'Jemand hat das inzwischen geändert.', 'Lade neu und mach Deine Änderung noch einmal.', { currentVersion: t.current_version });
       await assertDefinitionProfiles(tx, org, req.body.definition);
       await assertDefinitionWave2(tx, org, t.category, req.body.definition);
       const version = t.current_version + 1;

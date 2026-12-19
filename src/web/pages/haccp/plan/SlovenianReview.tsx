@@ -18,6 +18,7 @@ export function SlovenianReview({ templates, canReadConcept }: { templates: Temp
     <section className="sl-review" aria-labelledby="sl-review-heading">
       <h2 id="sl-review-heading">{tx('haccp.slReview.title')}</h2>
       <p>{tx('haccp.slReview.intro')}</p>
+      <p>{tx('haccp.slReview.customize')}</p>
       {canReadConcept && concept.data && !concept.data.current && <p><Link to="/haccp-konzept">{tx('haccp.slReview.noConcept')} {tx('haccp.slReview.conceptLink')}</Link></p>}
       {settings.data && !settings.data.allergenJurisdiction && <p><Link to="/plan/einstellungen">{tx('haccp.slReview.noCountry')} {tx('haccp.slReview.countryLink')}</Link></p>}
       {(review.isError || settings.isError || (canReadConcept && concept.isError)) && <p role="alert">{tx('haccp.slReview.error')}</p>}

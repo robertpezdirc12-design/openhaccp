@@ -256,6 +256,7 @@ function TemplateSheet({ id, canWrite, onArchived, onCopied }: { id: string; can
         </dl>
         {t.archivedAt && <p className="alert alert-warn">{tx('haccp.tpl.archivedOn', { date: dateDe(t.archivedAt, lang) })}</p>}
       </div>
+      {t.packKey === 'sl_restaurant' && <p className="alert">{tx(writable ? 'haccp.tpl.slCustomize' : 'haccp.tpl.slCustomizeReadOnly')}</p>}
       <PlanSettings key={t.version} t={t} equipment={equipment.data ?? []} sites={sites.data ?? []} areas={areas.data ?? []} writable={writable} onSaved={refresh} />
       <div className="sheet-section">
         <div className="section-head">
@@ -361,7 +362,7 @@ function VersionEditor({ category, t, definition, profiles, onDone }: { category
     setBusy(true);
     setError(undefined);
     try {
-      await onDone(await api<TemplateDetail>(`/plan/templates/${t.id}/versions`, { method: 'POST', body: { definition: fromDraft(draft), changeNote: note } }));
+      await onDone(await api<TemplateDetail>(`/plan/templates/${t.id}/versions`, { method: 'POST', body: { definition: fromDraft(draft), changeNote: note, expectedVersion: t.currentVersion } }));
     } catch (err) {
       setError(err);
       setBusy(false);

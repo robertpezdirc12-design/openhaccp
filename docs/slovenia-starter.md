@@ -85,3 +85,9 @@ Za slovenska ali interna usposabljanja je mogoče v kartici zaposlenega uporabit
 Pri neposrednem prenosu inšpekcijskega PDF je mogoče posebej vključiti seznam drugih usposabljanj; privzeto je izključen in zahteva pravico za branje kadrovskih evidenc. Vsebuje osebne podatke aktivnih zaposlenih, teme, izvajalce, trajanje in vnesene datume iz vseh obratov in obdobij, ne glede na filter kontrol. Opombe, datoteke in podpisi niso vključeni. Inšpekcijske povezave tega dodatnega seznama ne vključujejo. Pregled ni dokaz, da so zajeta vsa zahtevana usposabljanja.
 
 Slovenski začetni osnutek in vodnik za nastanitev sta v čarovniku dosegljiva tudi pri angleškem ali nemškem vmesniku. Izbira ostaja izrecna in jezik sam ne izbere države ali paketa. Vsebina slovenskih kontrol je v slovenščini; pred uporabo jo mora odgovorna oseba razumeti in strokovno prilagoditi. Vrnitev na predhodni korak ohrani trenutno izbiro slovenskega osnutka.
+
+### Lastno prilagajanje
+
+Uporabnik s pravico za urejanje načrta lahko odpre **Načrt → Predloge**, izbere kontrolo ter sam spremeni ime, urnik, lokacijo in vključitev. Gumb **Spremeni polja** omogoča urejanje vprašanj, obveznosti, navodil, meril, virov in korektivnih ukrepov ter dodajanje ali odstranjevanje polj. Shranjevanje vsebine zahteva opis spremembe in ustvari novo različico; stari vnosi ohranijo svojo različico. Nastavitve urnika in imena se spreminjajo posebej. Predlogo je mogoče tudi kopirati ali ustvariti novo; HACCP načrt se ureja posebej.
+
+Če drug uporabnik med urejanjem shrani novo različico predloge, aplikacija opozori na konflikt namesto tihega prepisovanja. Pred ponovnim nalaganjem si uporabnik lahko shrani neshranjeno besedilo. Starejši API-odjemalci brez podatka o pričakovani različici ostanejo združljivi, vendar take zaščite ne dobijo. Samostojna prilagoditev ni pravno potrdilo; primernost meril in postopkov je treba strokovno preveriti.
