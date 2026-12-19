@@ -72,7 +72,16 @@ try {
   Set-Content (Join-Path $data 'postgres/postmaster.pid') 'test stale pid'
   if ((Run-Backup $backup) -eq 0 -or (Test-Path $backup)) { throw 'Backup must reject a database with a PID file' }
   Remove-Item (Join-Path $data 'postgres/postmaster.pid')
+  # A present but malformed secrets file creates a ZIP that cannot pass restore validation.
+  # Backup must report failure and remove that newly created ZIP, then keep source files intact.
+  $secretBytes = [IO.File]::ReadAllBytes("$data/secrets.json")
+  try {
+    [IO.File]::WriteAllText("$data/secrets.json", '{"bad":true}')
+    if ((Run-Backup $backup) -eq 0 -or (Test-Path $backup)) { throw 'A backup that fails post-write verification must be removed and reported as failed' }
+    if ((Get-Content "$data/secrets.json" -Raw) -ne '{"bad":true}') { throw 'Failed backup changed the source secrets' }
+  } finally { [IO.File]::WriteAllBytes("$data/secrets.json", $secretBytes) }
   if ((Run-Backup $backup) -ne 0) { throw ("Backup failed: " + (Get-Content $backupErr -Raw)) }
+  if ((Get-Content $backupOut -Raw) -notmatch 'kontrolne vsote so preverjene') { throw 'Backup did not report its post-write verification' }
   $hash = (Get-FileHash -Algorithm SHA256 $backup).Hash
   if ((Run-Verify $backup) -ne 0 -or (Get-FileHash -Algorithm SHA256 $backup).Hash -ne $hash) { throw 'Valid backup verification failed or changed the archive' }
   Start-App

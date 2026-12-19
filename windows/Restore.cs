@@ -141,7 +141,14 @@ internal static class Restore
         RejectReparseAncestors(Path.GetDirectoryName(archivePath));
         RejectReparse(archivePath);
         using (var input = new FileStream(archivePath, FileMode.Open, FileAccess.Read, FileShare.Read))
-        using (var zip = new ZipArchive(input, ZipArchiveMode.Read))
+            VerifyStream(input);
+    }
+
+    // The caller owns the stream, so backup creation can retain its exclusive file handle.
+    internal static void VerifyStream(Stream input)
+    {
+        input.Position = 0;
+        using (var zip = new ZipArchive(input, ZipArchiveMode.Read, true))
         {
             Validate(zip);
             var hashes = BackupIntegrity.ReadAndValidate(zip);

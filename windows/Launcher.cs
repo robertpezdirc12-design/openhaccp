@@ -65,7 +65,8 @@ internal static class Launcher
                 string destination = args.Length == 2 ? args[1] : ChooseBackup();
                 if (destination == null) { Console.WriteLine("Varnostna kopija preklicana."); return 0; }
                 CreateBackup(data, destination);
-                Console.WriteLine("Varnostna kopija je ustvarjena: " + Path.GetFullPath(destination));
+                Console.WriteLine("Varnostna kopija je ustvarjena in kontrolne vsote so preverjene: " + Path.GetFullPath(destination));
+                Console.WriteLine("Preverjanje ne dokazuje izvora ali pravilnosti zbirke; preizkusi tudi obnovo v ločenem okolju.");
                 Console.WriteLine("Vsebuje osebne podatke in skrivne ključe ter ni šifrirana. Shrani jo na varno mesto.");
                 return 0;
             }
@@ -172,6 +173,8 @@ internal static class Launcher
                     manifest.Finish(archive);
                 }
                 output.Flush(true);
+                Console.WriteLine("Preverjam zapisano varnostno kopijo; to lahko traja nekaj časa.");
+                Restore.VerifyStream(output);
             }
         }
         catch
