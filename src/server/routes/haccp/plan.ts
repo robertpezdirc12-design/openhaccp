@@ -1,7 +1,7 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { sql, type Selectable } from 'kysely';
 import { z } from 'zod';
-import type { TemplateDefinition } from '../../../shared/haccp/fields.ts';
+import { templateDefinition, type TemplateDefinition } from '../../../shared/haccp/fields.ts';
 import {
   closedDay,
   closedDayCreate,
@@ -23,6 +23,7 @@ import {
   templateDetail,
   templateList,
   templateListQuery,
+  slTemplateReview,
   templatePatch,
   templateVersionCreate,
 } from '../../../shared/haccp/plan.ts';
@@ -136,6 +137,19 @@ export const planRoutes: FastifyPluginAsyncZod = async (app) => {
       versions: versions.map((v) => ({ id: v.id, version: v.version, definition: v.definition as TemplateDefinition, ...(lang === 'sl' ? { texts: textsFor(r, v.definition as TemplateDefinition, 'sl') } : {}), changeNote: v.change_note, createdAt: v.created_at.toISOString() })),
     };
   }
+
+  // Inspection is scoped to installed Slovenian templates; it never modifies definitions or judges compliance.
+  app.get('/plan/sl-starter-review', { schema: { tags, summary: 'Prüfhinweise für slowenische Startvorlagen', response: { 200: slTemplateReview } } }, async (req) => {
+    const actor = requireActor(req);
+    requirePermission(actor, 'plan', 'read');
+    const rows = await db.selectFrom('check_template as t')
+      .leftJoin('check_template_version as v', (join) => join.onRef('v.template_id', '=', 't.id').onRef('v.version', '=', 't.current_version').onRef('v.organization_id', '=', 't.organization_id'))
+      .select(['t.id', 'v.definition']).where('t.organization_id', '=', actor.organizationId).where('t.pack_key', '=', 'sl_restaurant').where('t.archived_at', 'is', null).execute();
+    return rows.map((row) => {
+      const result = templateDefinition.safeParse(row.definition);
+      return { id: row.id, missingDefinition: !result.success, manualTemperatureFields: result.success ? result.data.fields.filter((field) => field.type === 'temperature' && !field.limit).length : 0 };
+    });
+  });
 
   // ---------- Equipment ----------
 

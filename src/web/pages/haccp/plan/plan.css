@@ -114,3 +114,8 @@
 }
 .plan-station { align-items: flex-start; flex-wrap: wrap; }
 .plan-row-tools .icon-btn:disabled { opacity: 0.35; cursor: default; }
+
+.sl-review { margin: var(--s-4) 0; padding: var(--s-4); border: 1px solid var(--line); background: var(--surface-sunk); }
+.sl-review h2 { margin-top: 0; font-size: var(--text-lg); }
+.sl-review li { margin-block: var(--s-2); }
+.sl-review summary { cursor: pointer; font-weight: 700; }

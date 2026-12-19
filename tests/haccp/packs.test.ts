@@ -237,6 +237,28 @@ describe('packs API', () => {
     expect(await ctx.db.selectFrom('check_entry').select('id').where('id', '=', saved.body.id).executeTakeFirst()).toBeTruthy();
   });
 
+  it('reports current Slovenian template facts without touching other packs or stored records', async () => {
+    expect((await owner.get('/plan/sl-starter-review')).body).toEqual([]);
+    await owner.post('/packs/restaurant/install', { businessType: 'restaurant' });
+    await owner.post('/packs/sl_restaurant/install', { businessType: 'restaurant' });
+    const before = await owner.get('/plan/sl-starter-review');
+    expect(before.status).toBe(200);
+    expect(before.body).toHaveLength(slRestaurantPack.templates.length);
+    const template = await ctx.db.selectFrom('check_template').select('id').where('organization_id', '=', org).where('key', '=', 'sl_hlajenje').executeTakeFirstOrThrow();
+    expect(before.body.find((r: { id: string }) => r.id === template.id)).toMatchObject({ manualTemperatureFields: 1, missingDefinition: false });
+    const detail = (await owner.get(`/plan/templates/${template.id}`)).body;
+    const def = detail.versions[0].definition;
+    def.fields.find((field: { type: string }) => field.type === 'temperature').limit = { max: 5, basis: 'Notranja meja', sourceUrl: 'https://example.org/meja' };
+    expect((await owner.post(`/plan/templates/${template.id}/versions`, { definition: def, changeNote: 'Meja po načrtu obrata' })).status).toBe(201);
+    const after = await owner.get('/plan/sl-starter-review');
+    expect(after.body.find((r: { id: string }) => r.id === template.id)).toMatchObject({ manualTemperatureFields: 0 });
+    await owner.post(`/plan/templates/${template.id}/archive`, {});
+    expect((await owner.get('/plan/sl-starter-review')).body.find((r: { id: string }) => r.id === template.id)).toBeUndefined();
+    const staff = client(ctx.app, { cookie: await userWithRole(ctx.app, cookie, 'Mitarbeiter:in') });
+    expect((await staff.get('/plan/sl-starter-review')).status).toBe(200);
+    expect((await client(ctx.app, {}).get('/plan/sl-starter-review')).status).toBe(401);
+  });
+
   it('records the operator assessment rather than silently judging temperatures', async () => {
     await owner.post('/packs/sl_restaurant/install', { businessType: 'restaurant' });
     await owner.post('/onboarding/complete', {});

@@ -42,7 +42,7 @@ export function PlanPage({ me }: { me: Me }) {
       </nav>
       <Routes>
         <Route index element={<Navigate to="vorlagen" replace />} />
-        <Route path="vorlagen/:id?" element={<TemplatesPage canWrite={canWrite} />} />
+        <Route path="vorlagen/:id?" element={<TemplatesPage canWrite={canWrite} canReadConcept={me.permissions.haccp === 'read' || me.permissions.haccp === 'write'} />} />
         <Route path="geraete/:id?" element={<EquipmentPage canWrite={canWrite} />} />
         <Route path="grenzwerte/:key?" element={<LimitsPage canWrite={canWrite} />} />
         <Route path="standorte/:id?" element={<SitesPage canWrite={canWrite} />} />

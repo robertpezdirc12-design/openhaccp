@@ -90,6 +90,9 @@ export const template = z.object({
   version: z.string(),
 });
 export type Template = z.infer<typeof template>;
+/** Factual checks only; this is not an assessment of HACCP compliance. */
+export const slTemplateReview = z.array(z.object({ id: z.uuid(), missingDefinition: z.boolean(), manualTemperatureFields: z.number().int().nonnegative() }));
+export type SlTemplateReview = z.infer<typeof slTemplateReview>;
 export const templateList = z.array(template);
 export const templateVersion = z.object({ id: z.uuid(), version: z.number(), definition: templateDefinition, changeNote: z.string().nullable(), createdAt: z.string(), texts: templateTexts.optional() });
 export const templateDetail = z.object({ template, versions: z.array(templateVersion) });

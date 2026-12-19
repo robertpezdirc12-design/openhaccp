@@ -18,6 +18,7 @@ import type { Area, Site } from '../../../../shared/haccp/sites.ts';
 import { Basis, dateDe, ProblemNote, profileLimit, SiteAreaPicks, useAreas, useEquipment, useProfiles, useSites, useTemplates } from './common.tsx';
 import { DefinitionEditor, fromDraft, starterDraft, toDraft, type Draft, type FieldError } from './DefinitionEditor.tsx';
 import { ScheduleEditor } from './ScheduleEditor.tsx';
+import { SlovenianReview } from './SlovenianReview.tsx';
 
 const PER_UNIT = new Set<TemplateCategory>(['chill', 'freeze', 'frying_oil', 'calibration']);
 const ON_DEMAND = new Set<TemplateCategory>(['goods_in', 'core_temp', 'cooling', 'raw_egg', 'maintenance', 'retained_sample']);
@@ -27,7 +28,7 @@ const labelsOf = (tx: Tx) => ({ name: tx('haccp.common.name'), schedule: tx('hac
 const definitionErrors = (err: unknown): FieldError[] => (err instanceof ApiError ? (err.problem.errors ?? []).filter((e) => e.field.startsWith('definition.')).map((e) => ({ ...e, field: e.field.slice('definition.'.length) })) : []);
 
 /** Vorlagen: the list of checks and the sheet to build or change one. */
-export function TemplatesPage({ canWrite }: { canWrite: boolean }) {
+export function TemplatesPage({ canWrite, canReadConcept }: { canWrite: boolean; canReadConcept: boolean }) {
   const tx = useText();
   const { lang } = useUiLang();
   const { id } = useParams();
@@ -50,6 +51,7 @@ export function TemplatesPage({ canWrite }: { canWrite: boolean }) {
         </div>
         {canWrite && <Link className="btn btn-primary" to="/plan/vorlagen/neu"><Plus size={18} aria-hidden />{tx('haccp.tpl.new')}</Link>}
       </div>
+      {!archived && list.data?.some((template) => template.packKey === 'sl_restaurant') && <SlovenianReview templates={list.data} canReadConcept={canReadConcept} />}
       {list.data?.length === 0 ? (
         <EmptyState icon={ClipboardList} title={tx(archived ? 'haccp.tpl.emptyArchived' : 'haccp.tpl.empty')} action={canWrite && !archived ? <Link className="btn btn-primary" to="/plan/vorlagen/neu">{tx('haccp.tpl.first')}</Link> : undefined}>
           {tx(archived ? 'haccp.tpl.emptyArchivedHint' : 'haccp.tpl.emptyHint')}

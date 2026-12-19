@@ -61,3 +61,7 @@ V **Načrt → Nastavitve → Država za informacije o alergenih** odgovorna ose
 ### Pregled alergenov za goste
 
 Na strani **Alergeni** je poleg interne mape na voljo PDF **Pregled za goste**, ki za vsako vneseno jed ali pijačo izpiše polna imena navedenih skupin alergenov. Če podatki za katero od jedi še niso veljavni ali so nepopolni, se izvoz ustavi; če je jedi več kot 1000, popoln izvoz ni mogoč brez izbire manjšega nabora prek API. Izpis je posnetek na navedeni datum in ne posodablja se sam. Ponudnik mora preverjati recepture, navzkrižni stik, popolnost in prikaz informacij ob dejanski ponudbi; sam PDF ne zagotavlja zakonske skladnosti.
+
+### Pregled začetnih nastavitev
+
+Po namestitvi slovenskega paketa je na strani **Načrt → Predloge** na voljo pregled živih nastavitev: opozarja na predloge na zahtevo, začasno ustavljene predloge, temperaturna polja brez samodejne meje in manjkajočo izbiro države za alergene. Kdor sme brati HACCP načrt, vidi tudi opozorilo, če trenutno ni veljavne izdane različice. Predloge v pregledu povezujejo neposredno na urejanje. Kontrola na zahtevo je lahko pravilna za dogodke, kot je prevzem; razpored in primernost določi obrat. Seznam ne vključuje arhiviranih predlog in ne preveri, ali so že nastavljene meje, profili, razporedi ali dejansko izvajanje ustrezni. Ni ocena skladnosti.
