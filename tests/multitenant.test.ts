@@ -85,17 +85,26 @@ describe('managed hosting (several organisations)', () => {
       expect((await c.admin.post('/tasks', { title: 'Anrufen', personId: p.id })).status).toBe(201);
     }
     const count = async (table: string, org: string) => Number((await sql<{ n: number }>`select count(*)::int as n from ${sql.table(table)} where organization_id = ${org}`.execute(ctx.db)).rows[0]!.n);
+    const aDraft = await a.admin.post('/haccp/concept/draft', { from: 'empty' });
+    const bDraft = await b.admin.post('/haccp/concept/draft', { from: 'empty' });
+    expect(aDraft.status).toBe(201);
+    expect(bDraft.status).toBe(201);
+    expect((await a.admin.put('/haccp/concept/draft/flow-selection', { draftId: aDraft.body.id, revision: 0, selected: ['goods'] })).status).toBe(200);
+    expect((await b.admin.put('/haccp/concept/draft/flow-selection', { draftId: bDraft.body.id, revision: 0, selected: ['cooking'] })).status).toBe(200);
     const bBefore = { person: await count('person', b.id), task: await count('task', b.id), audit: await count('audit_event', b.id) };
 
     const zip = await operator('GET', `/tenants/${a.id}/export.zip`);
     expect(zip.statusCode).toBe(200);
     expect(zip.headers['content-disposition']).toContain(`${BRAND.shortName.toLowerCase()}-kunde-a.example.org.zip`);
     expect(zip.rawPayload.subarray(0, 2).toString()).toBe('PK');
+    expect(unzipText(zip.rawPayload)).toContain(aDraft.body.id);
+    expect(unzipText(zip.rawPayload)).not.toContain(bDraft.body.id);
 
     expect((await operator('DELETE', `/tenants/${a.id}`, { confirmHostname: 'kunde-b.example.org' })).statusCode).toBe(400);
     const gone = await operator('DELETE', `/tenants/${a.id}`, { confirmHostname: 'Kunde-A.example.org' });
     expect(gone.statusCode, gone.body).toBe(200);
-    expect(gone.json().deleted).toMatchObject({ organization: 1, person: 1, task: 1 });
+    expect(gone.json().deleted).toMatchObject({ organization: 1, person: 1, task: 1, haccp_concept_flow_selection: 1 });
+    expect((await b.admin.get('/haccp/concept/draft/flow-selection')).body.selected).toEqual(['cooking']);
     for (const t of ['task', 'person', 'app_user', 'audit_event']) expect(await count(t, a.id)).toBe(0);
     expect((await operator('GET', '/tenants')).json().map((t: { hostname: string }) => t.hostname)).toEqual(['kunde-b.example.org']);
     expect({ person: await count('person', b.id), task: await count('task', b.id), audit: await count('audit_event', b.id) }).toEqual(bBefore);

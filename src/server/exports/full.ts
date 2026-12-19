@@ -16,7 +16,9 @@ const SKIP_TABLES = new Set(['session', 'totp_recovery_code', 'webauthn_credenti
 const DROP_COLUMN = /^(password_hash|invite_token_hash|reset_token_hash|token_hash|code_hash|email_hash|totp_secret_encrypted|totp_pending_secret_encrypted|totp_last_step|secret_encrypted|oidc_client_secret_encrypted)$/;
 /** Tables without organization_id, exported through their parent. */
 /** A product with child tables (lines of a document, …) lists them here: `child: { parent, key }`. */
-export const CHILDREN: Record<string, { parent: string; key: string }> = {};
+export const CHILDREN: Record<string, { parent: string; key: string }> = {
+  haccp_concept_flow_selection: { parent: 'haccp_concept_version', key: 'concept_version_id' },
+};
 
 const sha = (b: Buffer) => createHash('sha256').update(b).digest('hex');
 const csvCell = (v: unknown) => {

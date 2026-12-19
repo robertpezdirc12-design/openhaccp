@@ -38,6 +38,9 @@ describe('full export', () => {
     await admin.patch('/organization', { street: 'Platz 1', postalCode: '12345', city: 'Musterstadt' });
     await admin.post('/persons', { firstName: 'Eva', lastName: 'Export', email: 'eva@example.org' });
     await admin.post('/tasks', { title: 'Exportieren' });
+    const draft = await admin.post('/haccp/concept/draft', { from: 'empty' });
+    expect(draft.status).toBe(201);
+    expect((await admin.put('/haccp/concept/draft/flow-selection', { draftId: draft.body.id, revision: 0, selected: ['goods', 'cooking'] })).status).toBe(200);
     config.webhooksAllowPrivate = true;
     expect((await admin.post('/webhooks', { url: 'https://example.org/hook', topics: ['person'] })).status).toBe(201);
     const staff = client(ctx.app, { cookie: await userWithRole(ctx.app, cookie, 'Mitarbeiter:in') });
@@ -65,6 +68,9 @@ describe('full export', () => {
     const manifest = JSON.parse(files.get('manifest.json')!.toString());
     expect(manifest.schemaVersion).toBe('2');
     for (const [name, hash] of Object.entries(manifest.files)) expect(createHash('sha256').update(files.get(name)!).digest('hex')).toBe(hash);
+    expect(manifest.counts.haccp_concept_flow_selection).toBe(1);
+    expect(files.get('data/haccp_concept_flow_selection.jsonl')!.toString()).toContain(draft.body.id);
+    expect(files.get('data/haccp_concept_flow_selection.jsonl')!.toString()).toContain('cooking');
     expect(manifest.counts.person).toBe(1);
     expect(manifest.counts.task).toBe(1);
     expect(files.get('data/webhook.jsonl')!.toString()).not.toContain('secret');
