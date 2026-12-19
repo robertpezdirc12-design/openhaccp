@@ -7,6 +7,8 @@
  * tests/english-server.test.ts checks that every German problem text in the sources is here.
  */
 export const PROBLEM_TEXTS: readonly (readonly [string, string, string])[] = [
+  ['Für mindestens ein Gericht gibt es noch keine gültigen Allergenangaben.', 'At least one dish has no currently valid allergen information.', 'Vsaj ena jed še nima veljavnih podatkov o alergenih.'],
+  ['Prüfe die Gültigkeitsdaten oder wähle nur Gerichte mit aktuell gültigen Angaben.', 'Check the validity dates or select only dishes with currently valid information.', 'Preveri datume veljavnosti ali izberi samo jedi s trenutno veljavnimi podatki.'],
   // Platform: sign-in, sessions, access
   ['Bitte melde Dich an.', 'Please sign in.', 'Prijavi se.'],
   ['Dafür fehlt Dir die Berechtigung.', 'You do not have permission for this.', 'Za to nimaš dovoljenja.'],

@@ -56,10 +56,12 @@ export const allergenRoutes: FastifyPluginAsyncZod = async (app) => {
         responsible: r.responsible, createdBy: r.creator, createdAt: r.created_at.toISOString(),
       }));
       const valid = versions.filter((v) => v.validFrom <= today);
-      const current = valid.at(-1) ?? versions[0]!;
-      const next = versions.filter((v) => v.validFrom > today).at(-1) ?? null;
+      const current = valid.at(-1) ?? null;
+      const future = versions.filter((v) => v.validFrom > today);
+      const nextDate = future[0]?.validFrom;
+      const next = future.filter((v) => v.validFrom === nextDate).at(-1) ?? null;
       return {
-        dish: { id: d.id, name: d.name, category: d.category, position: d.position, archivedAt: d.archived_at?.toISOString() ?? null, current, next: next && next.id !== current.id ? next : null, updatedAt: d.updated_at.toISOString(), etag: versionOf(d.updated_at) },
+        dish: { id: d.id, name: d.name, category: d.category, position: d.position, archivedAt: d.archived_at?.toISOString() ?? null, current, next, updatedAt: d.updated_at.toISOString(), etag: versionOf(d.updated_at) },
         versions: versions.reverse(),
       };
     });
@@ -166,12 +168,14 @@ export const allergenRoutes: FastifyPluginAsyncZod = async (app) => {
     const ids = req.query.dishIds?.split(',').map((s) => s.trim()).filter(Boolean);
     if (ids?.some((i) => !z.uuid().safeParse(i).success)) throw invalid('dishIds', 'Ungültige Gericht-ID.');
     const dishes = (await load(db, actor, { ids })).map((d) => d.dish);
+    if (dishes.some((dish) => !dish.current)) throw new Problem(409, 'allergens-not-yet-valid', 'Für mindestens ein Gericht gibt es noch keine gültigen Allergenangaben.', 'Prüfe die Gültigkeitsdaten oder wähle nur Gerichte mit aktuell gültigen Angaben.');
+    const validDishes = dishes.filter((dish): dish is typeof dish & { current: NonNullable<typeof dish.current> } => !!dish.current);
     const org = await db.selectFrom('organization').leftJoin('haccp_settings as s', 's.organization_id', 'organization.id').select(['name', 'street', 'postal_code', 'city', 'is_demo', 's.oral_allergen_notice']).where('organization.id', '=', actor.organizationId).executeTakeFirstOrThrow();
     const pdf = await renderAllergenSheet({
       org: [org.name, org.street, [org.postal_code, org.city].filter(Boolean).join(' ')].filter((l): l is string => !!l),
       asOf: await orgToday(db, actor.organizationId),
       oralNotice: !!org.oral_allergen_notice,
-      dishes,
+      dishes: validDishes,
       demo: config.demoMode || org.is_demo,
       lang,
     });

@@ -31,8 +31,8 @@ export const dishVersion = z.object({
   createdAt: z.string(),
 });
 export type DishVersion = z.infer<typeof dishVersion>;
-/** `current` is the version valid today (the first one if none is valid yet); `next` a version that starts later. */
-export const dish = z.object({ id: z.uuid(), name: z.string(), category: z.string().nullable(), position: z.number(), archivedAt: z.string().nullable(), current: dishVersion, next: dishVersion.nullable(), updatedAt: z.string(), etag: z.string() });
+/** `current` is valid today, or null; `next` is the earliest version starting later. */
+export const dish = z.object({ id: z.uuid(), name: z.string(), category: z.string().nullable(), position: z.number(), archivedAt: z.string().nullable(), current: dishVersion.nullable(), next: dishVersion.nullable(), updatedAt: z.string(), etag: z.string() });
 export type Dish = z.infer<typeof dish>;
 export const dishList = z.array(dish);
 export const dishDetail = z.object({ dish, versions: z.array(dishVersion) });

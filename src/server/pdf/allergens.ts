@@ -14,7 +14,7 @@ export interface AllergenSheetDoc {
   asOf: string;
   /** Print the note that guests get the information orally (haccp_settings.oral_allergen_notice). */
   oralNotice: boolean;
-  dishes: Dish[];
+  dishes: (Dish & { current: NonNullable<Dish['current']> })[];
   demo?: boolean;
   /** Language of the folder; German when missing. */
   lang?: UiLang;

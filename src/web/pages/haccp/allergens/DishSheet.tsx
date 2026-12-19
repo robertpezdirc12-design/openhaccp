@@ -144,6 +144,14 @@ export function DishSheet({ id, canWrite, onClose }: { id: string; canWrite: boo
   return (
     <Sheet title={d?.name ?? tx('haccp.al.dish')} open onClose={onClose}>
       {q.isError && <p className="alert alert-error">{tx('haccp.al.notFound')}</p>}
+      {d && !v && !editing && <div className="sheet-section">
+        <p className="alert alert-warn">{tx('haccp.al.notYetValid')}</p>
+        {d.next && <p>{tx('haccp.al.nextVersion', { date: formatDate(d.next.validFrom, lang), n: d.next.version })}</p>}
+        {canWrite && !d.archivedAt && <div className="actions-row">
+          <button className="btn btn-primary" onClick={() => setEditing(fromVersion(data!.versions[0]!))}>{tx('haccp.al.newVersion')}</button>
+          <button className="btn btn-ghost" onClick={() => void archive()}>{tx('haccp.common.archive')}</button>
+        </div>}
+      </div>}
       {d && v && !editing && (
         <>
           <div className="sheet-section">

@@ -69,6 +69,29 @@ describe('dishes', () => {
     await expect(ctx.db.updateTable('dish_version').set({ recipe_note: 'x' }).where('dish_id', '=', d.id).execute()).rejects.toThrow();
   });
 
+  it('never treats future-only allergen information as current or exports it as current', async () => {
+    const valid = (await k.as('owner').post('/allergens/dishes', spaetzle())).body.dish;
+    const futureDate = addDays(today, 5);
+    const future = await k.as('owner').post('/allergens/dishes', { name: 'Prihodnja jed', validFrom: futureDate, allergens: set({ sesame: 'Tahini' }) });
+    expect(future.status).toBe(201);
+    expect(future.body.dish.current).toBeNull();
+    expect(future.body.dish.next.validFrom).toBe(futureDate);
+    const id = future.body.dish.id;
+    await k.as('owner').post(`/allergens/dishes/${id}/versions`, { validFrom: addDays(today, 10), allergens: set({ milk: 'Sir' }) });
+    expect((await k.as('owner').get(`/allergens/dishes/${id}`)).body.dish.next.validFrom).toBe(futureDate);
+    const list = await k.as('station').get('/allergens/dishes');
+    expect(list.body.find((d: { id: string }) => d.id === id).current).toBeNull();
+    await k.as('owner').put('/language', { language: 'sl' });
+    const all = await ctx.app.inject({ method: 'GET', url: '/api/v1/allergens/sheet.pdf?language=sl', headers: { cookie: k.cookies.owner } });
+    expect(all.statusCode).toBe(409);
+    expect(all.json().type).toContain('allergens-not-yet-valid');
+    expect(all.json().title).toContain('veljavnih podatkov');
+    expect((await ctx.app.inject({ method: 'GET', url: `/api/v1/allergens/sheet.pdf?dishIds=${id}`, headers: { cookie: k.cookies.station } })).statusCode).toBe(409);
+    expect((await ctx.app.inject({ method: 'GET', url: `/api/v1/allergens/sheet.pdf?dishIds=${valid.id}`, headers: { cookie: k.cookies.station } })).statusCode).toBe(200);
+    await k.as('owner').post(`/allergens/dishes/${id}/archive`);
+    expect((await ctx.app.inject({ method: 'GET', url: '/api/v1/allergens/sheet.pdf', headers: { cookie: k.cookies.station } })).statusCode).toBe(200);
+  });
+
   it('renames with If-Match and archives out of the sheet', async () => {
     const d = (await k.as('owner').post('/allergens/dishes', spaetzle())).body.dish;
     const got = await k.as('owner').get(`/allergens/dishes/${d.id}`);
