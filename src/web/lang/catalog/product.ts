@@ -2505,7 +2505,7 @@ const sl: Record<keyof typeof de, string> = {
   'haccp.settings.defaultSite': "Privzeta lokacija",
   'haccp.settings.defaultSiteHint': "Sem gredo nove naprave, če ne izbereš drugega, in tu delujejo postaje brez lastne lokacije.",
   'haccp.settings.oral': "Gostje informacije o alergenih dobijo ustno",
-  'haccp.settings.oralHint': "Takrat mora dobro vidno obvestilo povedati, da na zahtevo podajamo informacije, pisni seznam alergenov pa mora biti pripravljen v obratu.",
+  'haccp.settings.oralHint': "Ta možnost opisuje nemško ureditev LMIDV. V Sloveniji ustna informacija sama ne zadošča: za obrate javne prehrane preveri navedbo alergenov ob ponudbi po 3. členu slovenske uredbe.",
   'haccp.settings.businessType': "Vrsta obrata: {type}",
   'haccp.limits.label': "Omejitve",
   'haccp.limits.lede': "Vsaka omejitev navede svojo pravno podlago. Vrednosti iz zakona ali mnenja s trdno mejo lahko samo še zaostrite. Sprememba velja za nove vnose; stari vnosi ohranijo vrednost, s katero so bili izmerjeni.",

@@ -18,7 +18,15 @@ describe('opt-in Slovenian restaurant starter', () => {
       expect(d.sourceUrl).toMatch(/^https:\/\//);
       expect(`${d.legalBasis} ${JSON.stringify(d.fields)}`).not.toMatch(/Tier-LMHV|IfSG|TLMV|LMIDV/);
       expect(d.rules).toEqual([]);
-      for (const f of d.fields) if (f.type === 'temperature') expect(f.limit).toBeUndefined();
+      expect(d.correctiveActions).toEqual([]);
+      expect(d.fields.some((f) => f.type === 'yes_no' && f.expected === true)).toBe(true);
+      for (const f of d.fields) {
+        if (f.type === 'temperature') {
+          expect(f.limit).toBeUndefined();
+          expect(d.intro).toContain('temperature ne presoja samodejno');
+        }
+        if (f.key === 'merilo' || f.key === 'meja') expect(f.allowNa).toBeUndefined();
+      }
     }
   });
 });
