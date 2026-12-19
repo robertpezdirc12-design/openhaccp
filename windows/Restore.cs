@@ -134,6 +134,41 @@ internal static class Restore
         directory.SetAccessControl(security);
     }
 
+    // Read-only: do not extract or touch the current installation. A valid manifest is mandatory.
+    internal static void Verify(string source)
+    {
+        string archivePath = Path.GetFullPath(source);
+        RejectReparseAncestors(Path.GetDirectoryName(archivePath));
+        RejectReparse(archivePath);
+        using (var input = new FileStream(archivePath, FileMode.Open, FileAccess.Read, FileShare.Read))
+        using (var zip = new ZipArchive(input, ZipArchiveMode.Read))
+        {
+            Validate(zip);
+            var hashes = BackupIntegrity.ReadAndValidate(zip);
+            if (hashes == null) throw new IOException("Stara kopija nima kontrolnega seznama; celovitosti ni mogoče preveriti.");
+            foreach (var entry in zip.Entries)
+            {
+                if (entry.FullName == BackupIntegrity.ManifestName || entry.FullName.EndsWith("/", StringComparison.Ordinal)) continue;
+                using (var data = entry.Open())
+                using (var hash = SHA256.Create())
+                {
+                    var buffer = new byte[81920];
+                    long written = 0;
+                    int count;
+                    while ((count = data.Read(buffer, 0, buffer.Length)) > 0)
+                    {
+                        written += count;
+                        if (written > entry.Length) throw new IOException("Datoteka v kopiji presega navedeno velikost.");
+                        hash.TransformBlock(buffer, 0, count, buffer, 0);
+                    }
+                    if (written != entry.Length) throw new IOException("Datoteka v kopiji je nepopolna.");
+                    hash.TransformFinalBlock(new byte[0], 0, 0);
+                    if (BackupIntegrity.Hex(hash.Hash) != hashes[entry.FullName]) throw new IOException("Kontrolna vsota se ne ujema: " + entry.FullName);
+                }
+            }
+        }
+    }
+
     internal static string ToNewDirectory(string source, string parent, string activeData, bool allowLegacy, bool askLegacy)
     {
         string archivePath = Path.GetFullPath(source);

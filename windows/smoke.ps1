@@ -21,6 +21,10 @@ function Run-Restore([string]$source, [string]$parent, [string]$option = '--rest
   $p = Start-Process $exe -ArgumentList @($option, ('"' + $source + '"'), ('"' + $parent + '"')) -PassThru -Wait -NoNewWindow -RedirectStandardInput $inputFile -RedirectStandardOutput $backupOut -RedirectStandardError $backupErr
   return $p.ExitCode
 }
+function Run-Verify([string]$source) {
+  $p = Start-Process $exe -ArgumentList @('--verify', ('"' + $source + '"')) -PassThru -Wait -NoNewWindow -RedirectStandardInput $inputFile -RedirectStandardOutput $backupOut -RedirectStandardError $backupErr
+  return $p.ExitCode
+}
 function Start-App {
   $script:process = Start-Process $exe -PassThru -NoNewWindow -RedirectStandardInput $inputFile -RedirectStandardOutput $stdout -RedirectStandardError $stderr
   for ($i = 0; $i -lt 180; $i++) {
@@ -70,6 +74,10 @@ try {
   Remove-Item (Join-Path $data 'postgres/postmaster.pid')
   if ((Run-Backup $backup) -ne 0) { throw ("Backup failed: " + (Get-Content $backupErr -Raw)) }
   $hash = (Get-FileHash -Algorithm SHA256 $backup).Hash
+  if ((Run-Verify $backup) -ne 0 -or (Get-FileHash -Algorithm SHA256 $backup).Hash -ne $hash) { throw 'Valid backup verification failed or changed the archive' }
+  Start-App
+  if ((Run-Verify $backup) -ne 0) { throw 'Read-only verification should work while the app is running' }
+  Stop-App
   if ((Run-Backup $backup) -eq 0 -or (Get-FileHash -Algorithm SHA256 $backup).Hash -ne $hash) { throw 'Backup must not overwrite an existing file' }
   Add-Type -AssemblyName System.IO.Compression.FileSystem
   $archive = [System.IO.Compression.ZipFile]::OpenRead($backup)
@@ -95,6 +103,7 @@ try {
     $stream = $modified.CreateEntry('files/smoke-attachment.txt').Open()
     try { $stream.Write($bytes, 0, $bytes.Length) } finally { $stream.Dispose() }
   } finally { $modified.Dispose() }
+  if ((Run-Verify $damaged) -eq 0) { throw 'Verification must reject changed file content' }
   $damagedParent = Join-Path $env:RUNNER_TEMP 'openhaccp-damaged-restore'
   New-Item -ItemType Directory -Force $damagedParent | Out-Null
   if ((Run-Restore $damaged $damagedParent) -eq 0 -or @(Get-ChildItem $damagedParent -Force).Count -ne 0) { throw 'Changed content must fail without leaving a restore' }
@@ -104,14 +113,27 @@ try {
   Copy-Item $backup $missing
   $incomplete = [System.IO.Compression.ZipFile]::Open($missing, [System.IO.Compression.ZipArchiveMode]::Update)
   try { $incomplete.GetEntry('files/smoke-attachment.txt').Delete() } finally { $incomplete.Dispose() }
+  if ((Run-Verify $missing) -eq 0) { throw 'Verification must reject a missing file' }
   $missingParent = Join-Path $env:RUNNER_TEMP 'openhaccp-missing-restore'
   New-Item -ItemType Directory -Force $missingParent | Out-Null
   if ((Run-Restore $missing $missingParent) -eq 0 -or @(Get-ChildItem $missingParent -Force).Count -ne 0) { throw 'Missing file must fail without leaving a restore' }
+  # A corrupt manifest cannot be silently treated as a legacy copy.
+  $invalidManifest = Join-Path $env:RUNNER_TEMP 'openhaccp-invalid-manifest.zip'
+  Copy-Item $backup $invalidManifest
+  $invalid = [System.IO.Compression.ZipFile]::Open($invalidManifest, [System.IO.Compression.ZipArchiveMode]::Update)
+  try {
+    $invalid.GetEntry('__openhaccp_backup_manifest_v1.txt').Delete()
+    $writer = [IO.StreamWriter]::new($invalid.CreateEntry('__openhaccp_backup_manifest_v1.txt').Open())
+    try { $writer.Write('invalid') } finally { $writer.Dispose() }
+  } finally { $invalid.Dispose() }
+  if ((Run-Verify $invalidManifest) -eq 0) { throw 'Verification accepted a malformed manifest' }
+  if ((Run-Restore $invalidManifest $missingParent '--restore-legacy') -eq 0 -or @(Get-ChildItem $missingParent -Force).Count -ne 0) { throw 'Malformed manifest must not downgrade to legacy restore' }
   # Older backups lack a manifest: explicit opt-in is required and does not claim verification.
   $legacy = Join-Path $env:RUNNER_TEMP 'openhaccp-legacy.zip'
   Copy-Item $backup $legacy
   $old = [System.IO.Compression.ZipFile]::Open($legacy, [System.IO.Compression.ZipArchiveMode]::Update)
   try { $old.GetEntry('__openhaccp_backup_manifest_v1.txt').Delete() } finally { $old.Dispose() }
+  if ((Run-Verify $legacy) -eq 0) { throw 'Verification must not certify a legacy backup without a manifest' }
   $legacyParent = Join-Path $env:RUNNER_TEMP 'openhaccp-legacy-restore'
   New-Item -ItemType Directory -Force $legacyParent | Out-Null
   if ((Run-Restore $legacy $legacyParent) -eq 0 -or @(Get-ChildItem $legacyParent -Force).Count -ne 0) { throw 'Legacy restore needs explicit opt-in' }
@@ -130,6 +152,7 @@ try {
   Copy-Item $backup $bad
   $evil = [System.IO.Compression.ZipFile]::Open($bad, [System.IO.Compression.ZipArchiveMode]::Update)
   try { [void]$evil.CreateEntry('../openhaccp-escape.txt') } finally { $evil.Dispose() }
+  if ((Run-Verify $bad) -eq 0) { throw 'Verification must reject unsafe paths' }
   $badParent = Join-Path $env:RUNNER_TEMP 'openhaccp-bad-restore'
   New-Item -ItemType Directory -Force $badParent | Out-Null
   if ((Run-Restore $bad $badParent) -eq 0 -or (Test-Path "$badParent/OpenHACCP") -or (Test-Path "$env:RUNNER_TEMP/openhaccp-escape.txt")) { throw 'Unsafe archive was not rejected' }

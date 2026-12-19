@@ -15,13 +15,14 @@ internal static class Launcher
         Console.OutputEncoding = Encoding.UTF8;
         if (args.Length == 1 && args[0] == "--help")
         {
-            Console.WriteLine("OpenHACCP: samodejna lokalna namestitev brez Dockerja in ločene namestitve PostgreSQL.\n\n--backup [pot.zip]  Ob ustavljeni aplikaciji ustvari nešifrirano varnostno kopijo.\nBrez poti odpre okno za izbiro datoteke.\n\n--restore [pot.zip prazna-mapa]  Pripravi kopijo v novi ločeni mapi OpenHACCP; ničesar ne prepiše.\nBrez poti odpre izbirni okni.\n--restore-legacy pot.zip prazna-mapa  Izrecna obnova stare kopije brez preverjanja kontrolnih vsot.");
+            Console.WriteLine("OpenHACCP: samodejna lokalna namestitev brez Dockerja in ločene namestitve PostgreSQL.\n\n--backup [pot.zip]  Ob ustavljeni aplikaciji ustvari nešifrirano varnostno kopijo.\nBrez poti odpre okno za izbiro datoteke.\n\n--restore [pot.zip prazna-mapa]  Pripravi kopijo v novi ločeni mapi OpenHACCP; ničesar ne prepiše.\nBrez poti odpre izbirni okni.\n--restore-legacy pot.zip prazna-mapa  Izrecna obnova stare kopije brez preverjanja kontrolnih vsot.\n\n--verify [pot.zip]  Preveri novo varnostno kopijo brez obnove.");
             return 0;
         }
         bool backup = args.Length > 0 && args[0] == "--backup";
+        bool verify = args.Length > 0 && args[0] == "--verify";
         bool legacyRestore = args.Length > 0 && args[0] == "--restore-legacy";
         bool restore = args.Length > 0 && (args[0] == "--restore" || legacyRestore);
-        if ((!backup && !restore && args.Length != 0) || (backup && args.Length > 2) || (restore && args.Length != 1 && args.Length != 3) || (legacyRestore && args.Length != 3)) { Console.Error.WriteLine("Neznana možnost. Uporabi --help."); return 2; }
+        if ((!backup && !restore && !verify && args.Length != 0) || ((backup || verify) && args.Length > 2) || (restore && args.Length != 1 && args.Length != 3) || (legacyRestore && args.Length != 3)) { Console.Error.WriteLine("Neznana možnost. Uporabi --help."); return 2; }
         string local = Environment.GetEnvironmentVariable("LOCALAPPDATA");
         if (String.IsNullOrWhiteSpace(local)) local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
         string data = Path.Combine(local, "OpenHACCP");
@@ -29,6 +30,15 @@ internal static class Launcher
         Mutex mutex = null;
         try
         {
+            if (verify)
+            {
+                string source = args.Length == 2 ? args[1] : Restore.ChooseSource();
+                if (source == null) { Console.WriteLine("Preverjanje preklicano; kopija ni bila preverjena."); return 0; }
+                Restore.Verify(source);
+                Console.WriteLine("Kontrolni seznam in datoteke se ujemajo. Kopija ni obnovljena.");
+                Console.WriteLine("To ne potrjuje izvora, pravilnosti zbirke ali poznejših izbrisov osebnih podatkov. Potreben je tudi ločen preizkus obnove.");
+                return 0;
+            }
             if (restore)
             {
                 string source = args.Length == 3 ? args[1] : Restore.ChooseSource();
