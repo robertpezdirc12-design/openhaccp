@@ -237,6 +237,44 @@ describe('packs API', () => {
     expect(await ctx.db.selectFrom('check_entry').select('id').where('id', '=', saved.body.id).executeTakeFirst()).toBeTruthy();
   });
 
+  it('adds field controls to the previous Slovenian release without replacing its templates or records', async () => {
+    const newKeys = ['sl_sezonski_zagon', 'sl_teren_priprava', 'sl_teren_prevoz', 'sl_teren_spremljanje', 'sl_teren_zakljucek', 'sl_sezonski_zakljucek'];
+    const oldPack = { ...slRestaurantPack, version: '2026.12.2', templates: slRestaurantPack.templates.filter((t) => !newKeys.includes(t.key)) };
+    const user = await ctx.db.selectFrom('app_user').select('id').where('organization_id', '=', org).executeTakeFirstOrThrow();
+    const actor = await actorOf(ctx.db, user.id);
+    await ctx.db.transaction().execute((tx) => installPack(tx, actor, oldPack, { businessType: 'restaurant' }));
+    await owner.post('/onboarding/complete', {});
+    const original = await ctx.db.selectFrom('check_template').select(['id', 'current_version']).where('organization_id', '=', org).where('key', '=', 'sl_ciscenje').executeTakeFirstOrThrow();
+    await ctx.db.updateTable('check_template').set({ name: 'Moje čiščenje' }).where('id', '=', original.id).execute();
+    const saved = await owner.post('/checks/entries', { templateId: original.id, performedAt: new Date().toISOString(), values: { obmocje: 'Kuhinja', izvedeno: true, sredstva: true } });
+    expect(saved.status).toBe(201);
+    const result = await owner.post('/packs/sl_restaurant/install', { businessType: 'restaurant' });
+    expect(result.status).toBe(200);
+    expect(result.body.templates.added).toEqual(expect.arrayContaining(newKeys));
+    expect(result.body.templates.added).toHaveLength(newKeys.length);
+    expect(await ctx.db.selectFrom('check_template').select(['name', 'current_version']).where('id', '=', original.id).executeTakeFirstOrThrow()).toEqual({ name: 'Moje čiščenje', current_version: original.current_version });
+    expect(await ctx.db.selectFrom('check_entry').select('id').where('id', '=', saved.body.id).executeTakeFirst()).toBeTruthy();
+    const again = await owner.post('/packs/sl_restaurant/install', { businessType: 'restaurant' });
+    expect(again.body.templates.added).toEqual([]);
+  });
+
+  it('upgrades the field starter without replacing edited field templates', async () => {
+    const additional = ['sl_teren_spremljanje', 'sl_sezonski_zakljucek'];
+    const oldPack = { ...slRestaurantPack, version: '2026.12.3', templates: slRestaurantPack.templates.filter((t) => !additional.includes(t.key)) };
+    const user = await ctx.db.selectFrom('app_user').select('id').where('organization_id', '=', org).executeTakeFirstOrThrow();
+    const actor = await actorOf(ctx.db, user.id);
+    await ctx.db.transaction().execute((tx) => installPack(tx, actor, oldPack, { businessType: 'restaurant' }));
+    const template = await ctx.db.selectFrom('check_template').select(['id', 'current_version']).where('organization_id', '=', org).where('key', '=', 'sl_teren_priprava').executeTakeFirstOrThrow();
+    await ctx.db.updateTable('check_template').set({ name: 'Moja terenska priprava' }).where('id', '=', template.id).execute();
+    const before = await ctx.db.selectFrom('check_template_version').select('definition').where('template_id', '=', template.id).executeTakeFirstOrThrow();
+    const upgrade = await owner.post('/packs/sl_restaurant/install', { businessType: 'restaurant' });
+    expect(upgrade.status).toBe(200);
+    expect(upgrade.body.templates.added).toEqual(expect.arrayContaining(additional));
+    expect(upgrade.body.templates.added).toHaveLength(additional.length);
+    expect(await ctx.db.selectFrom('check_template').select(['name', 'current_version']).where('id', '=', template.id).executeTakeFirstOrThrow()).toEqual({ name: 'Moja terenska priprava', current_version: template.current_version });
+    expect(await ctx.db.selectFrom('check_template_version').select('definition').where('template_id', '=', template.id).executeTakeFirstOrThrow()).toEqual(before);
+  });
+
   it('uses neutral new-template defaults only after an explicit Slovenian pack selection', async () => {
     expect((await owner.get('/plan/new-template-context')).body).toEqual({ neutralDefaults: false });
     await owner.put('/language', { language: 'sl' });
@@ -289,6 +327,37 @@ describe('packs API', () => {
     const entry = await ctx.db.selectFrom('check_entry').select(['values', 'corrective_action']).where('id', '=', saved.body.id).executeTakeFirstOrThrow();
     expect(entry.values).toMatchObject(values);
     expect(entry.corrective_action).toMatchObject({ text: 'Serijo sem izločil in obvestil odgovorno osebo.' });
+  });
+
+  it('requires actual corrective action when a field event fails the operator assessment', async () => {
+    await owner.post('/packs/sl_restaurant/install', { businessType: 'restaurant' });
+    await owner.post('/onboarding/complete', {});
+    const template = await ctx.db.selectFrom('check_template').select('id').where('organization_id', '=', org).where('key', '=', 'sl_teren_prevoz').executeTakeFirstOrThrow();
+    const values = { dogodek: 'Dogodek A', serija: 'Serija 1', odhod: '2026-12-10 23:30', prihod: '2026-12-11 00:30', zascita: true, oprema: true, merilo: false };
+    const body = { templateId: template.id, performedAt: new Date().toISOString(), values };
+    const rejected = await owner.post('/checks/entries', body);
+    expect(rejected.status).toBe(422);
+    expect(rejected.body.type).toContain('corrective-action-required');
+    const saved = await owner.post('/checks/entries', { ...body, correctiveAction: { text: 'Serijo sem izločil in obvestil odgovorno osebo.' } });
+    expect(saved.status, JSON.stringify(saved.body)).toBe(201);
+    expect(saved.body.outcome).toBe('deviation');
+    expect((await ctx.db.selectFrom('check_entry').select('values').where('id', '=', saved.body.id).executeTakeFirstOrThrow()).values).toMatchObject(values);
+  });
+
+  it('records a field monitoring point and requires correction for a failed assessment', async () => {
+    await owner.post('/packs/sl_restaurant/install', { businessType: 'restaurant' });
+    await owner.post('/onboarding/complete', {});
+    const template = await ctx.db.selectFrom('check_template').select('id').where('organization_id', '=', org).where('key', '=', 'sl_teren_spremljanje').executeTakeFirstOrThrow();
+    const values = { dogodek: 'Dogodek B', serija: 'Serija 2', postopek: 'Strežba', datum: '2026-12-10', cas: '12:30', temperatura: 45, locitev: true, merilo: false };
+    const body = { templateId: template.id, performedAt: new Date().toISOString(), values };
+    const rejected = await owner.post('/checks/entries', body);
+    expect(rejected.status).toBe(422);
+    expect(rejected.body.type).toContain('corrective-action-required');
+    expect(rejected.body.evaluation.checks.some((c: { field: string }) => c.field === 'temperatura')).toBe(false);
+    const saved = await owner.post('/checks/entries', { ...body, correctiveAction: { text: 'Serijo sem izločil iz strežbe.' } });
+    expect(saved.status, JSON.stringify(saved.body)).toBe(201);
+    expect(saved.body.outcome).toBe('deviation');
+    expect((await ctx.db.selectFrom('check_entry').select('values').where('id', '=', saved.body.id).executeTakeFirstOrThrow()).values).toMatchObject(values);
   });
 
   it('keeps existing German templates and edited concepts when Slovenian starter is added', async () => {

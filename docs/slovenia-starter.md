@@ -11,6 +11,10 @@ Ta dokument in predloge so **delovni pripomoček**, ne pravno mnenje, celovit HA
 
 Pri registraciji računa se lahko še vedno ustvarijo privzeti nemški profili omejitev. Slovenske začetne kontrole jih ne uporabljajo, že obstoječi nemški paketi, njihove omejitve, koncepti in evidence pa ostanejo nedotaknjeni. Pred uporabo jih je treba posebej preveriti; ne predpostavljajte, da so slovenske kontrole edine aktivne.
 
+## Sezonska kuhinja in delo na terenu
+
+Za lastno pripravo v lokalu, prevoz in pripravo ali strežbo na zunanjih lokacijah glej [posebni delovni vodnik](slovenia-terensko-delo.md). Slovenski osnutek vključuje prilagodljive kontrole za sezonski zagon in terenski dogodek; ne ustvarijo celovitega HACCP načrta ali neprekinjenega nadzora.
+
 ## Pravni viri in strokovna presoja
 
 Naslednje povezave so izhodišča za preverjanje, ne trditev, da vsaka posamezna točka v kontrolnem seznamu neposredno ustreza določeni zakonski zahtevi:
