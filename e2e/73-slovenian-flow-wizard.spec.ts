@@ -16,26 +16,29 @@ test('guided selection adds only chosen steps and requires a real hazard assessm
     await wizard.getByRole('button', { name: 'Začni izbiro postopkov' }).click();
     await wizard.getByLabel('Prejem živil', { exact: true }).check();
     await wizard.getByLabel('Toplotna obdelava', { exact: true }).check();
+    await expect(wizard.getByLabel('Priprava hrane na terenu', { exact: true })).not.toBeChecked();
+    await wizard.getByLabel('Priprava hrane na terenu', { exact: true }).check();
     await wizard.getByRole('button', { name: 'Shrani izbor postopkov' }).click();
     await expect(wizard.getByRole('status')).toContainText('delovni seznam');
     await page.reload();
     await wizard.getByRole('button', { name: 'Začni izbiro postopkov' }).click();
     await expect(wizard.getByLabel('Prejem živil', { exact: true })).toBeChecked();
     await expect(wizard.getByLabel('Toplotna obdelava', { exact: true })).toBeChecked();
+    await expect(wizard.getByLabel('Priprava hrane na terenu', { exact: true })).toBeChecked();
     await wizard.getByRole('button', { name: 'Preglej izbor' }).click();
     await expect(wizard).toContainText('nepopolni koraki');
-    await expect(wizard.locator('li')).toHaveCount(2);
+    await expect(wizard.locator('li')).toHaveCount(3);
     expect((await (await page.request.get('/api/v1/haccp/concept')).json()).draft.steps).toEqual([]);
     await wizard.getByRole('button', { name: 'Dodaj imena v osnutek' }).click();
     const steps = page.locator('.cc-edit-list > li');
-    await expect(steps).toHaveCount(2);
+    await expect(steps).toHaveCount(3);
     await expect(steps.nth(0).getByLabel('Vrsta nevarnosti')).toHaveValue('');
     await expect(steps.nth(0).getByLabel('Razvrstitev')).toHaveValue('');
     const failedSave = page.waitForResponse((r) => r.url().endsWith('/haccp/concept/draft') && r.request().method() === 'PUT');
     await page.getByRole('button', { name: 'Shrani', exact: true }).click();
     expect((await failedSave).status()).toBe(400);
     expect((await (await page.request.get('/api/v1/haccp/concept')).json()).draft.steps).toEqual([]);
-    for (let i = 0; i < 2; i++) {
+    for (let i = 0; i < 3; i++) {
       const step = steps.nth(i);
       if (!(await step.locator('details').evaluate((el: HTMLDetailsElement) => el.open))) await step.locator('summary').click();
       await step.getByLabel('Nevarnost', { exact: true }).fill(`Nevarnost ${i + 1}`);
@@ -46,10 +49,10 @@ test('guided selection adds only chosen steps and requires a real hazard assessm
     await page.getByRole('button', { name: 'Shrani', exact: true }).click();
     await expect(page.getByText('Osnutek shranjen.')).toBeVisible();
     const saved = (await (await page.request.get('/api/v1/haccp/concept')).json()).draft;
-    expect(saved.steps.map((s: { processStep: string }) => s.processStep)).toEqual(['Prejem živil', 'Toplotna obdelava']);
+    expect(saved.steps.map((s: { processStep: string }) => s.processStep)).toEqual(['Prejem živil', 'Toplotna obdelava', 'Priprava hrane na terenu']);
     expect(saved.steps.every((s: { classification: string }) => s.classification === 'PRP')).toBe(true);
     await page.reload();
-    await expect(steps).toHaveCount(2);
+    await expect(steps).toHaveCount(3);
     await wizard.getByRole('button', { name: 'Začni izbiro postopkov' }).click();
     await expect(wizard.getByLabel('Prejem živil — že v osnutku')).toBeChecked();
     await expect(wizard.getByLabel('Prevoz / dostava', { exact: true })).not.toBeChecked();

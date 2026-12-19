@@ -108,6 +108,20 @@ describe('HACCP concept', () => {
     expect(await ctx.db.selectFrom('haccp_concept_flow_selection').selectAll().where('concept_version_id', '=', next.id).executeTakeFirst()).toBeUndefined();
   });
 
+  it('saves optional field process names only as a worklist, without inventing hazards', async () => {
+    const lead = k.as('lead');
+    const original = (await lead.get('/haccp/concept')).body.draft;
+    const worklist = (await lead.get('/haccp/concept/draft/flow-selection')).body;
+    expect(worklist.selected).toEqual([]);
+    const selected = ['packing', 'transport', 'fieldPreparation', 'fieldService'];
+    const saved = await lead.put('/haccp/concept/draft/flow-selection', { ...worklist, selected });
+    expect(saved.status).toBe(200);
+    expect((await lead.get('/haccp/concept/draft/flow-selection')).body.selected).toEqual(selected);
+    const after = (await lead.get('/haccp/concept')).body.draft;
+    expect(after.steps).toEqual(original.steps);
+    expect(after.etag).toBe(original.etag);
+  });
+
   it('the database refuses any change to a released version', async () => {
     await save({ steps: [kuehlen] });
     const v = (await k.as('owner').post('/haccp/concept/draft/release', { validFrom: today })).body;

@@ -10,6 +10,10 @@ test('Slovenian starter review links to the actual templates and warns about man
     await page.goto('/app/plan/vorlagen');
     const review = page.getByRole('region', { name: 'Pregled slovenskega začetnega paketa' });
     await expect(review).toContainText('ne pravne skladnosti');
+    await review.getByText('Kaj še vneseš sam', { exact: true }).click();
+    await expect(review).toContainText('To so delovni napotki');
+    await expect(review).toContainText('kontrole na zahtevo ne ustvarijo opomnikov');
+    await expect(review.getByRole('link', { name: 'Odpri HACCP načrt', exact: true }).first()).toHaveAttribute('href', '/app/haccp-konzept');
     await review.getByText('Skupna slovenska osnova za gostinske obrate').click();
     await expect(review).toContainText('Skupna zakonodaja ne pomeni enakih postopkov');
     await expect(review.getByRole('link', { name: 'UVHVVR', exact: true })).toHaveAttribute('href', /gov\.si/);

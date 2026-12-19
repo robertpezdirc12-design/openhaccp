@@ -7,6 +7,10 @@ describe('process wizard selection', () => {
     expect(missingSuggestions(['transport', 'goods'], [], label)).toEqual(['goods', 'transport']);
     expect(missingSuggestions([], [], label)).toEqual([]);
   });
+  it('only adds field and packing names explicitly selected by the user', () => {
+    expect(missingSuggestions(['fieldService', 'packing', 'fieldPreparation'], [], label)).toEqual(['packing', 'fieldPreparation', 'fieldService']);
+    expect(missingSuggestions([], [], label)).toEqual([]);
+  });
   it('avoids exact matches without guessing whether distinct labels have the same meaning', () => {
     expect(missingSuggestions(['goods', 'cooking'], [' PREJEM ŽIVIL ', 'Kuhanje'], label)).toEqual(['cooking']);
     expect(missingSuggestions(['goods', 'goods'], [], label)).toEqual(['goods']);
