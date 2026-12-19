@@ -9,6 +9,7 @@ import type { Db } from '../db.ts';
 import { deleteChain, deletionBlocker, lockChain } from '../files/chain.ts';
 import { purgeTenant, recordPurgeFile } from '../tenantPurge.ts';
 import { orgToday } from '../tenant.ts';
+import { clearErasurePending, listPendingErasures } from './pending.ts';
 
 export const ANONYMOUS = 'Anonymisiert';
 const erasureFile = () => join(config.filesDir, 'erasure-log.jsonl');
@@ -104,6 +105,13 @@ export async function replayErasures(db: Db, log: { warn: (msg: string) => void 
     // A fresh installation may not have a journal yet.
   }
   if (text && !text.endsWith('\n')) throw new Error('Dnevnik izbrisov je morda prekinjen (manjka zaključek vrstice). Zagon je ustavljen; ohrani dnevnik in preveri njegovo celovitost.');
+  const pending = await listPendingErasures();
+  const dbErasures = await db.selectFrom('erasure_log').select(['organization_id', 'person_id']).execute();
+  const dbPairs = new Set(dbErasures.map((r) => `${r.organization_id}:${r.person_id}`));
+  // Intent alone is not a committed deletion. Fail closed if the current database cannot prove it.
+  if (pending.some((r) => !dbPairs.has(`${r.o}:${r.p}`))) {
+    throw new Error('Nerešene oznake izbrisov se ne ujemajo s trenutno zbirko. Zagon je ustavljen; ohrani podatke in poišči strokovno pomoč.');
+  }
   const seen = new Set<string>();
   const entries: { o: string; p: string }[] = [];
   const purged = new Set<string>();
@@ -118,16 +126,18 @@ export async function replayErasures(db: Db, log: { warn: (msg: string) => void 
         return;
       }
       if (typeof o !== 'string' || typeof p !== 'string' || !UUID.test(o) || !UUID.test(p)) throw new Error('shape');
-      seen.add(p);
+      seen.add(`${o}:${p}`);
       entries.push({ o, p });
     } catch (err) {
       throw new Error(`Dnevnik izbrisov: neveljavna vrstica ${i + 1}. Zagon je ustavljen; ohrani dnevnik in ga preveri s strokovnjakom.`, { cause: err });
     }
   });
-  for (const r of await db.selectFrom('erasure_log').select(['organization_id', 'person_id']).execute()) {
-    if (seen.has(r.person_id)) continue;
+  for (const r of dbErasures) {
+    const pair = `${r.organization_id}:${r.person_id}`;
+    if (seen.has(pair)) continue;
     await recordErasureFile(r.organization_id, r.person_id);
-    seen.add(r.person_id);
+    seen.add(pair);
+    entries.push({ o: r.organization_id, p: r.person_id });
   }
   // Deleted organisations (managed hosting): the database record wins if the file append failed after the commit.
   for (const r of await db.selectFrom('operator_event').select('organization_id').where('action', '=', 'tenant.purged').execute()) {
@@ -166,5 +176,7 @@ export async function replayErasures(db: Db, log: { warn: (msg: string) => void 
     if (again) n++;
   }
   if (failed.length) throw new Error(`Nach dem Zurückspielen ließen sich ${failed.length} Löschungen nicht wiederholen (${failed.join(', ')}). Der Server startet erst, wenn sie nachgeholt sind (siehe docs/operations.md).`);
+  // Only clear intents after committed DB entries and journal replay succeeded. Never infer a deletion from an intent.
+  for (const item of pending) await clearErasurePending(item.file);
   return n;
 }

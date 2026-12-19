@@ -76,6 +76,12 @@ try {
   Set-Content (Join-Path $data 'postgres/postmaster.pid') 'test stale pid'
   if ((Run-Backup $backup) -eq 0 -or (Test-Path $backup)) { throw 'Backup must reject a database with a PID file' }
   Remove-Item (Join-Path $data 'postgres/postmaster.pid')
+  # A pending person erasure may be missing from the external journal; never label this backup successful.
+  $pending = Join-Path $data 'files/.erasure-pending'
+  New-Item -ItemType Directory -Force $pending | Out-Null
+  Set-Content (Join-Path $pending 'unresolved.json') 'test pending erasure'
+  if ((Run-Backup $backup) -eq 0 -or (Test-Path $backup)) { throw 'Backup must reject unresolved erasure markers' }
+  Remove-Item (Join-Path $pending 'unresolved.json')
   # A present but malformed secrets file creates a ZIP that cannot pass restore validation.
   # Backup must report failure and remove that newly created ZIP, then keep source files intact.
   $secretBytes = [IO.File]::ReadAllBytes("$data/secrets.json")

@@ -1,10 +1,11 @@
 import { sql } from 'kysely';
-import { appendFile, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { appendFile, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { inflateRawSync } from 'node:zlib';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { replayErasures } from '../src/server/gdpr/service.ts';
+import { markErasurePending } from '../src/server/gdpr/pending.ts';
 import { privacySectionsSl } from '../src/server/gdpr/export-sl.ts';
 import { PDFDocument } from 'pdf-lib';
 import { ART15_NOT_EXPORTED, ART15_TABLES } from '../src/server/routes/privacy.ts';
@@ -108,6 +109,7 @@ describe('privacy', () => {
     const done = await admin.post(`/persons/${m.id}/anonymise`, {});
     expect(done.status, JSON.stringify(done.body)).toBe(200);
     expect(done.body.journalWarning).toBe(false);
+    expect(await readdir(join(config.filesDir, '.erasure-pending'))).toHaveLength(0);
     const p = await ctx.db.selectFrom('person').selectAll().where('id', '=', m.id).executeTakeFirstOrThrow();
     expect([p.first_name, p.last_name, p.email, p.street]).toEqual([null, 'Anonymisiert', null, null]);
     // Audit entries about the person keep the action, not the values.
@@ -131,6 +133,20 @@ describe('privacy', () => {
     expect((await ctx.db.selectFrom('person').select('last_name').where('id', '=', m.id).executeTakeFirstOrThrow()).last_name).toBe('Anonymisiert');
   });
 
+  it('normalises uppercase UUIDs in the journal and marker', async () => {
+    const m = await person('GornjeCrke');
+    const originalDir = config.filesDir;
+    config.filesDir = await mkdtemp(join(tmpdir(), 'ov-uppercase-erasure-'));
+    try {
+      const done = await admin.post(`/persons/${m.id.toUpperCase()}/anonymise`, {});
+      expect(done.status, JSON.stringify(done.body)).toBe(200);
+      expect(done.body.journalWarning).toBe(false);
+      expect(await readdir(join(config.filesDir, '.erasure-pending'))).toHaveLength(0);
+      expect(JSON.parse((await readFile(join(config.filesDir, 'erasure-log.jsonl'), 'utf8')).trim()).p).toBe(m.id);
+      expect(await replayErasures(ctx.db, { warn: () => undefined })).toBe(0);
+    } finally { config.filesDir = originalDir; }
+  });
+
   it('reports a committed erasure when the journal cannot be saved and repairs it from the current database', async () => {
     const m = await person('NapakaDnevnika');
     const originalDir = config.filesDir;
@@ -141,6 +157,7 @@ describe('privacy', () => {
       const done = await admin.post(`/persons/${m.id}/anonymise`, {});
       expect(done.status, JSON.stringify(done.body)).toBe(200);
       expect(done.body.journalWarning).toBe(true);
+      expect(await readdir(join(config.filesDir, '.erasure-pending'))).toHaveLength(1);
       const row = await ctx.db.selectFrom('person').select(['organization_id', 'last_name', 'anonymised_at']).where('id', '=', m.id).executeTakeFirstOrThrow();
       expect(row.last_name).toBe('Anonymisiert');
       expect(row.anonymised_at).not.toBeNull();
@@ -149,6 +166,23 @@ describe('privacy', () => {
       expect(await replayErasures(ctx.db, { warn: () => undefined })).toBe(0);
       const lines = (await readFile(journal, 'utf8')).trim().split('\n').map((line) => JSON.parse(line));
       expect(lines).toContainEqual(expect.objectContaining({ o: row.organization_id, p: m.id }));
+      expect(await readdir(join(config.filesDir, '.erasure-pending'))).toHaveLength(0);
+    } finally { config.filesDir = originalDir; }
+  });
+
+  it('replays a DB-only erasure before clearing its pending marker', async () => {
+    const originalDir = config.filesDir;
+    config.filesDir = await mkdtemp(join(tmpdir(), 'ov-pending-replay-'));
+    try {
+      const m = await person('Vrnjena');
+      const { organization_id: org } = await ctx.db.selectFrom('person').select('organization_id').where('id', '=', m.id).executeTakeFirstOrThrow();
+      await ctx.db.insertInto('erasure_log').values({ organization_id: org, person_id: m.id }).execute();
+      await markErasurePending(org, m.id);
+      expect(await replayErasures(ctx.db, { warn: () => undefined })).toBe(1);
+      const row = await ctx.db.selectFrom('person').select(['last_name', 'anonymised_at']).where('id', '=', m.id).executeTakeFirstOrThrow();
+      expect(row.last_name).toBe('Anonymisiert');
+      expect(row.anonymised_at).not.toBeNull();
+      expect(await readdir(join(config.filesDir, '.erasure-pending'))).toHaveLength(0);
     } finally { config.filesDir = originalDir; }
   });
 
@@ -165,6 +199,60 @@ describe('privacy', () => {
       expect(await ctx.db.selectFrom('organization').select('id').where('id', '=', org).executeTakeFirst()).toBeDefined();
       expect((await ctx.db.selectFrom('person').select('last_name').where('id', '=', m.id).executeTakeFirstOrThrow()).last_name).toBe('Anonymisiert');
       expect(await replayErasures(ctx.db, { warn: () => undefined })).toBe(0);
+    } finally { config.filesDir = originalDir; }
+  });
+
+  it('refuses to begin erasure if its pending marker cannot be created', async () => {
+    const m = await person('Ostane');
+    const originalDir = config.filesDir;
+    config.filesDir = await mkdtemp(join(tmpdir(), 'ov-pending-create-failure-'));
+    try {
+      await writeFile(join(config.filesDir, '.erasure-pending'), 'not a directory');
+      const result = await admin.post(`/persons/${m.id}/anonymise`, {});
+      expect(result.status).toBe(500);
+      const row = await ctx.db.selectFrom('person').select(['last_name', 'anonymised_at']).where('id', '=', m.id).executeTakeFirstOrThrow();
+      expect(row).toEqual({ last_name: 'Ostane', anonymised_at: null });
+      expect(await ctx.db.selectFrom('erasure_log').select('person_id').where('person_id', '=', m.id).executeTakeFirst()).toBeUndefined();
+    } finally { config.filesDir = originalDir; }
+  });
+
+  it('does not mistake a different organisation journal entry for the actual DB erasure', async () => {
+    const originalDir = config.filesDir;
+    config.filesDir = await mkdtemp(join(tmpdir(), 'ov-erasure-org-pair-'));
+    try {
+      const m = await person('NapacenObrat');
+      const { organization_id: org } = await ctx.db.selectFrom('person').select('organization_id').where('id', '=', m.id).executeTakeFirstOrThrow();
+      const journal = join(config.filesDir, 'erasure-log.jsonl');
+      await writeFile(journal, JSON.stringify({ o: 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', p: m.id }) + '\n');
+      await ctx.db.insertInto('erasure_log').values({ organization_id: org, person_id: m.id }).execute();
+      expect(await replayErasures(ctx.db, { warn: () => undefined })).toBe(1);
+      const lines = (await readFile(journal, 'utf8')).trim().split('\n').map((line) => JSON.parse(line));
+      expect(lines).toContainEqual(expect.objectContaining({ o: org, p: m.id }));
+      expect((await ctx.db.selectFrom('person').select('last_name').where('id', '=', m.id).executeTakeFirstOrThrow()).last_name).toBe('Anonymisiert');
+    } finally { config.filesDir = originalDir; }
+  });
+
+  it('does not turn an uncommitted erasure intent into a deletion or serve an uncertain restore', async () => {
+    const originalDir = config.filesDir;
+    config.filesDir = await mkdtemp(join(tmpdir(), 'ov-pending-erasure-'));
+    try {
+      const m = await person('Ohranjena');
+      const row = await ctx.db.selectFrom('person').select('organization_id').where('id', '=', m.id).executeTakeFirstOrThrow();
+      await markErasurePending(row.organization_id, m.id); // crash before DB commit, or stale restored DB
+      await expect(replayErasures(ctx.db, { warn: () => undefined })).rejects.toThrow('Nerešene oznake');
+      expect((await ctx.db.selectFrom('person').select(['last_name', 'anonymised_at']).where('id', '=', m.id).executeTakeFirstOrThrow())).toEqual({ last_name: 'Ohranjena', anonymised_at: null });
+      expect(await readdir(join(config.filesDir, '.erasure-pending'))).toHaveLength(1);
+    } finally { config.filesDir = originalDir; }
+  });
+
+  it('blocks startup when an intent marker is incomplete or unexpected', async () => {
+    const originalDir = config.filesDir;
+    config.filesDir = await mkdtemp(join(tmpdir(), 'ov-corrupt-pending-'));
+    try {
+      const dir = join(config.filesDir, '.erasure-pending');
+      await mkdir(dir);
+      await writeFile(join(dir, 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa.json'), '{');
+      await expect(replayErasures(ctx.db, { warn: () => undefined })).rejects.toThrow('Neberljiva oznaka');
     } finally { config.filesDir = originalDir; }
   });
 
