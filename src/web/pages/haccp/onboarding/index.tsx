@@ -108,7 +108,7 @@ function TypeStep({ packs, value, onNext }: { packs: PackSummary[]; value: Busin
       {lang === 'sl' && <section className="alert" aria-label="Pravne podlage in nastanitve">
         <strong>Pomembno za Slovenijo</strong>
         <p>Obstoječi paketi vsebujejo tudi nemške pravne podlage in privzete omejitve. Izbrani jezik ne določa zakonodaje. Nemški privzeti profili omejitev se lahko ustvarijo že ob registraciji; slovenski osnutek jih ne uporablja. Vse predloge in omejitve pred uporabo preveri za svoj obrat.</p>
-        <p>Pri kampu ali apartmaju sama nastanitev brez ponudbe živil praviloma ne pomeni živilske dejavnosti. Če nudiš zajtrk, pijačo ali živila, preveri obveznosti in odgovornega izvajalca pri UVHVVR. Ta čarovnik še ne vsebuje posebnega paketa za nastanitve.</p>
+        <p>Pri kampu ali apartmaju sama nastanitev brez ponudbe živil praviloma ne pomeni živilske dejavnosti. Če nudiš zajtrk, pijačo ali živila, preveri obveznosti in odgovornega izvajalca pri UVHVVR. Za nastanitev brez lastne ponudbe živil lahko spodaj nadaljuješ brez živilskih predlog; posebnih evidenc za nastanitev še ni.</p>
         <a href="https://www.gov.si/zbirke/storitve/registracija-zivilskega-obrata/" target="_blank" rel="noreferrer">Registracija živilskega obrata – UVHVVR</a>
       </section>}
       {lang === 'sl' && <AccommodationGuide />}
@@ -139,19 +139,45 @@ function TypeStep({ packs, value, onNext }: { packs: PackSummary[]; value: Busin
   );
 }
 
-/** Informational triage only: multiple activities may apply, and no legal decision or data is saved. */
+/** Multiple activities may apply; the optional no-food setup is not a legal decision. */
 function AccommodationGuide() {
+  const navigate = useNavigate();
+  const qc = useQueryClient();
+  const [confirmed, setConfirmed] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string>();
   const [food, setFood] = useState(false);
   const [external, setExternal] = useState(false);
+  async function finishWithoutFood() {
+    if (food || !confirmed || busy) return;
+    setBusy(true);
+    setError(undefined);
+    try {
+      // Install the explicit marker before completion so a restart cannot add the German common pack.
+      await api('/packs/sl_accommodation/install', { method: 'POST', body: {} });
+      await api('/onboarding/complete', { method: 'POST', body: {} });
+      await qc.invalidateQueries();
+      navigate('/app');
+    } catch (err) {
+      setError(message(err, 'sl'));
+      setBusy(false);
+    }
+  }
   return (
     <details className="onb-reading">
       <summary>Kamp ali apartma: preveri ponudbo živil</summary>
-      <p>To je informativni pripomoček, ne posebna nastavitev nastanitve. Izbire se ne shranijo in ne ustvarijo evidenc ali HACCP načrta.</p>
+      <p>Odgovori na spodnji vprašanji so informativni in se ne shranijo. Če zaključiš nastavitev brez živilskih predlog, se shrani izbrani način. To ni pravna odločitev ali HACCP načrt.</p>
       <p>Sama nastanitev brez ponudbe živil praviloma ni živilska dejavnost. Ločeno preveri obveznosti glede pitne vode, čiščenja, nastanitve in morebitnega bazena.</p>
-      <label><input type="checkbox" checked={food} onChange={(e) => setFood(e.target.checked)} /> Ponujam zajtrk, pijačo ali druga živila</label>
+      <label><input type="checkbox" checked={food} onChange={(e) => { setFood(e.target.checked); setConfirmed(false); }} /> Ponujam zajtrk, pijačo ali druga živila</label>
       {food && <p>Za svojo dejansko ponudbo preveri registracijo živilskega obrata pri UVHVVR, alergene, sledljivost in postopke, prilagojene tveganjem. Ta osnutek sam ne nadomesti preverjanja ali celotnega načrta.</p>}
-      <label><input type="checkbox" checked={external} onChange={(e) => setExternal(e.target.checked)} /> Živila ali gostinstvo zagotavlja tudi zunanji izvajalec</label>
+      <label><input type="checkbox" checked={external} onChange={(e) => setExternal(e.target.checked)} /> Živila ali gostinstvo zagotavlja zunanji izvajalec</label>
       {external && <p>Preveri, kdo nabavlja, shranjuje, pripravlja in streže živila ter kdo je nosilec posamezne dejavnosti. Odgovornosti pisno uskladi z izvajalcem in jih po potrebi preveri pri UVHVVR; zunanje izvajanje samo po sebi ne odpravi vseh tvojih obveznosti.</p>}
+      {!food && <div className="onb-accommodation-choice">
+        <label><input type="checkbox" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} /> Potrjujem, da za zdaj sam ne ponujam živil ali pijače in želim nadaljevati brez živilskega paketa.</label>
+        <p>Ta izbira ne preveri zakonodaje in ne ustvari evidenc za vodo ali čiščenje. Obstoječi paketi in evidence ostanejo nespremenjeni. Če se ponudba spremeni, znova preveri obveznosti in izberi ustrezne predloge.</p>
+        <button type="button" className="btn" disabled={!confirmed || busy} onClick={finishWithoutFood}>Zaključi nastavitev brez živilskega paketa</button>
+        {error && <p className="alert alert-error" role="alert">{error}</p>}
+      </div>}
       <p><a href="https://spot.gov.si/sl/dejavnosti-in-poklici/dejavnosti/kamp" target="_blank" rel="noreferrer">SPOT: kamp</a> · <a href="https://spot.gov.si/sl/dejavnosti-in-poklici/dejavnosti/pocitniska-stanovanja-in-naselja" target="_blank" rel="noreferrer">SPOT: počitniška stanovanja</a> · <a href="https://www.gov.si/zbirke/storitve/registracija-zivilskega-obrata/" target="_blank" rel="noreferrer">UVHVVR: registracija živilskega obrata</a></p>
     </details>
   );

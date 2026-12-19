@@ -228,6 +228,37 @@ describe('packs API', () => {
     expect(after.body.starterAvailable).toBe(false);
   });
 
+  it('sets up accommodation without food templates, including after startup and reinstall', async () => {
+    const detail = await owner.get('/packs/sl_accommodation');
+    expect(detail.status).toBe(200);
+    expect(detail.body.templates).toEqual([]);
+    expect((await owner.post('/packs/sl_accommodation/install', { businessType: 'restaurant' })).status).toBe(400);
+    expect((await owner.post('/packs/sl_accommodation/install', { equipment: [{ name: 'Fridge', kind: 'fridge' }] })).status).toBe(400);
+    const first = await owner.post('/packs/sl_accommodation/install', {});
+    expect(first.status).toBe(200);
+    expect(first.body).toMatchObject({ packKey: 'sl_accommodation', templates: { added: [], kept: [] }, equipment: 0, profiles: 0, conceptDraft: false });
+    expect((await owner.post('/onboarding/complete', {})).status).toBe(200);
+    expect((await owner.get('/onboarding')).body.lastPackKey).toBe('sl_accommodation');
+    await installCommonForAll(ctx.db);
+    expect(await ctx.db.selectFrom('check_template').select('id').where('organization_id', '=', org).execute()).toEqual([]);
+    expect((await owner.get('/haccp/concept')).body.starterAvailable).toBe(false);
+    expect((await owner.post('/packs/sl_accommodation/install', {})).status).toBe(200);
+    expect(await ctx.db.selectFrom('check_template').select('id').where('organization_id', '=', org).execute()).toEqual([]);
+  });
+
+  it('does not delete existing templates or concept when opting for accommodation', async () => {
+    await owner.post('/packs/restaurant/install', { businessType: 'restaurant' });
+    const before = await ctx.db.selectFrom('check_template').select(['id', 'name']).where('organization_id', '=', org).orderBy('id').execute();
+    const concept = (await owner.get('/haccp/concept')).body.draft;
+    expect(concept).toBeTruthy();
+    expect((await owner.post('/packs/sl_accommodation/install', {})).status).toBe(200);
+    const after = await ctx.db.selectFrom('check_template').select(['id', 'name']).where('organization_id', '=', org).orderBy('id').execute();
+    expect(after).toEqual(before);
+    const overview = await owner.get('/haccp/concept');
+    expect(overview.body.draft.id).toBe(concept.id);
+    expect(overview.body.starterAvailable).toBe(false);
+  });
+
   it('installs only for those who may write the plan', async () => {
     const staff = client(ctx.app, { cookie: await userWithRole(ctx.app, cookie, 'Mitarbeiter:in', 'koch@example.org') });
     expect((await staff.get('/packs')).status).toBe(200);

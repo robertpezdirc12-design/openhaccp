@@ -10,7 +10,7 @@ import { audit } from '../../audit.ts';
 import { requireActor } from '../../auth/session.ts';
 import type { Db } from '../../db.ts';
 import { regenerateDue } from '../../haccp/due.ts';
-import { notFound } from '../../http/problem.ts';
+import { notFound, Problem } from '../../http/problem.ts';
 import { PACKS, packByKey } from '../../packs/index.ts';
 import { installPack } from '../../packs/install.ts';
 import type { Pack } from '../../packs/types.ts';
@@ -74,6 +74,7 @@ export const packRoutes: FastifyPluginAsyncZod = async (app) => {
     requirePermission(actor, 'plan', 'write');
     const p = packByKey(req.params.key);
     if (!p) throw notFound('Paket');
+    if (p.key === 'sl_accommodation' && (req.body.businessType || req.body.equipment.length)) throw new Problem(400, 'invalid-accommodation-setup', 'Ta nastavitev ne dodaja živilskih naprav ali vrste obrata.');
     const result = await db.transaction().execute((tx) => installPack(tx, actor, p, { ...req.body, language: req.uiLang }));
     await regenerateDue(db, actor.organizationId);
     return result;

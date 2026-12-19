@@ -84,11 +84,11 @@ export const conceptRoutes: FastifyPluginAsyncZod = async (app) => {
 
   const lockedDraft = (tx: Db, org: string) => tx.selectFrom('haccp_concept_version').selectAll().where('organization_id', '=', org).where('status', '=', 'draft').forUpdate().executeTakeFirst();
 
-  // The Slovenian starter deliberately has no legal concept yet. Never substitute the German restaurant draft.
+  // Slovenian setups have no legal concept starter yet. Never substitute the German restaurant draft.
   const starterPack = async (conn: Db, org: string, businessType: string | null | undefined) => {
     const latest = await conn.selectFrom('pack_install').select('pack_key').where('organization_id', '=', org)
       .where('pack_key', '!=', 'common').orderBy('installed_at', 'desc').orderBy('id', 'desc').executeTakeFirst();
-    return packByKey(latest?.pack_key === 'sl_restaurant' ? 'sl_restaurant' : (businessType ?? ''));
+    return packByKey(latest?.pack_key === 'sl_restaurant' || latest?.pack_key === 'sl_accommodation' ? latest.pack_key : (businessType ?? ''));
   };
 
   app.get('/haccp/concept', { schema: { tags, summary: 'HACCP-Konzept: gültige Version, Entwurf, alle Versionen', response: { 200: conceptOverview } } }, async (req) => {

@@ -15,7 +15,7 @@ test('Slovenian accommodation guide and starter remain separate and resumable', 
     if (await back.isVisible()) await back.click();
     if (await back.isVisible()) await back.click();
     await page.getByText('Kamp ali apartma: preveri ponudbo živil').click();
-    await expect(page.getByText(/Izbire se ne shranijo/)).toBeVisible();
+    await expect(page.getByText(/Odgovori na spodnji vprašanji/)).toBeVisible();
     await page.getByLabel(/Ponujam zajtrk/).check();
     await page.getByLabel(/zunanji izvajalec/).check();
     await expect(page.getByText(/Odgovornosti pisno uskladi/)).toBeVisible();
@@ -31,6 +31,15 @@ test('Slovenian accommodation guide and starter remain separate and resumable', 
     // The Slovenian starter does not suggest German equipment profiles on resume.
     await expect(page.getByRole('button', { name: 'Ustvari načrt' })).toBeVisible();
     await expect(page.locator('.onb-units li')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Nazaj', exact: true }).click();
+    await page.getByText('Kamp ali apartma: preveri ponudbo živil').click();
+    const finish = page.getByRole('button', { name: 'Zaključi nastavitev brez živilskega paketa' });
+    await expect(finish).toBeDisabled();
+    await page.getByLabel(/Potrjujem, da za zdaj sam ne ponujam/).check();
+    await expect(finish).toBeEnabled();
+    await finish.click();
+    await expect(page).toHaveURL(/\/app\/?$/);
+    expect((await (await page.request.get('/api/v1/onboarding')).json()).lastPackKey).toBe('sl_accommodation');
   } finally {
     await page.request.put('/api/v1/language', { data: { language: 'de' } });
   }
