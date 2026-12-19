@@ -1,5 +1,5 @@
 import { sql } from 'kysely';
-import { appendFile, mkdtemp } from 'node:fs/promises';
+import { appendFile, mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { inflateRawSync } from 'node:zlib';
@@ -116,11 +116,43 @@ describe('privacy', () => {
 
     // Restore of an older backup: the person is back, the erasure log replays.
     await ctx.db.updateTable('person').set({ last_name: 'Zahler', anonymised_at: null }).where('id', '=', m.id).execute();
-    await appendFile(join(config.filesDir, 'erasure-log.jsonl'), '{"o": "kaputt\n');
-    const warnings: string[] = [];
-    expect(await replayErasures(ctx.db, { warn: (w) => warnings.push(w) })).toBe(1);
-    expect(warnings).toHaveLength(1);
+    const journal = join(config.filesDir, 'erasure-log.jsonl');
+    const intact = await readFile(journal);
+    await appendFile(journal, '{"o": "kaputt\n');
+    await expect(replayErasures(ctx.db, { warn: () => undefined })).rejects.toThrow('neveljavna vrstica');
+    expect((await ctx.db.selectFrom('person').select('last_name').where('id', '=', m.id).executeTakeFirstOrThrow()).last_name).toBe('Zahler');
+    await writeFile(journal, Buffer.concat([intact, Buffer.from('{"o":')]));
+    await expect(replayErasures(ctx.db, { warn: () => undefined })).rejects.toThrow('manjka zaključek');
+    await writeFile(journal, Buffer.concat([intact, Buffer.from([0xff, 0x0a])]));
+    await expect(replayErasures(ctx.db, { warn: () => undefined })).rejects.toThrow('ni mogoče prebrati');
+    await writeFile(journal, intact);
+    expect(await replayErasures(ctx.db, { warn: () => undefined })).toBe(1);
     expect((await ctx.db.selectFrom('person').select('last_name').where('id', '=', m.id).executeTakeFirstOrThrow()).last_name).toBe('Anonymisiert');
+  });
+
+  it('replays a newer journal after the snapshot and honours a later purge withdrawal', async () => {
+    const originalDir = config.filesDir;
+    config.filesDir = await mkdtemp(join(tmpdir(), 'ov-restore-journal-'));
+    try {
+      const m = await person('Obnovljena');
+      const { organization_id: org } = await ctx.db.selectFrom('person').select('organization_id').where('id', '=', m.id).executeTakeFirstOrThrow();
+      const journal = join(config.filesDir, 'erasure-log.jsonl');
+      await writeFile(journal, JSON.stringify({ o: org, purge: true }) + '\n'); // snapshot journal
+      await appendFile(journal, JSON.stringify({ o: org, purge: false }) + '\n' + JSON.stringify({ o: org, p: m.id }) + '\n'); // newer journal
+      expect(await replayErasures(ctx.db, { warn: () => undefined })).toBe(1);
+      expect(await ctx.db.selectFrom('organization').select('id').where('id', '=', org).executeTakeFirst()).toBeDefined();
+      expect((await ctx.db.selectFrom('person').select('last_name').where('id', '=', m.id).executeTakeFirstOrThrow()).last_name).toBe('Anonymisiert');
+      expect(await replayErasures(ctx.db, { warn: () => undefined })).toBe(0);
+    } finally { config.filesDir = originalDir; }
+  });
+
+  it('blocks replay when the journal path cannot be read rather than treating it as absent', async () => {
+    const originalDir = config.filesDir;
+    config.filesDir = await mkdtemp(join(tmpdir(), 'ov-unreadable-journal-'));
+    try {
+      await mkdir(join(config.filesDir, 'erasure-log.jsonl'));
+      await expect(replayErasures(ctx.db, { warn: () => undefined })).rejects.toThrow('ni mogoče prebrati');
+    } finally { config.filesDir = originalDir; }
   });
 
   it('exports what is stored about a person, only for admins, and lists archived persons due for erasure', async () => {

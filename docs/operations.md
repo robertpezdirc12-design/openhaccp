@@ -52,7 +52,7 @@ Strežniški dnevnik vsebuje metodo, naslov in gostitelja zahteve, ne pa IP-nasl
 
 Bazo (`pg_dump`) in datotečni nosilec (`/data`) varnostno kopiraj skupaj in kopije prenesi s strežnika. `DATA_KEY` hrani ločeno: brez njega skrivnosti TOTP, OIDC in spletnih kavljev niso berljive, z drugim ključem pa se strežnik ne zažene.
 
-Vsaka anonimizacija je v bazi (`erasure_log`) in dodana v `FILES_DIR/erasure-log.jsonl`. Ob zagonu strežnik ponovno anonimizira vsako osebo iz te datoteke, ki jo je obnovljena baza vrnila. Zato ob obnovi ohrani aktualni `erasure-log.jsonl`.
+Vsaka anonimizacija je v bazi (`erasure_log`) in dodana v `FILES_DIR/erasure-log.jsonl`. Ob zagonu strežnik ponovno anonimizira vsako osebo iz te datoteke, ki jo je obnovljena baza vrnila. Zato ob obnovi ohrani aktualni `erasure-log.jsonl`. Če je dnevnik neberljiv, vsebuje neveljavno vrstico ali ni zaključen z novo vrstico, se zagon ustavi, namesto da bi poškodovane zapise preskočil. Ohrani izvirnik in se posvetuj s strokovnjakom; dnevnika ne izbriši in poškodbe ne odpravljaj z ugibanjem. Odsotnosti novejših dogodkov ni mogoče zaznati zgolj iz stare kopije, zato je treba zagotoviti popoln aktualni dnevnik iste namestitve.
 
 Z datotekami Compose iz `deploy/` (za lastnim posrednikom povsod dodaj `-f deploy/compose.external.yml`):
 

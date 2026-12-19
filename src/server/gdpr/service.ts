@@ -84,15 +84,20 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 /**
  * Run at start-up before requests. The file is the copy that survives a database restore: first every erasure the
  * database knows but the file lacks is appended (a failed append after commit), then every erasure in the file whose
- * person is back is anonymised again. Unreadable lines are skipped and reported.
+ * person is back is anonymised again. A damaged or unreadable journal blocks startup: skipping a line could resurrect data.
  */
 export async function replayErasures(db: Db, log: { warn: (msg: string) => void } = console) {
   let text = '';
   try {
-    text = await readFile(erasureFile(), 'utf8');
-  } catch {
-    // no file yet
+    const bytes = await readFile(erasureFile());
+    text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code !== 'ENOENT') {
+      throw new Error('Dnevnika izbrisov ni mogoče prebrati. Zagon je ustavljen; ohrani podatke in preveri dnevnik s strokovnjakom.', { cause: err });
+    }
+    // A fresh installation may not have a journal yet.
   }
+  if (text && !text.endsWith('\n')) throw new Error('Dnevnik izbrisov je morda prekinjen (manjka zaključek vrstice). Zagon je ustavljen; ohrani dnevnik in preveri njegovo celovitost.');
   const seen = new Set<string>();
   const entries: { o: string; p: string }[] = [];
   const purged = new Set<string>();
@@ -109,8 +114,8 @@ export async function replayErasures(db: Db, log: { warn: (msg: string) => void 
       if (typeof o !== 'string' || typeof p !== 'string' || !UUID.test(o) || !UUID.test(p)) throw new Error('shape');
       seen.add(p);
       entries.push({ o, p });
-    } catch {
-      log.warn(`erasure log line ${i + 1} unreadable, skipped`);
+    } catch (err) {
+      throw new Error(`Dnevnik izbrisov: neveljavna vrstica ${i + 1}. Zagon je ustavljen; ohrani dnevnik in ga preveri s strokovnjakom.`, { cause: err });
     }
   });
   for (const r of await db.selectFrom('erasure_log').select(['organization_id', 'person_id']).execute()) {
@@ -140,7 +145,7 @@ export async function replayErasures(db: Db, log: { warn: (msg: string) => void 
   }
   for (const { o, p } of entries) {
     if (purged.has(o)) continue;
-    // One erasure that cannot be repeated must not keep the server from starting; it is logged for the operator.
+    // A failed replay blocks startup after the remaining records have been attempted.
     const again = await db.transaction().execute(async (tx) => {
       const row = await tx.selectFrom('person').select('anonymised_at').where('id', '=', p).where('organization_id', '=', o).forUpdate().executeTakeFirst();
       if (!row || row.anonymised_at) return false;
