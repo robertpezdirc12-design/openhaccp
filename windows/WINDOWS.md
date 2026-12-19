@@ -12,6 +12,8 @@ Podatki so v `%LOCALAPPDATA%\OpenHACCP`: `postgres` je podatkovna zbirka, `files
 
 **Varnostna kopija:** ustavi aplikacijo in kopiraj celotno mapo `%LOCALAPPDATA%\OpenHACCP` na varno mesto; redno preizkusi obnovo. Varnostna kopija vsebuje občutljive podatke in ključe. Pred posodobitvijo jo vedno ustvari. Nova izdaja se razširi v ločeno mapo `versions`, podatki pa ostanejo na mestu. Ne vračaj stare različice čez migrirano zbirko brez preverjene obnove. Če je prvi zagon prekinjen ali manjka `secrets.json`, program podatkov ne briše samodejno; preveri stanje in po potrebi obnovi kopijo.
 
+Za varen ročni preizkus na drugem računalniku uporabi priloženi [kontrolni seznam](WINDOWS-PREIZKUS.md). Avtomatizirani Windows testi ne nadomeščajo preizkusa na tvoji napravi.
+
 ## Meni za kopije in testno obnovo
 
 Iz Windows paketa shrani `OpenHACCP-kopije.cmd` v **isto mapo** kot `OpenHACCP.exe` in ga dvoklikni. Odpre se meni za ustvarjanje kopije, njeno preverjanje ali pripravo ločene testne obnove. Po izbiri se odpre konzola in izbirno okno; konzolo pusti odprto do konca in preberi rezultat. Meni lahko odpreš tudi z `OpenHACCP.exe --maintenance`. Običajni dvoklik EXE še vedno zažene aplikacijo kot doslej.
