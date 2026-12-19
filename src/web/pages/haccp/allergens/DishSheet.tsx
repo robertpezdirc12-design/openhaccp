@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import type { DishDetail, DishVersion } from '../../../../shared/haccp/allergens.ts';
+import { allergenSet, type DishDetail, type DishVersion } from '../../../../shared/haccp/allergens.ts';
 import { todayIn } from '../../../../shared/dates.ts';
 import { formatDate } from '../../../../shared/haccp/format.ts';
 import { ALLERGENS, label, type AllergenKey } from '../../../../shared/haccp/labels.ts';
@@ -139,7 +139,7 @@ export function DishSheet({ id, canWrite, onClose }: { id: string; canWrite: boo
     onClose();
   }
 
-  const v = d?.current;
+  const v = d?.current && allergenSet.safeParse(d.current.allergens).success ? d.current : null;
   const minFrom = q.data ? [today(), q.data.versions[0]!.validFrom].sort().at(-1)! : today();
   return (
     <Sheet title={d?.name ?? tx('haccp.al.dish')} open onClose={onClose}>

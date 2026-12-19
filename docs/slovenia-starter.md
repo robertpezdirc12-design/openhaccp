@@ -57,3 +57,7 @@ Za jed z zgolj prihodnjo prvo različico aplikacija ne prikazuje podatkov kot tr
 ### Nastavitev države za alergene
 
 V **Načrt → Nastavitve → Država za informacije o alergenih** odgovorna oseba izrecno izbere Slovenijo, Nemčijo ali pusti neizbrano. Izbira je neodvisna od jezika in začetnega paketa, ker nobeno od tega ne dokazuje države obrata. Pri obstoječih in novih obratih je sprva neizbrana; predhodna nastavitev nemškega ustnega obvestila se ohrani, vendar se v PDF uporabi le pri izbrani Nemčiji. Slovenija uporabi sklic na slovensko uredbo; brez izbire PDF vsebuje samo splošno podlago EU in opozorilo, da je treba preveriti nacionalne zahteve. Izbira ne spremeni zgodovinskih ali že prenesenih dokumentov, ne spreminja nemških predlog in ne potrjuje skladnosti. PDF sam po sebi ne nadomesti obveznih informacij pri predstavitvi ponudbe.
+
+### Pregled alergenov za goste
+
+Na strani **Alergeni** je poleg interne mape na voljo PDF **Pregled za goste**, ki za vsako vneseno jed ali pijačo izpiše polna imena navedenih skupin alergenov. Če podatki za katero od jedi še niso veljavni ali so nepopolni, se izvoz ustavi; če je jedi več kot 1000, popoln izvoz ni mogoč brez izbire manjšega nabora prek API. Izpis je posnetek na navedeni datum in ne posodablja se sam. Ponudnik mora preverjati recepture, navzkrižni stik, popolnost in prikaz informacij ob dejanski ponudbi; sam PDF ne zagotavlja zakonske skladnosti.

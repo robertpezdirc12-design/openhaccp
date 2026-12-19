@@ -2,7 +2,7 @@ import type { FastifyRequest } from 'fastify';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { addDays } from '../../../shared/dates.ts';
-import { allergenSheetQuery, dishCreate, dishDetail, dishList, dishListQuery, dishPatch, dishVersionCreate, type DishVersion } from '../../../shared/haccp/allergens.ts';
+import { allergenSet, allergenSheetQuery, dishCreate, dishDetail, dishList, dishListQuery, dishPatch, dishVersionCreate, type DishVersion } from '../../../shared/haccp/allergens.ts';
 import { ALLERGENS } from '../../../shared/haccp/labels.ts';
 import { audit } from '../../audit.ts';
 import { requireActor } from '../../auth/session.ts';
@@ -11,6 +11,7 @@ import type { Db } from '../../db.ts';
 import { assertIfMatch, setETag, versionOf } from '../../http/concurrency.ts';
 import { notFound, Problem } from '../../http/problem.ts';
 import { renderAllergenSheet } from '../../pdf/allergens.ts';
+import { renderGuestAllergens } from '../../pdf/allergen-guests.ts';
 import { msg } from '../../lang/index.ts';
 import { requirePermission, type Actor } from '../../policy.ts';
 import { orgToday } from '../../tenant.ts';
@@ -37,7 +38,7 @@ export const allergenRoutes: FastifyPluginAsyncZod = async (app) => {
     else q = q.where('archived_at', opts.archived ? 'is not' : 'is', null);
     if (opts.ids) q = q.where('id', 'in', opts.ids.length ? opts.ids : ['00000000-0000-0000-0000-000000000000']);
     if (opts.q) q = q.where('name', 'ilike', `%${opts.q.replace(/[%_\\]/g, '\\$&')}%`);
-    const dishes = await q.orderBy('position').orderBy('name').limit(1000).execute();
+    const dishes = await q.orderBy('position').orderBy('name').limit(1001).execute();
     if (!dishes.length) return [];
     const rows = await conn
       .selectFrom('dish_version as v')
@@ -162,14 +163,31 @@ export const allergenRoutes: FastifyPluginAsyncZod = async (app) => {
     return detail(db, actor, req.params.id);
   });
 
+  // Never produce a partial or misleading current sheet: reject missing selections, invalid
+  // stored allergen sets, future-only dishes and over-limit lists instead of treating them as absent.
+  async function printableDishes(actor: Actor, requested?: string) {
+    const ids = requested?.split(',').map((s) => s.trim()).filter(Boolean);
+    if (ids && (!ids.length || ids.some((i) => !z.uuid().safeParse(i).success))) throw invalid('dishIds', 'Ungültige Gericht-ID.');
+    const dishes = (await load(db, actor, { ids })).map((d) => d.dish);
+    if (ids && new Set(ids).size !== dishes.length) throw notFound('Gericht');
+    if (dishes.length > 1000) throw new Problem(409, 'allergens-too-many', 'Zu viele Gerichte für einen vollständigen Export.', 'Wähle höchstens 1000 Gerichte für den Export.');
+    if (dishes.some((dish) => !dish.current || !allergenSet.safeParse(dish.current.allergens).success)) throw new Problem(409, 'allergens-not-yet-valid', 'Für mindestens ein Gericht gibt es noch keine gültigen Allergenangaben.', 'Prüfe die Gültigkeitsdaten oder wähle nur Gerichte mit aktuell gültigen Angaben.');
+    return dishes.filter((dish): dish is typeof dish & { current: NonNullable<typeof dish.current> } => !!dish.current);
+  }
+
+  app.get('/allergens/guests.pdf', { schema: { tags, summary: 'Allergenübersicht für Gäste als PDF', querystring: allergenSheetQuery } }, async (req, reply) => {
+    const actor = allowed(req, 'read');
+    const lang = req.query.language ?? req.uiLang;
+    const validDishes = await printableDishes(actor, req.query.dishIds);
+    const org = await db.selectFrom('organization').select(['name', 'is_demo']).where('id', '=', actor.organizationId).executeTakeFirstOrThrow();
+    const pdf = await renderGuestAllergens({ org: org.name, asOf: await orgToday(db, actor.organizationId), dishes: validDishes, lang, demo: config.demoMode || org.is_demo });
+    return reply.header('content-type', 'application/pdf').header('content-disposition', 'inline; filename="allergens-guests.pdf"').send(pdf);
+  });
+
   app.get('/allergens/sheet.pdf', { schema: { tags, summary: 'Allergenblatt als PDF-Mappe', querystring: allergenSheetQuery } }, async (req, reply) => {
     const actor = allowed(req, 'read');
     const lang = req.query.language ?? req.uiLang;
-    const ids = req.query.dishIds?.split(',').map((s) => s.trim()).filter(Boolean);
-    if (ids?.some((i) => !z.uuid().safeParse(i).success)) throw invalid('dishIds', 'Ungültige Gericht-ID.');
-    const dishes = (await load(db, actor, { ids })).map((d) => d.dish);
-    if (dishes.some((dish) => !dish.current)) throw new Problem(409, 'allergens-not-yet-valid', 'Für mindestens ein Gericht gibt es noch keine gültigen Allergenangaben.', 'Prüfe die Gültigkeitsdaten oder wähle nur Gerichte mit aktuell gültigen Angaben.');
-    const validDishes = dishes.filter((dish): dish is typeof dish & { current: NonNullable<typeof dish.current> } => !!dish.current);
+    const validDishes = await printableDishes(actor, req.query.dishIds);
     const org = await db.selectFrom('organization').leftJoin('haccp_settings as s', 's.organization_id', 'organization.id').select(['name', 'street', 'postal_code', 'city', 'is_demo', 's.oral_allergen_notice', 's.allergen_jurisdiction']).where('organization.id', '=', actor.organizationId).executeTakeFirstOrThrow();
     const pdf = await renderAllergenSheet({
       org: [org.name, org.street, [org.postal_code, org.city].filter(Boolean).join(' ')].filter((l): l is string => !!l),

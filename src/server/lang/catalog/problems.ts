@@ -9,6 +9,8 @@
 export const PROBLEM_TEXTS: readonly (readonly [string, string, string])[] = [
   ['Für mindestens ein Gericht gibt es noch keine gültigen Allergenangaben.', 'At least one dish has no currently valid allergen information.', 'Vsaj ena jed še nima veljavnih podatkov o alergenih.'],
   ['Prüfe die Gültigkeitsdaten oder wähle nur Gerichte mit aktuell gültigen Angaben.', 'Check the validity dates or select only dishes with currently valid information.', 'Preveri datume veljavnosti ali izberi samo jedi s trenutno veljavnimi podatki.'],
+  ['Zu viele Gerichte für einen vollständigen Export.', 'Too many dishes for a complete export.', 'Preveč jedi za popoln izvoz.'],
+  ['Wähle höchstens 1000 Gerichte für den Export.', 'Select at most 1000 dishes for export.', 'Za izvoz izberi največ 1000 jedi.'],
   // Platform: sign-in, sessions, access
   ['Bitte melde Dich an.', 'Please sign in.', 'Prijavi se.'],
   ['Dafür fehlt Dir die Berechtigung.', 'You do not have permission for this.', 'Za to nimaš dovoljenja.'],

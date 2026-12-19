@@ -30,6 +30,8 @@ test('allergens: create a dish with all 14 groups, filter by a guest question, a
 
   await page.getByRole('group', { name: 'Gast fragt nach' }).getByRole('button', { name: 'Sesam' }).click();
   await expect(page.getByText(/steckt in 1 Gericht/)).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Gästeübersicht als PDF' })).toBeVisible();
+  expect((await page.request.get('/api/v1/allergens/guests.pdf')).headers()['content-type']).toBe('application/pdf');
   const pdf = await page.request.get('/api/v1/allergens/sheet.pdf');
   expect(pdf.headers()['content-type']).toBe('application/pdf');
 });
@@ -42,11 +44,11 @@ test('future-only allergens are shown as unknown and cannot be exported as curre
   const id = (await created.json()).dish.id;
   try {
     await page.goto('/app/allergene');
-    await expect(page.getByRole('status')).toContainText('Keine aktuell gültigen Allergenangaben');
+    await expect(page.getByRole('status')).toContainText('ungültig oder unvollständig');
     await page.getByRole('group', { name: 'Gast fragt nach' }).getByRole('button', { name: 'Sesam' }).click();
     await expect(page.getByText('Filterergebnisse sind daher unvollständig.', { exact: false })).toBeVisible();
     await expect(page.locator('.al-list').getByText('Künftiges Gericht E2E')).toHaveCount(1);
-    await expect(page.locator('.al-matrix tr').filter({ hasText: 'Künftiges Gericht E2E' }).getByLabel(/Noch keine gültigen Allergenangaben/)).toHaveCount(14);
+    await expect(page.locator('.al-matrix tr').filter({ hasText: 'Künftiges Gericht E2E' }).getByLabel(/Keine gültigen oder vollständigen Allergenangaben/)).toHaveCount(14);
     expect((await page.request.get('/api/v1/allergens/sheet.pdf')).status()).toBe(409);
   } finally {
     await page.request.post(`/api/v1/allergens/dishes/${id}/archive`, { headers: { 'idempotency-key': crypto.randomUUID() }, data: {} });

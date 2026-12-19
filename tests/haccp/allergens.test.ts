@@ -1,6 +1,8 @@
+import { sql } from 'kysely';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { addDays } from '../../src/shared/dates.ts';
 import { ALLERGENS, type AllergenKey } from '../../src/shared/haccp/labels.ts';
+import { guestAllergenRows } from '../../src/server/pdf/allergen-guests.ts';
 import { orgToday } from '../../src/server/tenant.ts';
 import { reset, testApp } from '../helpers.ts';
 import { haccpOrg } from './fixtures.ts';
@@ -87,6 +89,7 @@ describe('dishes', () => {
     expect(all.json().type).toContain('allergens-not-yet-valid');
     expect(all.json().title).toContain('veljavnih podatkov');
     expect((await ctx.app.inject({ method: 'GET', url: `/api/v1/allergens/sheet.pdf?dishIds=${id}`, headers: { cookie: k.cookies.station } })).statusCode).toBe(409);
+    expect((await ctx.app.inject({ method: 'GET', url: '/api/v1/allergens/guests.pdf', headers: { cookie: k.cookies.station } })).statusCode).toBe(409);
     expect((await ctx.app.inject({ method: 'GET', url: `/api/v1/allergens/sheet.pdf?dishIds=${valid.id}`, headers: { cookie: k.cookies.station } })).statusCode).toBe(200);
     await k.as('owner').post(`/allergens/dishes/${id}/archive`);
     expect((await ctx.app.inject({ method: 'GET', url: '/api/v1/allergens/sheet.pdf', headers: { cookie: k.cookies.station } })).statusCode).toBe(200);
@@ -104,6 +107,40 @@ describe('dishes', () => {
     expect(arch.body.dish.archivedAt).not.toBeNull();
     expect((await k.as('owner').get('/allergens/dishes')).body).toEqual([]);
     expect((await k.as('owner').get('/allergens/dishes?archived=true')).body).toHaveLength(1);
+  });
+
+  it('prints a guest overview with complete allergen names, not internal ingredient sources', async () => {
+    const d = (await k.as('owner').post('/allergens/dishes', spaetzle())).body.dish;
+    const noAllergens = (await k.as('owner').post('/allergens/dishes', { name: 'Čaj', validFrom: today, allergens: set({}) })).body.dish;
+    const rows = guestAllergenRows([d, noAllergens], 'sl');
+    expect(rows[0]?.allergens).toHaveLength(3);
+    expect(rows[0]?.allergens.join(' ')).toMatch(/gluten/i);
+    expect(JSON.stringify(rows)).not.toContain('Weizenmehl');
+    expect(rows[1]?.allergens).toEqual([]);
+    const pdf = await ctx.app.inject({ method: 'GET', url: '/api/v1/allergens/guests.pdf?language=sl', headers: { cookie: k.cookies.station } });
+    expect(pdf.statusCode).toBe(200);
+    expect(pdf.headers['content-type']).toBe('application/pdf');
+    expect(pdf.rawPayload.subarray(0, 5).toString()).toBe('%PDF-');
+    expect((await ctx.app.inject({ method: 'GET', url: '/api/v1/allergens/guests.pdf?dishIds=bogus', headers: { cookie: k.cookies.station } })).statusCode).toBe(400);
+    expect((await ctx.app.inject({ method: 'GET', url: '/api/v1/allergens/guests.pdf?dishIds=00000000-0000-4000-8000-000000000001', headers: { cookie: k.cookies.station } })).statusCode).toBe(404);
+    expect((await ctx.app.inject({ method: 'GET', url: '/api/v1/allergens/guests.pdf' })).statusCode).toBe(401);
+  });
+
+  it('rejects incomplete stored allergen sets and over-limit exports instead of omitting dishes', async () => {
+    const broken = await ctx.db.insertInto('dish').values({ organization_id: k.org, name: 'Nepopolni podatki' }).returning('id').executeTakeFirstOrThrow();
+    await ctx.db.insertInto('dish_version').values({ organization_id: k.org, dish_id: broken.id, version: 1, allergens: JSON.stringify({ milk: { contains: false } }), valid_from: today }).execute();
+    for (const path of ['sheet.pdf', 'guests.pdf']) {
+      const res = await ctx.app.inject({ method: 'GET', url: `/api/v1/allergens/${path}`, headers: { cookie: k.cookies.station } });
+      expect(res.statusCode).toBe(409);
+      expect(res.json().type).toContain('allergens-not-yet-valid');
+    }
+    await ctx.db.updateTable('dish').set({ archived_at: new Date() }).where('id', '=', broken.id).execute();
+    await sql`insert into dish (organization_id, name) select ${k.org}, 'Jed ' || n from generate_series(1, 1001) as n`.execute(ctx.db);
+    for (const path of ['sheet.pdf', 'guests.pdf']) {
+      const res = await ctx.app.inject({ method: 'GET', url: `/api/v1/allergens/${path}`, headers: { cookie: k.cookies.station } });
+      expect(res.statusCode).toBe(409);
+      expect(res.json().type).toContain('allergens-too-many');
+    }
   });
 
   it('renders the allergen sheet PDF for the station', async () => {
