@@ -5,18 +5,21 @@ using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Text;
 using System.Threading;
+using System.Windows.Forms;
 
 internal static class Launcher
 {
+    [STAThread]
     private static int Main(string[] args)
     {
         Console.OutputEncoding = Encoding.UTF8;
         if (args.Length == 1 && args[0] == "--help")
         {
-            Console.WriteLine("OpenHACCP: samodejna lokalna namestitev brez Dockerja in ločene namestitve PostgreSQL.");
+            Console.WriteLine("OpenHACCP: samodejna lokalna namestitev brez Dockerja in ločene namestitve PostgreSQL.\n\n--backup [pot.zip]  Ob ustavljeni aplikaciji ustvari nešifrirano varnostno kopijo.\nBrez poti odpre okno za izbiro datoteke.");
             return 0;
         }
-        if (args.Length != 0) { Console.Error.WriteLine("Neznana možnost. Uporabi --help."); return 2; }
+        bool backup = args.Length > 0 && args[0] == "--backup";
+        if ((!backup && args.Length != 0) || (backup && args.Length > 2)) { Console.Error.WriteLine("Neznana možnost. Uporabi --help."); return 2; }
         string local = Environment.GetEnvironmentVariable("LOCALAPPDATA");
         if (String.IsNullOrWhiteSpace(local)) local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
         string data = Path.Combine(local, "OpenHACCP");
@@ -24,6 +27,7 @@ internal static class Launcher
         Mutex mutex = null;
         try
         {
+            if (backup && !Directory.Exists(data)) throw new IOException("Namestitev še ne obstaja; varnostne kopije ni mogoče ustvariti.");
             Directory.CreateDirectory(data);
             // One launcher per user's data directory, including during the first extraction.
             string id;
@@ -31,6 +35,15 @@ internal static class Launcher
             mutex = new Mutex(false, "Local\\OpenHACCP-" + id);
             try { hasMutex = mutex.WaitOne(0); } catch (AbandonedMutexException) { hasMutex = true; }
             if (!hasMutex) { Console.Error.WriteLine("OpenHACCP je že zagnan."); return Fail(); }
+            if (backup)
+            {
+                string destination = args.Length == 2 ? args[1] : ChooseBackup();
+                if (destination == null) { Console.WriteLine("Varnostna kopija preklicana."); return 0; }
+                CreateBackup(data, destination);
+                Console.WriteLine("Varnostna kopija je ustvarjena: " + Path.GetFullPath(destination));
+                Console.WriteLine("Vsebuje osebne podatke in skrivne ključe ter ni šifrirana. Shrani jo na varno mesto.");
+                return 0;
+            }
             var assembly = typeof(Launcher).Assembly;
             string hash;
             using (var payload = assembly.GetManifestResourceStream("payload.zip"))
@@ -75,6 +88,87 @@ internal static class Launcher
         catch (Exception ex) { Console.Error.WriteLine("Zagon ni uspel: " + ex.Message); return Fail(); }
         finally { if (hasMutex) mutex.ReleaseMutex(); if (mutex != null) mutex.Dispose(); }
     }
+    private static string ChooseBackup()
+    {
+        using (var dialog = new SaveFileDialog())
+        {
+            dialog.Title = "Kam shraniš varnostno kopijo OpenHACCP?";
+            dialog.Filter = "ZIP varnostna kopija (*.zip)|*.zip";
+            dialog.FileName = "OpenHACCP-kopija-" + DateTime.Now.ToString("yyyy-MM-dd-HHmmss") + ".zip";
+            dialog.AddExtension = true;
+            dialog.DefaultExt = "zip";
+            dialog.OverwritePrompt = false; // FileMode.CreateNew below is the final guard.
+            return dialog.ShowDialog() == DialogResult.OK ? dialog.FileName : null;
+        }
+    }
+
+    private static void RejectReparse(string path)
+    {
+        if ((File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0)
+            throw new IOException("Simbolične povezave in preusmerjene mape niso podprte: " + path);
+    }
+
+    private static void RejectReparseAncestors(string path)
+    {
+        var d = new DirectoryInfo(path);
+        while (d != null) { RejectReparse(d.FullName); d = d.Parent; }
+    }
+
+    // Offline only: no snapshots of a running PostgreSQL cluster or changing attachments.
+    private static void CreateBackup(string data, string destination)
+    {
+        string root = Path.GetFullPath(data).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        string target = Path.GetFullPath(destination);
+        if (!target.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)) throw new IOException("Varnostna kopija mora biti datoteka .zip.");
+        if (target.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) || target.Equals(root, StringComparison.OrdinalIgnoreCase))
+            throw new IOException("Izberi mesto zunaj podatkovne mape OpenHACCP.");
+        string parent = Path.GetDirectoryName(target);
+        if (String.IsNullOrEmpty(parent) || !Directory.Exists(parent)) throw new IOException("Izbrana mapa ne obstaja.");
+        RejectReparseAncestors(root);
+        RejectReparseAncestors(parent);
+        string database = Path.Combine(root, "postgres");
+        string secrets = Path.Combine(root, "secrets.json");
+        if (!File.Exists(Path.Combine(database, "PG_VERSION")) || !File.Exists(secrets))
+            throw new IOException("Podatkovna zbirka ali ključi manjkajo. Najprej preveri namestitev.");
+        if (File.Exists(Path.Combine(database, "postmaster.pid")))
+            throw new IOException("PostgreSQL se morda še izvaja ali ni bil pravilno ustavljen. Kopija ni ustvarjena; preveri stanje zbirke.");
+        bool created = false;
+        try
+        {
+            using (var output = new FileStream(target, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None))
+            {
+                created = true;
+                using (var archive = new ZipArchive(output, ZipArchiveMode.Create, true)) AddDirectory(archive, root, "");
+                output.Flush(true);
+            }
+        }
+        catch
+        {
+            if (created) { try { File.Delete(target); } catch { Console.Error.WriteLine("Nepopolne kopije ni bilo mogoče izbrisati: " + target); } }
+            throw;
+        }
+    }
+
+    private static void AddDirectory(ZipArchive archive, string dir, string relative)
+    {
+        RejectReparse(dir);
+        foreach (string child in Directory.GetDirectories(dir))
+        {
+            string name = Path.GetFileName(child);
+            if (relative == "" && name.Equals("versions", StringComparison.OrdinalIgnoreCase)) continue;
+            string entry = relative + name + "/";
+            archive.CreateEntry(entry);
+            AddDirectory(archive, child, entry);
+        }
+        foreach (string file in Directory.GetFiles(dir))
+        {
+            string name = Path.GetFileName(file);
+            if (relative == "" && (name.Equals("postgres.log", StringComparison.OrdinalIgnoreCase) || name.Equals("initdb-password.tmp", StringComparison.OrdinalIgnoreCase))) continue;
+            RejectReparse(file);
+            archive.CreateEntryFromFile(file, relative + name, CompressionLevel.Optimal);
+        }
+    }
+
     private static int Fail()
     {
         if (!Console.IsInputRedirected) { Console.Error.WriteLine("Pritisni Enter za izhod."); Console.ReadLine(); }
