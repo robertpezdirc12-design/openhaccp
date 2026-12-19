@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
 using System.Security.AccessControl;
+using System.Security.Cryptography;
 using System.Security.Principal;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -133,7 +134,7 @@ internal static class Restore
         directory.SetAccessControl(security);
     }
 
-    internal static string ToNewDirectory(string source, string parent, string activeData)
+    internal static string ToNewDirectory(string source, string parent, string activeData, bool allowLegacy, bool askLegacy)
     {
         string archivePath = Path.GetFullPath(source);
         string baseDir = Path.GetFullPath(parent);
@@ -152,6 +153,13 @@ internal static class Restore
             using (var zip = new ZipArchive(input, ZipArchiveMode.Read))
             {
                 long total = Validate(zip);
+                Dictionary<string, string> hashes = BackupIntegrity.ReadAndValidate(zip);
+                if (hashes == null)
+                {
+                    if (askLegacy) allowLegacy = MessageBox.Show("Ta starejša kopija nima kontrolnega seznama, zato poškodb datotek ni mogoče preveriti. Uporabi samo zaupanja vredno kopijo in jo preizkusi ločeno. Nadaljujem?", "Kopija brez kontrolnih vsot", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) == DialogResult.Yes;
+                    if (!allowLegacy) throw new IOException("Kopija nima kontrolnega seznama. Za znano starejšo kopijo uporabi izrecno možnost --restore-legacy.");
+                    Console.Error.WriteLine("Opozorilo: stare kopije brez kontrolnega seznama ni mogoče preveriti.");
+                }
                 string volume = Path.GetPathRoot(baseDir);
                 if (!String.IsNullOrEmpty(volume) && volume.Length >= 2 && volume[1] == ':')
                 {
@@ -164,6 +172,7 @@ internal static class Restore
                 SecureDirectory(stage);
                 foreach (var entry in zip.Entries)
                 {
+                    if (entry.FullName == BackupIntegrity.ManifestName) continue;
                     string relative = SafeName(entry.FullName).Replace('/', Path.DirectorySeparatorChar);
                     string dest = Path.GetFullPath(Path.Combine(stage, relative));
                     if (!Inside(dest, stage) || dest.Equals(stage, StringComparison.OrdinalIgnoreCase)) throw new IOException("Nevarna pot v ZIP arhivu.");
@@ -171,6 +180,7 @@ internal static class Restore
                     Directory.CreateDirectory(Path.GetDirectoryName(dest));
                     using (var data = entry.Open())
                     using (var output = new FileStream(dest, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+                    using (var hash = hashes == null ? null : SHA256.Create())
                     {
                         var buffer = new byte[81920];
                         long written = 0;
@@ -179,9 +189,15 @@ internal static class Restore
                         {
                             written += count;
                             if (written > entry.Length) throw new IOException("Datoteka v kopiji presega navedeno velikost.");
+                            if (hash != null) hash.TransformBlock(buffer, 0, count, buffer, 0);
                             output.Write(buffer, 0, count);
                         }
                         if (output.Length != entry.Length) throw new IOException("Datoteka v kopiji je nepopolna.");
+                        if (hash != null)
+                        {
+                            hash.TransformFinalBlock(new byte[0], 0, 0);
+                            if (BackupIntegrity.Hex(hash.Hash) != hashes[entry.FullName]) throw new IOException("Kontrolna vsota se ne ujema: " + entry.FullName);
+                        }
                     }
                 }
             }
