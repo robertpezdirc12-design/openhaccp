@@ -23,6 +23,7 @@ function Start-App {
       $details = @()
       if (Test-Path $stdout) { $details += Get-Content $stdout -Tail 35 }
       if (Test-Path $stderr) { $details += Get-Content $stderr -Tail 35 }
+      if (Test-Path "$data/postgres.log") { $details += Get-Content "$data/postgres.log" -Tail 40 }
       throw "Launcher exited early ($($script:process.ExitCode)): $($details -join ' | ')"
     }
     try {
