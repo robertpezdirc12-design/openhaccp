@@ -75,7 +75,7 @@ export function OnboardingPage({ me }: { me: Me }) {
           </li>
         ))}
       </ol>
-      {step === 0 && <TypeStep packs={packs.data} value={type} onNext={(t, useSl) => { setType(t); setSlStarter(useSl); setStep(1); }} />}
+      {step === 0 && <TypeStep packs={packs.data} value={type} initialSlStarter={slStarter} onNext={(t, useSl) => { setType(t); setSlStarter(useSl); setStep(1); }} />}
       {step === 1 && type && <EquipmentStep pack={packs.data.find((p) => p.key === type)!} type={type} slStarter={slStarter} onBack={() => setStep(0)} onDone={() => setStep(2)} />}
       {step === 2 && <ClosedDaysStep onBack={() => setStep(1)} onDone={() => setStep(3)} />}
       {step === 3 && <TeamStep onDone={() => setStep(4)} />}
@@ -84,12 +84,12 @@ export function OnboardingPage({ me }: { me: Me }) {
   );
 }
 
-function TypeStep({ packs, value, onNext }: { packs: PackSummary[]; value: BusinessType | null; onNext: (t: BusinessType, slStarter: boolean) => void }) {
+function TypeStep({ packs, value, initialSlStarter, onNext }: { packs: PackSummary[]; value: BusinessType | null; initialSlStarter: boolean; onNext: (t: BusinessType, slStarter: boolean) => void }) {
   const tx = useText();
   const { lang } = useUiLang();
   const [picked, setPicked] = useState<BusinessType | null>(value);
-  const [slStarter, setSlStarter] = useState(false);
-  const useSl = lang === 'sl' && picked === 'restaurant' && slStarter;
+  const [slStarter, setSlStarter] = useState(initialSlStarter);
+  const useSl = picked === 'restaurant' && slStarter;
   const packKey = useSl ? 'sl_restaurant' : picked;
   const detail = useQuery({ queryKey: ['pack', packKey], queryFn: () => api<PackDetail>(`/packs/${packKey}`), enabled: !!packKey });
   return (
@@ -105,23 +105,23 @@ function TypeStep({ packs, value, onNext }: { packs: PackSummary[]; value: Busin
           </label>
         ))}
       </fieldset>
-      {lang === 'sl' && <section className="alert" aria-label="Pravne podlage in nastanitve">
-        <strong>Pomembno za Slovenijo</strong>
-        <p>Obstoječi paketi vsebujejo tudi nemške pravne podlage in privzete omejitve. Izbrani jezik ne določa zakonodaje. Nemški privzeti profili omejitev se lahko ustvarijo že ob registraciji; slovenski osnutek jih ne uporablja. Vse predloge in omejitve pred uporabo preveri za svoj obrat.</p>
-        <p>Pri kampu ali apartmaju sama nastanitev brez ponudbe živil praviloma ne pomeni živilske dejavnosti. Če nudiš zajtrk, pijačo ali živila, preveri obveznosti in odgovornega izvajalca pri UVHVVR. Za nastanitev brez lastne ponudbe živil lahko spodaj nadaljuješ brez živilskih predlog; posebnih evidenc za nastanitev še ni.</p>
-        <a href="https://www.gov.si/zbirke/storitve/registracija-zivilskega-obrata/" target="_blank" rel="noreferrer">Registracija živilskega obrata – UVHVVR</a>
-      </section>}
-      {lang === 'sl' && <AccommodationGuide />}
-      {lang === 'sl' && picked === 'restaurant' && <label className="alert">
+      <section className="alert" aria-label={tx('haccp.onb.si.heading')}>
+        <strong>{tx('haccp.onb.si.heading')}</strong>
+        <p>{tx('haccp.onb.si.warning')}</p>
+        <p>{tx('haccp.onb.si.accommodation')}</p>
+        <a href="https://www.gov.si/zbirke/storitve/registracija-zivilskega-obrata/" target="_blank" rel="noreferrer">{tx('haccp.onb.si.registration')}</a>
+      </section>
+      <AccommodationGuide />
+      {picked === 'restaurant' && <label className="alert">
         <input type="checkbox" checked={slStarter} onChange={(e) => setSlStarter(e.target.checked)} />{' '}
-        Uporabi slovenski začetni osnutek za restavracijo ali bar namesto običajnega paketa.
-        <span> Osnutek ni strokovno potrjen in ni celovit HACCP načrt. Kontrole so na zahtevo, temperaturne meje pa niso samodejno nastavljene. Pred uporabo določi meje in pogostost ter preveri veljavne predpise.</span>
+        {tx('haccp.onb.si.starter')}
+        <span> {tx('haccp.onb.si.starterHint')}</span>
       </label>}
       {picked && detail.data && (
         <section className="onb-preview" aria-label={tx('haccp.onb.preview')}>
           <h3>{tx('haccp.onb.preview')}</h3>
           <ul>{detail.data.templates.map((t) => <li key={t.key}><span>{t.name}</span><span className="meta">{lang !== 'en' ? t.scheduleText : `${label(lang, 'TEMPLATE_CATEGORY', t.category as 'other')} · ${basisText(t.legalBasis, lang)}`}</span></li>)}</ul>
-          <p className="meta">{tx('haccp.onb.previewHint')}{lang === 'en' && ` ${tx('haccp.onb.packGerman')}`}</p>
+          <p className="meta">{tx('haccp.onb.previewHint')}{lang === 'en' && !useSl && ` ${tx('haccp.onb.packGerman')}`}</p>
           <details className="onb-reading">
             <summary>{tx('haccp.onb.reading')}</summary>
             <ul>
@@ -141,6 +141,8 @@ function TypeStep({ packs, value, onNext }: { packs: PackSummary[]; value: Busin
 
 /** Multiple activities may apply; the optional no-food setup is not a legal decision. */
 function AccommodationGuide() {
+  const tx = useText();
+  const { lang } = useUiLang();
   const navigate = useNavigate();
   const qc = useQueryClient();
   const [confirmed, setConfirmed] = useState(false);
@@ -159,26 +161,26 @@ function AccommodationGuide() {
       await qc.invalidateQueries();
       navigate('/app');
     } catch (err) {
-      setError(message(err, 'sl'));
+      setError(message(err, lang));
       setBusy(false);
     }
   }
   return (
     <details className="onb-reading">
-      <summary>Kamp ali apartma: preveri ponudbo živil</summary>
-      <p>Odgovori na spodnji vprašanji so informativni in se ne shranijo. Če zaključiš nastavitev brez živilskih predlog, se shrani izbrani način. To ni pravna odločitev ali HACCP načrt.</p>
-      <p>Sama nastanitev brez ponudbe živil praviloma ni živilska dejavnost. Ločeno preveri obveznosti glede pitne vode, čiščenja, nastanitve in morebitnega bazena.</p>
-      <label><input type="checkbox" checked={food} onChange={(e) => { setFood(e.target.checked); setConfirmed(false); }} /> Ponujam zajtrk, pijačo ali druga živila</label>
-      {food && <p>Za svojo dejansko ponudbo preveri registracijo živilskega obrata pri UVHVVR, alergene, sledljivost in postopke, prilagojene tveganjem. Ta osnutek sam ne nadomesti preverjanja ali celotnega načrta.</p>}
-      <label><input type="checkbox" checked={external} onChange={(e) => setExternal(e.target.checked)} /> Živila ali gostinstvo zagotavlja zunanji izvajalec</label>
-      {external && <p>Preveri, kdo nabavlja, shranjuje, pripravlja in streže živila ter kdo je nosilec posamezne dejavnosti. Odgovornosti pisno uskladi z izvajalcem in jih po potrebi preveri pri UVHVVR; zunanje izvajanje samo po sebi ne odpravi vseh tvojih obveznosti.</p>}
+      <summary>{tx('haccp.onb.si.guide')}</summary>
+      <p>{tx('haccp.onb.si.guideIntro')}</p>
+      <p>{tx('haccp.onb.si.guideFacilities')}</p>
+      <label><input type="checkbox" checked={food} onChange={(e) => { setFood(e.target.checked); setConfirmed(false); }} /> {tx('haccp.onb.si.food')}</label>
+      {food && <p>{tx('haccp.onb.si.foodHint')}</p>}
+      <label><input type="checkbox" checked={external} onChange={(e) => setExternal(e.target.checked)} /> {tx('haccp.onb.si.external')}</label>
+      {external && <p>{tx('haccp.onb.si.externalHint')}</p>}
       {!food && <div className="onb-accommodation-choice">
-        <label><input type="checkbox" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} /> Potrjujem, da za zdaj sam ne ponujam živil ali pijače in želim nadaljevati brez živilskega paketa.</label>
-        <p>Ta izbira ne preveri zakonodaje in ne ustvari evidenc za vodo ali čiščenje. Obstoječi paketi in evidence ostanejo nespremenjeni. Če se ponudba spremeni, znova preveri obveznosti in izberi ustrezne predloge.</p>
-        <button type="button" className="btn" disabled={!confirmed || busy} onClick={finishWithoutFood}>Zaključi nastavitev brez živilskega paketa</button>
+        <label><input type="checkbox" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} /> {tx('haccp.onb.si.confirm')}</label>
+        <p>{tx('haccp.onb.si.confirmHint')}</p>
+        <button type="button" className="btn" disabled={!confirmed || busy} onClick={finishWithoutFood}>{tx('haccp.onb.si.finish')}</button>
         {error && <p className="alert alert-error" role="alert">{error}</p>}
       </div>}
-      <p><a href="https://spot.gov.si/sl/dejavnosti-in-poklici/dejavnosti/kamp" target="_blank" rel="noreferrer">SPOT: kamp</a> · <a href="https://spot.gov.si/sl/dejavnosti-in-poklici/dejavnosti/pocitniska-stanovanja-in-naselja" target="_blank" rel="noreferrer">SPOT: počitniška stanovanja</a> · <a href="https://www.gov.si/zbirke/storitve/registracija-zivilskega-obrata/" target="_blank" rel="noreferrer">UVHVVR: registracija živilskega obrata</a></p>
+      <p><a href="https://spot.gov.si/sl/dejavnosti-in-poklici/dejavnosti/kamp" target="_blank" rel="noreferrer">{tx('haccp.onb.si.campLink')}</a> · <a href="https://spot.gov.si/sl/dejavnosti-in-poklici/dejavnosti/pocitniska-stanovanja-in-naselja" target="_blank" rel="noreferrer">{tx('haccp.onb.si.apartmentsLink')}</a> · <a href="https://www.gov.si/zbirke/storitve/registracija-zivilskega-obrata/" target="_blank" rel="noreferrer">{tx('haccp.onb.si.registrationLink')}</a></p>
     </details>
   );
 }
@@ -228,7 +230,7 @@ function EquipmentStep({ pack, type, slStarter, onBack, onDone }: { pack: PackSu
     <form className="onb-step" onSubmit={install}>
       <h2>{tx('haccp.onb.whichUnits')}</h2>
       <p className="meta">{tx('haccp.onb.unitsHint')}</p>
-      {slStarter && <p className="alert">Slovenski osnutek ne nastavi samodejnih temperaturnih mej. Obstoječi privzeti profili imajo lahko nemško podlago; pred uporabo jih preveri in ustrezno nastavi.</p>}
+      {slStarter && <p className="alert">{tx('haccp.onb.si.equipmentWarning')}</p>}
       <ul className="onb-units">
         {units.map((u) => (
           <li key={u.id} data-off={!u.on || undefined}>
