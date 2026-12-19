@@ -13,7 +13,7 @@ const checklist = (key: string, name: string, intro: string, fields: PackTemplat
 
 /** Explicit opt-in; never replaces existing templates, values, profiles or the German trade pack. */
 export const slRestaurantPack: Pack = {
-  key: 'sl_restaurant', version: '2026.12.2', label: 'Slovenija: restavracija ali bar (osnutek)',
+  key: 'sl_restaurant', version: '2026.12.3', label: 'Slovenija: restavracija ali bar (osnutek)',
   description: 'Izhodiščne kontrole, ki jih mora obrat strokovno prilagoditi. Ni potrdilo o skladnosti.',
   equipmentSuggestions: [], conceptStarter: [],
   templates: [
@@ -121,6 +121,46 @@ export const slRestaurantPack: Pack = {
       { key: 'ukrepi', type: 'text', label: 'Izolacija, umik, obveščanje in nadaljnji ukrepi', required: true, maxLength: 1000 },
       yes('postopek', 'Obveščanje pristojnih in potrošnikov je obravnavano po dejanskih okoliščinah'),
     ], TRACE),
+    checklist('sl_sezonski_zagon', 'Sezonski zagon kuhinje', 'Pred začetkom sezone ali po daljšem zaprtju preglej dejanske pogoje in izvedi potrebne ukrepe. Označeno ni dokaz o varnosti vode ali ustreznosti opreme.', [
+      { key: 'obrat', type: 'text', label: 'Obrat ali območje pregleda', required: true, maxLength: 120 },
+      yes('prostori', 'Prostori, površine in oprema so pregledani, očiščeni in po potrebi razkuženi'),
+      yes('voda', 'Oskrba z vodo je preverjena po načrtu in obvestilih upravljavca'),
+      yes('oprema', 'Hladilna in druga potrebna oprema ter termometri so preverjeni'),
+      yes('zaloge', 'Zaloge, roki in zaščita pred škodljivci so pregledani'),
+      yes('osebje', 'Osebje pozna naloge in aktualna navodila'),
+      yes('merilo', 'Ugotovljene pomanjkljivosti so odpravljene ali je varen začetek preprečen'),
+    ], HYGIENE, 'Uredba (ES) 852/2004, člen 5 in priloga II; preveri veljavne podrobnejše zahteve.'),
+    checklist('sl_teren_priprava', 'Terenski dogodek: priprava lokacije', 'Izpolni pred pripravo ali strežbo na posamezni lokaciji. Neuporabno označi le, ko zahteva za dejansko dejavnost ne pride v poštev; pred začetkom odpravi pomanjkljivosti.', [
+      { key: 'dogodek', type: 'text', label: 'Dogodek in lokacija', required: true, maxLength: 300 },
+      { key: 'odgovorni', type: 'text', label: 'Odgovorna oseba in dogovorjene odgovornosti', required: true, maxLength: 300 },
+      yes('voda', 'Zagotovljena je primerna oskrba z vodo za predvideno uporabo'),
+      yes('roke', 'Na voljo so primerna sredstva za higienično umivanje in sušenje rok ter sanitarije'),
+      yes('oprema', 'Površine in oprema so primerne, čiste in po potrebi razkužene'),
+      yes('zascita', 'Živila so zaščitena pred kontaminacijo, škodljivci in vremenskimi vplivi'),
+      yes('hlajenje', 'Za potrebna živila so zagotovljeni pogoji hranjenja in merjenja'),
+      yes('odpadki', 'Urejeno je varno zbiranje odpadkov in odvajanje odpadne vode'),
+      yes('alergeni', 'Podatki o alergenih in preprečevanje navzkrižnega stika so urejeni'),
+      yes('merilo', 'Pogoji dovoljujejo varno izvedbo načrtovane dejavnosti'),
+    ], HYGIENE, 'Uredba (ES) 852/2004, priloga II, zlasti poglavje III, kadar se uporablja; preveri posamezni prostor in dejavnost.'),
+    checklist('sl_teren_prevoz', 'Terenski dogodek: odhod in prihod živil', 'Pošiljko poveži z dogodkom; za posamezne vrste živil zapiši meritve po načrtu. Vpiši tudi datum, kadar prevoz prečka polnoč. Ta evidenca ne določa varnih časov ali temperatur.', [
+      { key: 'dogodek', type: 'text', label: 'Dogodek in lokacija', required: true, maxLength: 300 },
+      { key: 'serija', type: 'text', label: 'Živilo, serija ali oznaka pošiljke', required: true, maxLength: 300 },
+      { key: 'odhod', type: 'text', label: 'Datum in čas odhoda', required: true, maxLength: 120 },
+      { key: 'prihod', type: 'text', label: 'Datum in čas prihoda', required: true, maxLength: 120 },
+      { key: 'temp_odhod', type: 'temperature', label: 'Temperatura ob odhodu, kadar je meritev določena' },
+      { key: 'temp_prihod', type: 'temperature', label: 'Temperatura ob prihodu, kadar je meritev določena' },
+      yes('zascita', 'Embalaža, ločevanje in zaščita živil so ustrezni'),
+      yes('oprema', 'Vozilo in oprema ustrezata načrtu'),
+      yes('merilo', 'Čas in potrebne meritve ustrezajo merilom za pošiljko'),
+    ], HYGIENE, 'Uredba (ES) 852/2004, priloga II, poglavje IV in druge uporabne določbe.'),
+    checklist('sl_teren_zakljucek', 'Terenski dogodek: zaključek in ostanki', 'Po dogodku zabeleži dejansko ravnanje z živili in opremo. Varnosti ostankov ne predpostavljaj; nadaljnjo uporabo določi po načrtu in konkretnih okoliščinah.', [
+      { key: 'dogodek', type: 'text', label: 'Dogodek in lokacija', required: true, maxLength: 300 },
+      { key: 'ostanki', type: 'text', label: 'Živila ali serije in dejansko ravnanje z ostanki', required: true, maxLength: 1000 },
+      yes('zivila', 'Preostala živila so obravnavana po načrtu in dejanskih razmerah'),
+      yes('ciscenje', 'Oprema je očiščena oziroma varno pripravljena za čiščenje'),
+      yes('odpadki', 'Odpadki in odpadna voda so ustrezno odstranjeni'),
+      yes('merilo', 'Odstopanja in izvedeni ukrepi so obravnavani in zabeleženi'),
+    ]),
     checklist('sl_voda', 'Voda in oskrba', 'Preveri glede na vir oskrbe in navodila upravljavca; podrobnosti določi po tveganju.', [
       yes('pitna', 'Za predvideno uporabo je zagotovljena ustrezna pitna voda'),
       yes('obvestila', 'Upoštevana so veljavna obvestila upravljavca ali pristojnega organa'),
@@ -129,6 +169,7 @@ export const slRestaurantPack: Pack = {
   furtherReading: [
     { title: 'Uredba (ES) 852/2004 o higieni živil', url: HYGIENE },
     { title: 'Registracija živilskega obrata – UVHVVR', url: 'https://www.gov.si/zbirke/storitve/registracija-zivilskega-obrata/' },
+    { title: 'Priprava in dostava jedi (catering) – SPOT', url: 'https://spot.gov.si/sl/dejavnosti-in-poklici/dejavnosti/obrat-za-pripravo-in-dostavo-jedi-catering' },
     { title: 'Uredba (EU) 1169/2011 o informacijah o živilih', url: ALLERGEN },
     { title: 'Slovenski Zakon o varni hrani in krmi – PISRS', url: 'https://pisrs.si/pregledPredpisa?id=ZAKO9179' },
     { title: 'Alergeni v nepredpakiranih živilih – PISRS, 3. člen', url: SI_ALLERGEN },

@@ -1,0 +1,31 @@
+# Sezonska kuhinja in priprava hrane na terenu
+
+Delovni pripomoček za nosilca živilske dejavnosti, ne celovit HACCP načrt ali potrdilo o skladnosti. Skupaj s strokovno usposobljeno osebo ga prilagodite dejanskim jedem, opremi, lokacijam, postopkom in veljavnim predpisom. Terenske kontrolne predloge ne nadomestijo analize nevarnosti, izvedenih ukrepov ali zahtevanih dokazil.
+
+## Pred začetkom dejavnosti
+
+1. Opišite nosilca, stalni obrat, sezonsko obratovanje, prevoz, pripravo, hranjenje, prodajo in strežbo na terenu ter morebitne zunanje izvajalce. Določite odgovornosti za vsako stopnjo in prehod med njimi. Pri krajevno pristojnem UVHVVR preverite registracijo oziroma odobritev, obseg dejavnosti in vprašanje posameznih terenskih lokacij. Ne predpostavljajte, da sezonsko ali občasno delo avtomatično pomeni izjemo.
+2. Narišite ločene dejanske poti živil: priprava in strežba v kuhinji; priprava v kuhinji, prevoz in strežba; prevoz sestavin, priprava in strežba na terenu. Dodajte še svoje različice, npr. ohlajanje ali pogrevanje, samo kadar jih izvajate.
+3. Za vsak korak in vrsto živila določite nevarnosti, ukrepe, razvrstitev PRP/KKT, kjer je primerna, merila, merilna mesta, pogostost, odgovorne osebe, korektivne ukrepe in preverjanje. Upoštevajte morebitne posebne pravne temperaturne zahteve in navodila proizvajalcev; interne meje strokovno utemeljite. Program ne določa univerzalno varnega časa, temperature ali usode živil.
+4. Določite varne postopke za prekinitev dejavnosti in sezonski zagon, dobavitelje in sledljivost, čiščenje, škodljivce, vodo, ravnanje z odpadki, osebno higieno, usposobljenost, preverjanje meril in termometrov ter ravnanje ob izpadu vode ali elektrike.
+5. Zagotovite zahtevane informacije o alergenih v dejanski ponudbi in obvladovanje navzkrižnega stika. Uredba RS za obrate javne prehrane zahteva navedbo alergenov najmanj na enem mestu predstavitve ponudbe jedi; izvoz iz aplikacije sam ne dokazuje, da so informacije gostom dejansko dostopne.
+
+## Vsak teren ali dogodek
+
+- Pred odhodom preverite lokacijo, dogovorjene odgovornosti, primerne površine in opremo, zaščito živil, hlajenje oziroma gretje, vir vode, umivanje rok, sanitarije, čiščenje in ravnanje z odpadno vodo ter odpadki. Preverite, katere zahteve priloge II Uredbe 852/2004 veljajo za konkretno postavitev; niso vse zahteve pogojene z besedilom te predloge.
+- Povežite dogodek z živili in serijami. Merite in beležite v točkah, določenih v načrtu, ter preverjajte čase, tudi pri prehodu prek polnoči. Pri več različnih živilih ali serijah lahko potrebujete več ločenih evidenc.
+- Če pogoji niso zagotovljeni ali varnosti živil ni mogoče potrditi, ustavite prizadeti postopek in zaščitite oziroma izločite živilo do strokovne presoje; evidentirajte dejansko izvedene ukrepe. Ne domnevajte, da ponovna obdelava ali vračilo vedno zagotavljata varnost.
+- Po dogodku zabeležite ravnanje z ostanki glede na konkretne okoliščine in načrt; uredite opremo, čiščenje, odpadke in morebitna odstopanja. Ne zapisujte diagnoz ali nepotrebnih osebnih podatkov.
+
+## V aplikaciji
+
+Izrecno izberite slovenski osnutek za restavracijo/bar. Če ga že uporabljate, ga lahko ponovno namestite: dodajo se samo manjkajoče predloge; že nameščene predloge, njihovi popravki in zgodovina se ne prepišejo. Pri ponovni namestitvi preverite tudi nastavitev vrste dejavnosti in že aktivne kontrole. Pod **Načrt → Predloge** poiščite »Sezonski zagon kuhinje« in tri predloge »Terenski dogodek«, jih prilagodite ali izključite, če ne ustrezajo. Predloge so začetno na zahtevo, zato **ne ustvarjajo opomnikov**. Roki hrambe so tehnična privzeta nastavitev, ne pravno določeni roki.
+
+V **HACCP načrtu** ustvarite in strokovno izpolnite ločene dejanske poti in nevarnosti. Kontrole priprave, toplotne obdelave, ohlajanja, pogrevanja in prevoza po potrebi uporabite skupaj s terenskimi kontrolami. Predloga prevoza beleži en par meritev in ne zagotavlja neprekinjenega temperaturnega nadzora. Osebje potrebuje dostop do predlog in podatkov na lokaciji; aplikacija sama ne zagotavlja delovanja brez omrežja na oddaljeni napravi. Vnaprej pripravite varen rezervni način beleženja in naknaden vnos po postopku obrata.
+
+## Viri za preverjanje
+
+- [Uredba (ES) 852/2004](https://eur-lex.europa.eu/legal-content/SL/TXT/?uri=CELEX:02004R0852-20210324): člen 5 in priloga II, zlasti poglavji III in IV, kadar se uporabljata. Preverite aktualne spremembe in posebna pravila za svoja živila.
+- [Uredba (ES) 178/2002](https://eur-lex.europa.eu/legal-content/SL/TXT/?uri=CELEX:32002R0178): varnost, sledljivost in ukrepanje ob nevarnem živilu.
+- [Slovenska uredba o informacijah o živilih, 3. člen](https://pisrs.si/pregledPredpisa?id=URED6495) in [Uredba (EU) 1169/2011](https://eur-lex.europa.eu/legal-content/SL/TXT/?uri=CELEX:32011R1169): informacije o alergenih.
+- [Registracija živilskega obrata – UVHVVR](https://www.gov.si/zbirke/storitve/registracija-zivilskega-obrata/) in [SPOT: catering](https://spot.gov.si/sl/dejavnosti-in-poklici/dejavnosti/obrat-za-pripravo-in-dostavo-jedi-catering): preverjanje dejavnosti in registracije. Za nastanitve, prireditve in posamezne lokacije preverite tudi druge veljavne pogoje.
