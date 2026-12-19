@@ -15,11 +15,12 @@ internal static class Launcher
         Console.OutputEncoding = Encoding.UTF8;
         if (args.Length == 1 && args[0] == "--help")
         {
-            Console.WriteLine("OpenHACCP: samodejna lokalna namestitev brez Dockerja in ločene namestitve PostgreSQL.\n\n--backup [pot.zip]  Ob ustavljeni aplikaciji ustvari nešifrirano varnostno kopijo.\nBrez poti odpre okno za izbiro datoteke.");
+            Console.WriteLine("OpenHACCP: samodejna lokalna namestitev brez Dockerja in ločene namestitve PostgreSQL.\n\n--backup [pot.zip]  Ob ustavljeni aplikaciji ustvari nešifrirano varnostno kopijo.\nBrez poti odpre okno za izbiro datoteke.\n\n--restore [pot.zip prazna-mapa]  Pripravi kopijo v novi ločeni mapi OpenHACCP; ničesar ne prepiše.\nBrez poti odpre izbirni okni.");
             return 0;
         }
         bool backup = args.Length > 0 && args[0] == "--backup";
-        if ((!backup && args.Length != 0) || (backup && args.Length > 2)) { Console.Error.WriteLine("Neznana možnost. Uporabi --help."); return 2; }
+        bool restore = args.Length > 0 && args[0] == "--restore";
+        if ((!backup && !restore && args.Length != 0) || (backup && args.Length > 2) || (restore && args.Length != 1 && args.Length != 3)) { Console.Error.WriteLine("Neznana možnost. Uporabi --help."); return 2; }
         string local = Environment.GetEnvironmentVariable("LOCALAPPDATA");
         if (String.IsNullOrWhiteSpace(local)) local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
         string data = Path.Combine(local, "OpenHACCP");
@@ -27,6 +28,19 @@ internal static class Launcher
         Mutex mutex = null;
         try
         {
+            if (restore)
+            {
+                string source = args.Length == 3 ? args[1] : Restore.ChooseSource();
+                if (source == null) { Console.WriteLine("Obnova preklicana."); return 0; }
+                string parent = args.Length == 3 ? args[2] : Restore.ChooseParent();
+                if (parent == null) { Console.WriteLine("Obnova preklicana."); return 0; }
+                string target = Restore.ToNewDirectory(source, parent, data);
+                Console.WriteLine("Kopija je pripravljena v novi mapi: " + target);
+                Console.WriteLine("Obnova ni preverila vsebine ali pravilnosti zbirke. Preizkusi jo ločeno.");
+                Console.WriteLine("Za preizkus nastavi LOCALAPPDATA na " + Path.GetFullPath(parent) + " in nato zaženi OpenHACCP.exe.");
+                Console.WriteLine("Ne prepisuj obstoječih podatkov; preveri tudi novejši dnevnik izbrisov osebnih podatkov.");
+                return 0;
+            }
             if (backup && !Directory.Exists(data)) throw new IOException("Namestitev še ne obstaja; varnostne kopije ni mogoče ustvariti.");
             Directory.CreateDirectory(data);
             // One launcher per user's data directory, including during the first extraction.
