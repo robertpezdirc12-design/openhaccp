@@ -71,8 +71,21 @@ internal static class Restore
 
     private static string ReadSmall(ZipArchiveEntry entry, int max)
     {
-        if (entry.Length > max) throw new IOException("Podatki v kopiji niso veljavni.");
-        using (var reader = new StreamReader(entry.Open(), Encoding.UTF8, true)) return reader.ReadToEnd();
+        if (entry.Length < 0 || entry.Length > max) throw new IOException("Podatki v kopiji niso veljavni.");
+        using (var input = entry.Open())
+        using (var memory = new MemoryStream())
+        {
+            var buffer = new byte[1024];
+            int count;
+            while ((count = input.Read(buffer, 0, buffer.Length)) > 0)
+            {
+                if (memory.Length + count > max || memory.Length + count > entry.Length) throw new IOException("Podatki v kopiji niso veljavni.");
+                memory.Write(buffer, 0, count);
+            }
+            if (memory.Length != entry.Length) throw new IOException("Podatki v kopiji so nepopolni.");
+            memory.Position = 0;
+            using (var reader = new StreamReader(memory, Encoding.UTF8, true)) return reader.ReadToEnd();
+        }
     }
 
     private static long Validate(ZipArchive zip)
