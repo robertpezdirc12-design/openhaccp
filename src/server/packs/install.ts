@@ -122,9 +122,19 @@ export async function installCommonForAll(db: Db) {
     .where(sql<boolean>`not exists (select 1 from pack_install p where p.organization_id = s.organization_id and p.pack_key in ('sl_restaurant', 'sl_accommodation'))`)
     .where(sql<boolean>`(select count(*) from check_template t where t.organization_id = s.organization_id and t.key in (${sql.join(COMMON_TEMPLATE_KEYS)})) < ${COMMON_TEMPLATE_KEYS.length}`)
     .execute();
+  let installed = 0;
   for (const o of orgs) {
     const system: Actor = { kind: 'user', id: o.organization_id, userId: null, name: 'System', organizationId: o.organization_id, grants: [] };
-    await db.transaction().execute((tx) => installPack(tx, system, commonPack));
+    const didInstall = await db.transaction().execute(async (tx) => {
+      // Startup can overlap a user's install: recheck under the same per-organisation lock.
+      await sql`select pg_advisory_xact_lock(hashtext(${`haccp-pack:${o.organization_id}`}))`.execute(tx);
+      const selected = await tx.selectFrom('pack_install').select('id').where('organization_id', '=', o.organization_id)
+        .where('pack_key', 'in', ['sl_restaurant', 'sl_accommodation']).executeTakeFirst();
+      if (selected) return false;
+      await installPack(tx, system, commonPack);
+      return true;
+    });
+    if (didInstall) installed++;
   }
-  return orgs.length;
+  return installed;
 }
