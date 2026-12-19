@@ -74,7 +74,7 @@ export const packRoutes: FastifyPluginAsyncZod = async (app) => {
     requirePermission(actor, 'plan', 'write');
     const p = packByKey(req.params.key);
     if (!p) throw notFound('Paket');
-    if (p.key === 'sl_accommodation' && (req.body.businessType || req.body.equipment.length)) throw new Problem(400, 'invalid-accommodation-setup', 'Ta nastavitev ne dodaja živilskih naprav ali vrste obrata.');
+    if (p.key === 'sl_accommodation' && (req.body.businessType || req.body.equipment.length)) throw new Problem(400, 'invalid-accommodation-setup', 'Die Eingaben sind nicht gültig.', 'Diese Unterkunftseinrichtung fügt keine Lebensmittelgeräte oder Betriebsart hinzu.');
     const result = await db.transaction().execute((tx) => installPack(tx, actor, p, { ...req.body, language: req.uiLang }));
     await regenerateDue(db, actor.organizationId);
     return result;

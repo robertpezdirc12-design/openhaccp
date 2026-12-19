@@ -16,6 +16,7 @@ export const PROBLEM_TEXTS: readonly (readonly [string, string, string])[] = [
   ['Diese Funktion folgt in Kürze.', 'This feature is coming soon.', 'Ta funkcija prihaja kmalu.'],
   ['Konflikt mit vorhandenen Daten.', 'Conflict with existing data.', 'Skladnost s obstoječimi podatki.'],
   ['Die Eingaben sind nicht gültig.', 'The input is not valid.', 'Vnosi niso veljavni.'],
+  ['Diese Unterkunftseinrichtung fügt keine Lebensmittelgeräte oder Betriebsart hinzu.', 'This accommodation setup does not add food equipment or a business type.', 'Ta nastavitev nastanitve ne dodaja živilskih naprav ali vrste obrata.'],
   ['Diese Angaben kollidieren mit einem vorhandenen Eintrag.', 'This clashes with an existing entry.', 'Ti podatki se ujemajo z obstoječim vnosom.'],
   ['Darauf bauen noch andere Daten auf.', 'Other data still depends on this.', 'Na to se še vedno nanašajo drugi podatki.'],
   ['Da ist etwas schiefgegangen.', 'Something went wrong.', 'Nekaj je šlo narobe.'],
