@@ -174,6 +174,23 @@ export function inspectionDoc(d: ExportData, m: InspectionMeta): TableDoc {
     });
   }
 
+  if (d.staffTraining) {
+    sections.push({
+      heading: t('insp.training'),
+      note: t('insp.training.note'),
+      columns: [
+        { key: 'name', label: t('insp.col.name'), width: 0.18 },
+        { key: 'done', label: t('insp.training.done'), width: 0.12 },
+        { key: 'topics', label: t('insp.training.topics') },
+        { key: 'issuer', label: t('insp.training.issuer'), width: 0.16 },
+        { key: 'duration', label: t('insp.training.duration'), width: 0.09 },
+        { key: 'next', label: t('insp.training.next'), width: 0.12 },
+      ],
+      rows: d.staffTraining.map((r) => ({ name: r.name, done: formatDate(r.doneOn, lang === 'sl' ? 'sl' : 'de'), topics: r.topics ?? '', issuer: r.issuer ?? '', duration: r.durationMinutes === null ? '' : String(r.durationMinutes), next: r.nextDueOn ? formatDate(r.nextDueOn, lang === 'sl' ? 'sl' : 'de') : '' })),
+      empty: t('insp.training.empty'),
+    });
+  }
+
   if (d.allergens) {
     sections.push({
       heading: t('insp.allergens'),

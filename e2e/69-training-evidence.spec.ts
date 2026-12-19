@@ -1,0 +1,31 @@
+import { expect, test } from '@playwright/test';
+import { signIn } from './helpers.ts';
+
+test('other training: edit a manual reminder and opt into the private PDF appendix', async ({ page }) => {
+  await signIn(page);
+  await page.request.put('/api/v1/language', { data: { language: 'de' } });
+  const person = await page.request.post('/api/v1/staff', { data: { firstName: 'Maja', lastName: 'Usposabljanje', kitchenRole: 'helper' } });
+  expect(person.status()).toBe(201);
+  const id = (await person.json()).personId;
+  const record = await page.request.post(`/api/v1/staff/${id}/records`, { data: { kind: 'other_training', doneOn: '2020-01-01', nextDueOn: '2021-01-01', topics: 'Higiena živil' } });
+  expect(record.status()).toBe(201);
+  await page.goto('/app/team');
+  await page.getByRole('button', { name: /Maja Usposabljanje/ }).click();
+  const sheet = page.getByRole('dialog', { name: 'Maja Usposabljanje' });
+  const row = sheet.locator('li', { hasText: 'Higiena živil' });
+  await row.getByRole('button', { name: 'Termin bearbeiten' }).click();
+  await row.getByLabel('Nächste fällig am (optional)').fill('');
+  await row.getByRole('button', { name: 'Speichern' }).click();
+  await expect(row.getByRole('button', { name: 'Termin bearbeiten' })).toBeVisible();
+  const records = await (await page.request.get(`/api/v1/staff/${id}/records`)).json();
+  expect(records[0].nextDueOn).toBeNull();
+  await page.goto('/app/export');
+  const include = page.getByRole('checkbox', { name: 'Weitere Schulungsnachweise im PDF (persönliche Daten)' });
+  await expect(include).not.toBeChecked();
+  await include.check();
+  const pdf = page.waitForResponse((response) => response.url().endsWith('/exports/inspection.pdf') && response.request().method() === 'POST');
+  await page.getByRole('button', { name: 'Kontroll-PDF erstellen' }).click();
+  const response = await pdf;
+  expect(response.status()).toBe(200);
+  expect(response.request().postDataJSON()).toMatchObject({ includeStaffTraining: true, language: 'de' });
+});

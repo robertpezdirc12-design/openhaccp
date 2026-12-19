@@ -20,6 +20,7 @@ export interface ExportScope {
   to: string;
   templateIds?: string[] | null;
   includeStaff: boolean;
+  includeStaffTraining?: boolean;
   includeAllergens?: boolean;
   includeConcept?: boolean;
   /** One site only; null or missing = every site (the PDF then has one section per site). */
@@ -332,6 +333,20 @@ export async function loadExport(db: Db, organizationId: string, scope: ExportSc
     staff = people.map((p) => ({ name: personLabel(p), records: kindStates(records.filter((r) => r.person_id === p.id), settings, today) }));
   }
 
+  // This opt-in contains personal details. It covers active staff across the organisation,
+  // regardless of the selected site or check-entry date range; file contents and notes are not exported.
+  let staffTraining: { name: string; doneOn: string; nextDueOn: string | null; topics: string | null; issuer: string | null; durationMinutes: number | null }[] | null = null;
+  if (scope.includeStaffTraining) {
+    const records = await db.selectFrom('staff_record as r')
+      .innerJoin('person as p', 'p.id', 'r.person_id')
+      .select(['p.first_name', 'p.last_name', 'p.initials', 'p.anonymised_at', 'r.done_on', 'r.next_due_on', 'r.topics', 'r.issuer', 'r.duration_minutes'])
+      .where('r.organization_id', '=', organizationId).where('p.organization_id', '=', organizationId)
+      .where('r.kind', '=', 'other_training').where('p.is_staff', '=', true).where('p.staff_active', '=', true)
+      .where('p.status', '=', 'active').where('p.anonymised_at', 'is', null)
+      .orderBy('p.last_name').orderBy('p.first_name').orderBy('r.done_on', 'desc').orderBy('r.id').execute();
+    staffTraining = records.map((r) => ({ name: personLabel(r), doneOn: r.done_on, nextDueOn: r.next_due_on, topics: r.topics, issuer: r.issuer, durationMinutes: r.duration_minutes }));
+  }
+
   const today = scope.includeAllergens || scope.includeConcept ? await orgDay(db, organizationId) : null;
   let allergens: { name: string; contains: string[]; validFrom: string | null; available: boolean }[] | null = null;
   if (scope.includeAllergens) {
@@ -369,6 +384,7 @@ export async function loadExport(db: Db, organizationId: string, scope: ExportSc
     sensorAlarms,
     closedDays,
     staff,
+    staffTraining,
     allergens,
     concept,
     chain,

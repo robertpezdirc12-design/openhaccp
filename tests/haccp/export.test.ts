@@ -94,6 +94,36 @@ describe('inspector PDF', () => {
     }
   });
 
+  it('includes other training only by explicit choice, without notes or files, with separate staff permission', async () => {
+    const today = await orgToday(ctx.db, k.org);
+    const future = addDays(today, 365);
+    const response = await k.as('lead').post(`/staff/${k.persons.cook}/records`, { kind: 'other_training', doneOn: today, nextDueOn: future, topics: 'Higiena živil', issuer: 'Izvajalec', durationMinutes: 90, note: 'PRIVATE NOTE' });
+    expect(response.status).toBe(201);
+    await k.as('lead').post(`/staff/${k.persons.staff}/records`, { kind: 'other_training', doneOn: today, topics: 'Inactive training' });
+    await ctx.db.updateTable('person').set({ staff_active: false }).where('id', '=', k.persons.staff).execute();
+    const base = { ...NOV, includeStaff: false, siteId: null };
+    const no = await loadExport(ctx.db, k.org, base, 'sl');
+    expect(no.staffTraining).toBeNull();
+    const yes = await loadExport(ctx.db, k.org, { ...base, includeStaffTraining: true }, 'sl');
+    expect(yes.staffTraining).toHaveLength(1);
+    expect(yes.staffTraining![0]).toMatchObject({ topics: 'Higiena živil', issuer: 'Izvajalec', doneOn: today, nextDueOn: future, durationMinutes: 90 });
+    const rendered = JSON.stringify(inspectionDoc(yes, { number: '1', createdAt: new Date(), createdBy: 'Test', lang: 'sl' }));
+    expect(rendered).toContain('Higiena živil');
+    expect(rendered).toContain('Druga evidentirana usposabljanja');
+    expect(rendered).not.toContain('PRIVATE NOTE');
+    expect(rendered).not.toContain('Inactive training');
+    const pdf = await ctx.app.inject({ method: 'POST', url: '/api/v1/exports/inspection.pdf', headers: { cookie: k.cookies.owner }, payload: { ...base, includeStaffTraining: true, language: 'sl' } });
+    expect(pdf.statusCode).toBe(200);
+    const audit = await ctx.db.selectFrom('audit_event').select('diff').where('action', '=', 'export.inspector_pdf').orderBy('at', 'desc').executeTakeFirstOrThrow();
+    expect(audit.diff).toMatchObject({ includeStaffTraining: true });
+    const role = await ctx.db.insertInto('role').values({ organization_id: k.org, builtin_key: null, name: 'Export only', permissions: { exports: 'read', staff: 'none' } }).returning('id').executeTakeFirstOrThrow();
+    await ctx.db.updateTable('role_grant').set({ role_id: role.id }).where('user_id', '=', k.users.reader).execute();
+    const without = await ctx.app.inject({ method: 'POST', url: '/api/v1/exports/inspection.pdf', headers: { cookie: k.cookies.reader }, payload: base });
+    expect(without.statusCode).toBe(200);
+    const forbidden = await ctx.app.inject({ method: 'POST', url: '/api/v1/exports/inspection.pdf', headers: { cookie: k.cookies.reader }, payload: { ...base, includeStaffTraining: true } });
+    expect(forbidden.statusCode).toBe(403);
+  });
+
   it('localizes Slovenian exports without changing historical entries or free text', async () => {
     const before = await ctx.db.selectFrom('check_entry').select(['id', 'values', 'hash']).where('organization_id', '=', k.org).orderBy('seq').execute();
     const data = await loadExport(ctx.db, k.org, { ...NOV, includeStaff: false }, 'sl');

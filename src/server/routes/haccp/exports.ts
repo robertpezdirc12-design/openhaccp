@@ -117,6 +117,7 @@ export const exportRoutes: FastifyPluginAsyncZod = async (app) => {
   app.post('/exports/inspection.pdf', { schema: { tags, summary: 'Kontroll-PDF für einen Zeitraum (höchstens 366 Tage)', body: inspectionExportRequest } }, async (req, reply) => {
     const actor = requireActor(req);
     requirePermission(actor, 'exports', 'read');
+    if (req.body.includeStaffTraining) requirePermission(actor, 'staff', 'read');
     await checkTemplates(actor.organizationId, req.body.templateIds);
     await checkSite(actor.organizationId, req.body.siteId);
     // German unless English is asked for: the record is for the food inspector (suite-landing-mcp-english, L5).
