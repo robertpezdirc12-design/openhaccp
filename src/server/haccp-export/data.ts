@@ -4,6 +4,7 @@ import { verifyChain, type ChainVerification } from '../haccp/chain.ts';
 import { addDays, localDay, orgDay, orgTimeZone, zonedInstant } from '../haccp/due.ts';
 import { entriesInRange, type RangeEntry } from '../haccp/query.ts';
 import { kindStates, type KindState } from '../haccp/staffDue.ts';
+import { allergenSet } from '../../shared/haccp/allergens.ts';
 import type { EvaluationCheck, Field, TemplateDefinition } from '../../shared/haccp/fields.ts';
 import { formatDate, initialsOf, personLabel } from '../../shared/haccp/format.ts';
 import { ALLERGEN, ALLERGENS, BUSINESS_TYPE, CAPTURE_MODE, WEEKDAY } from '../../shared/haccp/labels.ts';
@@ -177,7 +178,7 @@ export async function loadExport(db: Db, organizationId: string, scope: ExportSc
   const org = await db
     .selectFrom('organization')
     .leftJoin('haccp_settings as s', 's.organization_id', 'organization.id')
-    .select(['organization.name', 'organization.street', 'organization.postal_code', 'organization.city', 'organization.is_demo', 's.business_type'])
+    .select(['organization.name', 'organization.street', 'organization.postal_code', 'organization.city', 'organization.is_demo', 's.business_type', 's.allergen_jurisdiction'])
     .where('organization.id', '=', organizationId)
     .executeTakeFirstOrThrow();
   const address = [org.street, [org.postal_code, org.city].filter(Boolean).join(' ')].filter(Boolean).join(', ') || null;
@@ -331,30 +332,34 @@ export async function loadExport(db: Db, organizationId: string, scope: ExportSc
     staff = people.map((p) => ({ name: personLabel(p), records: kindStates(records.filter((r) => r.person_id === p.id), settings, today) }));
   }
 
-  let allergens: { name: string; contains: string[]; validFrom: string }[] | null = null;
+  const today = scope.includeAllergens || scope.includeConcept ? await orgDay(db, organizationId) : null;
+  let allergens: { name: string; contains: string[]; validFrom: string | null; available: boolean }[] | null = null;
   if (scope.includeAllergens) {
-    const dishes = await db
-      .selectFrom('dish as d')
-      .innerJoin('dish_version as v', (j) => j.onRef('v.dish_id', '=', 'd.id').onRef('v.version', '=', 'd.current_version'))
-      .select(['d.name', 'v.allergens', 'v.valid_from'])
-      .where('d.organization_id', '=', organizationId)
-      .where('d.archived_at', 'is', null)
-      .orderBy('d.position')
-      .orderBy('d.name')
-      .execute();
-    allergens = dishes.map((d) => ({ name: d.name, contains: ALLERGENS.filter((k) => (d.allergens as Record<string, { contains: boolean }>)[k]?.contains).map((k) => labelIn(lang, 'allergen', ALLERGEN, k)), validFrom: formatDate(d.valid_from, lang === 'sl' ? 'sl' : 'de') }));
+    const dishes = await db.selectFrom('dish').select(['id', 'name']).where('organization_id', '=', organizationId)
+      .where('archived_at', 'is', null).orderBy('position').orderBy('name').execute();
+    const versions = dishes.length ? await db.selectFrom('dish_version').select(['dish_id', 'allergens', 'valid_from', 'version'])
+      .where('organization_id', '=', organizationId).where('dish_id', 'in', dishes.map((d) => d.id))
+      .where('valid_from', '<=', today!).orderBy('version', 'desc').execute() : [];
+    const current = new Map<string, typeof versions[number]>();
+    for (const version of versions) if (!current.has(version.dish_id)) current.set(version.dish_id, version);
+    allergens = dishes.map((dish) => {
+      const v = current.get(dish.id);
+      const parsed = allergenSet.safeParse(v?.allergens);
+      if (!v || !parsed.success) return { name: dish.name, contains: [], validFrom: null, available: false };
+      return { name: dish.name, contains: ALLERGENS.filter((k) => parsed.data[k].contains).map((k) => labelIn(lang, 'allergen', ALLERGEN, k)), validFrom: formatDate(v.valid_from, lang === 'sl' ? 'sl' : 'de'), available: true };
+    });
   }
 
   let concept: { version: number; validFrom: string; releasedAt: string } | null | undefined;
   if (scope.includeConcept) {
-    const c = await db.selectFrom('haccp_concept_version').select(['version', 'valid_from', 'released_at']).where('organization_id', '=', organizationId).where('status', '=', 'released').orderBy('version', 'desc').limit(1).executeTakeFirst();
+    const c = await db.selectFrom('haccp_concept_version').select(['version', 'valid_from', 'released_at']).where('organization_id', '=', organizationId).where('status', '=', 'released').where('valid_from', '<=', today!).orderBy('valid_from', 'desc').orderBy('version', 'desc').limit(1).executeTakeFirst();
     concept = c ? { version: c.version, validFrom: formatDate(c.valid_from!, lang === 'sl' ? 'sl' : 'de'), releasedAt: dateTime(c.released_at!, tz, lang) } : null;
   }
 
   const chain: ChainVerification = await verifyChain(db, organizationId);
   return {
     timeZone: tz,
-    org: { name: org.name, address, businessType: org.business_type ? labelIn(lang, 'businessType', BUSINESS_TYPE, org.business_type) : null, demo: org.is_demo },
+    org: { name: org.name, address, allergenJurisdiction: org.allergen_jurisdiction, businessType: org.business_type ? labelIn(lang, 'businessType', BUSINESS_TYPE, org.business_type) : null, demo: org.is_demo },
     scope,
     sites,
     templates,

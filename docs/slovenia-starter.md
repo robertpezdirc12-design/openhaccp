@@ -73,3 +73,9 @@ Urejevalnik HACCP načrta ponuja neobvezne nazive posameznih korakov, na primer 
 ### Nove predloge po izbiri slovenskega paketa
 
 Če je obrat kdaj izrecno namestil slovenski restavracijski ali nastanitveni paket, urejevalnik novih predlog privzeto ne dodeli nemškega temperaturnega profila in začne z razporedom **na zahtevo**. To velja neodvisno od jezika in ne spreminja že shranjenih predlog. Uporabnik lahko nastavitve spremeni, a mora preveriti vir in primernost vseh ročno izbranih profilov, temperaturnih mej, razporeda in ukrepov; »na zahtevo« ni samodejni opomnik in ni nujno primerna pogostost. Obrati brez izbire slovenskega paketa ohranijo prejšnje privzete nastavitve.
+
+### Inšpekcijski izvoz in kadrovski del
+
+Kadrovski razdelek uporablja nemške vrste dokazil in izračune IfSG/LMHV, tudi če je jezik slovenski. Stanja ne preverjajo slovenskih zahtev; dokazila, usposabljanja in zdravstvene zahteve za dejanske naloge zaposlenih je treba določiti in preveriti posebej. Opozorilo je prikazano tudi v inšpekcijskem PDF in javnem pregledu.
+
+Inšpekcijski PDF ob izbranem delu za alergene prikazuje trenutno veljavne podatke, ne prihodnjih sprememb; za jed brez veljavnih ali popolnih podatkov izrecno navede neznane podatke, ne pa odsotnosti alergenov. Pravno opozorilo uporablja izrecno izbrano državo alergenov, ne jezika. PDF ni nadomestilo za zahtevano informiranje gostov ob predstavitvi ponudbe. Prikazana različica koncepta je trenutno veljavna, ne prihodnja; razdelek je povzetek, ne celoten načrt. Izvoz ni potrdilo skladnosti.

@@ -1,5 +1,6 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { addDays } from '../../src/shared/dates.ts';
+import { loadExport } from '../../src/server/haccp-export/data.ts';
 import { orgToday } from '../../src/server/tenant.ts';
 import { reset, testApp } from '../helpers.ts';
 import { haccpOrg } from './fixtures.ts';
@@ -63,6 +64,8 @@ describe('HACCP concept', () => {
 
     const o = (await k.as('reader').get('/haccp/concept')).body;
     expect(o.current.version).toBe(1);
+    const exported = await loadExport(ctx.db, k.org, { from: today, to: today, includeStaff: false, includeConcept: true });
+    expect(exported.concept?.version).toBe(1);
     expect(o.draft).toBeNull();
     expect(o.versions.map((v: { version: number; validUntil: string | null }) => [v.version, v.validUntil])).toEqual([[2, null], [1, addDays(from, -1)]]);
     const audit = await ctx.db.selectFrom('audit_event').select('action').where('action', 'like', 'haccp_concept.%').execute();

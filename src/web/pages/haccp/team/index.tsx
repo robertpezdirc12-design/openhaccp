@@ -79,6 +79,7 @@ export function TeamPage({ me }: { me: Me }) {
         intro={tx('haccp.team.intro')}
         actions={canWrite && <button className="btn btn-primary" onClick={() => setCreating(true)}><Plus size={18} aria-hidden /> {tx('haccp.team.new')}</button>}
       />
+      <p className="alert alert-warn">{tx('haccp.team.jurisdictionWarning')}</p>
       <div className="toolbar">
         <label className="search">
           <Search size={16} aria-hidden />

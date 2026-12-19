@@ -199,6 +199,7 @@ export function InspectPage() {
       {v.staff && (
         <section className="section" aria-labelledby="ins-staff">
           <h2 id="ins-staff">{tx('haccp.ins.staff')}</h2>
+          <p className="hint">{tx('haccp.team.jurisdictionWarning')}</p>
           <div className="table-wrap">
             <table className="table ins-table">
               <thead><tr><th>{tx('haccp.common.name')}</th>{v.staff[0]?.records.map((r) => <th key={r.kind}>{r.kind}</th>)}</tr></thead>

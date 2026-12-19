@@ -177,9 +177,9 @@ export function inspectionDoc(d: ExportData, m: InspectionMeta): TableDoc {
   if (d.allergens) {
     sections.push({
       heading: t('insp.allergens'),
-      note: t('insp.allergens.note'),
+      note: t(d.org.allergenJurisdiction === 'DE' ? 'insp.allergens.note' : d.org.allergenJurisdiction === 'SI' ? 'insp.allergens.note.si' : 'insp.allergens.note.unset'),
       columns: [{ key: 'name', label: t('insp.col.dish'), width: 0.3 }, { key: 'contains', label: t('insp.col.contains') }, { key: 'from', label: t('insp.col.validFrom'), width: 0.12 }],
-      rows: d.allergens.map((a) => ({ name: a.name, contains: a.contains.join(', ') || t('insp.allergens.none'), from: a.validFrom })),
+      rows: d.allergens.map((a) => ({ name: a.name, contains: a.available ? (a.contains.join(', ') || t('insp.allergens.none')) : t('insp.allergens.unknown'), from: a.validFrom ?? '' })),
       empty: t('insp.empty.dishes'),
     });
   }

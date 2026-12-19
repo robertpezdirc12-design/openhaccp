@@ -1,3 +1,6 @@
+import { addDays } from '../../src/shared/dates.ts';
+import { ALLERGENS } from '../../src/shared/haccp/labels.ts';
+import { orgToday } from '../../src/server/tenant.ts';
 import { createHash } from 'node:crypto';
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { recordEntry } from '../../src/server/haccp/entries.ts';
@@ -69,6 +72,26 @@ describe('inspector PDF', () => {
     expect(text).toContain('Nachweise des Teams');
     expect(text).not.toContain('2026-12-02');
     expect(doc.footer).toContain('Export 2026-0009');
+  });
+
+  it('uses currently valid allergens, labels unknown dishes, and chooses legal context independently of language', async () => {
+    const today = await orgToday(ctx.db, k.org);
+    const set = (milk: boolean) => Object.fromEntries(ALLERGENS.map((key) => [key, key === 'milk' && milk ? { contains: true, source: 'Milk' } : { contains: false }]));
+    const dish = (await k.as('owner').post('/allergens/dishes', { name: 'Today', validFrom: today, allergens: set(true) })).body.dish;
+    expect((await k.as('owner').post(`/allergens/dishes/${dish.id}/versions`, { validFrom: addDays(today, 3), allergens: set(false) })).status).toBe(201);
+    expect((await k.as('owner').post('/allergens/dishes', { name: 'Future', validFrom: addDays(today, 3), allergens: set(false) })).status).toBe(201);
+    for (const jurisdiction of [null, 'SI', 'DE'] as const) {
+      await ctx.db.updateTable('haccp_settings').set({ allergen_jurisdiction: jurisdiction }).where('organization_id', '=', k.org).execute();
+      const data = await loadExport(ctx.db, k.org, { ...NOV, includeStaff: true, includeAllergens: true }, 'sl');
+      expect(data.allergens?.find((a) => a.name === 'Today')).toMatchObject({ available: true, contains: ['Mleko'] });
+      expect(data.allergens?.find((a) => a.name === 'Future')).toMatchObject({ available: false, contains: [] });
+      const rendered = JSON.stringify(inspectionDoc(data, { number: '1', createdAt: new Date(), createdBy: 'Test', lang: 'sl' }));
+      expect(rendered).toContain('Ni veljavnih ali popolnih podatkov');
+      expect(rendered).toContain('nemških predpisih');
+      if (jurisdiction === 'SI') expect(rendered).toContain('slovenska Uredba o informacijah');
+      if (jurisdiction === null) expect(rendered).toContain('Država ni izbrana');
+      if (jurisdiction === 'DE') expect(rendered).toContain('LMIDV');
+    }
   });
 
   it('localizes Slovenian exports without changing historical entries or free text', async () => {
