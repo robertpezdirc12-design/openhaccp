@@ -6,7 +6,7 @@ import { slRestaurantPack } from '../src/server/packs/sl-restaurant.ts';
 
 describe('opt-in Slovenian restaurant starter', () => {
   it('offers event-specific seasonal and field controls without default limits or automatic schedules', () => {
-    const keys = ['sl_sezonski_zagon', 'sl_teren_priprava', 'sl_teren_prevoz', 'sl_teren_zakljucek'];
+    const keys = ['sl_sezonski_zagon', 'sl_teren_priprava', 'sl_teren_prevoz', 'sl_teren_spremljanje', 'sl_teren_zakljucek', 'sl_sezonski_zakljucek'];
     for (const key of keys) {
       const template = packTemplate('sl_restaurant', key);
       expect(template).not.toBeNull();

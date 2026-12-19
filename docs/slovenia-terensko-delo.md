@@ -10,6 +10,19 @@ Delovni pripomoček za nosilca živilske dejavnosti, ne celovit HACCP načrt ali
 4. Določite varne postopke za prekinitev dejavnosti in sezonski zagon, dobavitelje in sledljivost, čiščenje, škodljivce, vodo, ravnanje z odpadki, osebno higieno, usposobljenost, preverjanje meril in termometrov ter ravnanje ob izpadu vode ali elektrike.
 5. Zagotovite zahtevane informacije o alergenih v dejanski ponudbi in obvladovanje navzkrižnega stika. Uredba RS za obrate javne prehrane zahteva navedbo alergenov najmanj na enem mestu predstavitve ponudbe jedi; izvoz iz aplikacije sam ne dokazuje, da so informacije gostom dejansko dostopne.
 
+## Izhodišča za analizo nevarnosti
+
+To so primeri vprašanj za analizo, **ne vnaprej določene KKT, zakonske meje ali popoln seznam**. Uporabite samo postopke, ki jih res izvajate, in dodajte svoje. Pri vsakem določite nosilca, merilo, način spremljanja, odgovornega, ukrep in način preverjanja.
+
+| Dejanski korak | Primer nevarnosti ali vprašanja | Izhodišče za ukrep |
+| --- | --- | --- |
+| Prevzem in skladiščenje | Prekinjena hladna veriga, pretečen rok uporabe, neznan izvor ali poškodovana embalaža | Sprejemna merila, ločitev, preverjanje in sledljivost; zavrnitev ali izolacija, kadar je potrebna. |
+| Surovine in priprava | Prenos mikroorganizmov s surovega na pripravljeno živilo; navzkrižni stik z alergeni | Ločevanje živil, pripomočkov in delovnih korakov; umivanje rok in ustrezno čiščenje. |
+| Toplotna obdelava, ohlajanje ali pogrevanje | Nezadosten postopek, predolgo zadrževanje v neprimernih razmerah | Določiti ustrezno merilo, mesto in čas meritve ter dejanske ukrepe ob odstopanju. |
+| Prevoz na lokacijo | Neustrezni časi ali temperature, kontaminacija in izguba podatkov o serijah | Primerna embalaža in oprema, ločevanje, spremljanje ter povezava pošiljke z dogodkom. |
+| Priprava in strežba na terenu | Neprimerna voda, pomanjkljiva higiena rok, vremenski vplivi, žuželke, neustrezen prikaz alergenov | Predhodno preverjanje in ustrezna ureditev terena; začetek ali nadaljevanje le, če so pogoji primerni. |
+| Ostanki in zaključek | Neznani pogoji hranjenja ali neustrezno ravnanje z ostanki in odpadki | Posamezno ovrednotenje in dokumentirano ravnanje, čiščenje, pravilno zbiranje odpadkov. |
+
 ## Vsak teren ali dogodek
 
 - Pred odhodom preverite lokacijo, dogovorjene odgovornosti, primerne površine in opremo, zaščito živil, hlajenje oziroma gretje, vir vode, umivanje rok, sanitarije, čiščenje in ravnanje z odpadno vodo ter odpadki. Preverite, katere zahteve priloge II Uredbe 852/2004 veljajo za konkretno postavitev; niso vse zahteve pogojene z besedilom te predloge.
@@ -19,9 +32,9 @@ Delovni pripomoček za nosilca živilske dejavnosti, ne celovit HACCP načrt ali
 
 ## V aplikaciji
 
-Izrecno izberite slovenski osnutek za restavracijo/bar. Če ga že uporabljate, ga lahko ponovno namestite: dodajo se samo manjkajoče predloge; že nameščene predloge, njihovi popravki in zgodovina se ne prepišejo. Pri ponovni namestitvi preverite tudi nastavitev vrste dejavnosti in že aktivne kontrole. Pod **Načrt → Predloge** poiščite »Sezonski zagon kuhinje« in tri predloge »Terenski dogodek«, jih prilagodite ali izključite, če ne ustrezajo. Predloge so začetno na zahtevo, zato **ne ustvarjajo opomnikov**. Roki hrambe so tehnična privzeta nastavitev, ne pravno določeni roki.
+Izrecno izberite slovenski osnutek za restavracijo/bar. Če ga že uporabljate, ga lahko ponovno namestite: dodajo se samo manjkajoče predloge; že nameščene predloge, njihovi popravki in zgodovina se ne prepišejo. Pri ponovni namestitvi preverite tudi nastavitev vrste dejavnosti in že aktivne kontrole. Pod **Načrt → Predloge** poiščite »Sezonski zagon kuhinje«, »Sezonska zaustavitev kuhinje« in štiri predloge »Terenski dogodek«, jih prilagodite ali izključite, če ne ustrezajo. Predloge so začetno na zahtevo, zato **ne ustvarjajo opomnikov**. Roki hrambe so tehnična privzeta nastavitev, ne pravno določeni roki.
 
-V **HACCP načrtu** ustvarite in strokovno izpolnite ločene dejanske poti in nevarnosti. Kontrole priprave, toplotne obdelave, ohlajanja, pogrevanja in prevoza po potrebi uporabite skupaj s terenskimi kontrolami. Predloga prevoza beleži en par meritev in ne zagotavlja neprekinjenega temperaturnega nadzora. Osebje potrebuje dostop do predlog in podatkov na lokaciji; aplikacija sama ne zagotavlja delovanja brez omrežja na oddaljeni napravi. Vnaprej pripravite varen rezervni način beleženja in naknaden vnos po postopku obrata.
+V **HACCP načrtu** ustvarite in strokovno izpolnite ločene dejanske poti in nevarnosti. Kontrole priprave, toplotne obdelave, ohlajanja, pogrevanja in prevoza po potrebi uporabite skupaj s terenskimi kontrolami. Predloga prevoza beleži en par meritev, spremljanje na terenu pa eno točko; nobena ne zagotavlja neprekinjenega temperaturnega nadzora. Za vsako potrebno točko in serijo izdelajte ločen zapis. Osebje potrebuje dostop do predlog in podatkov na lokaciji; aplikacija sama ne zagotavlja delovanja brez omrežja na oddaljeni napravi. Vnaprej pripravite varen rezervni način beleženja in naknaden vnos po postopku obrata.
 
 ## Viri za preverjanje
 

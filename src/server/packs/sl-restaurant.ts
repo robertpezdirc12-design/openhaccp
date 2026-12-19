@@ -13,7 +13,7 @@ const checklist = (key: string, name: string, intro: string, fields: PackTemplat
 
 /** Explicit opt-in; never replaces existing templates, values, profiles or the German trade pack. */
 export const slRestaurantPack: Pack = {
-  key: 'sl_restaurant', version: '2026.12.3', label: 'Slovenija: restavracija ali bar (osnutek)',
+  key: 'sl_restaurant', version: '2026.12.4', label: 'Slovenija: restavracija ali bar (osnutek)',
   description: 'Izhodiščne kontrole, ki jih mora obrat strokovno prilagoditi. Ni potrdilo o skladnosti.',
   equipmentSuggestions: [], conceptStarter: [],
   templates: [
@@ -153,6 +153,26 @@ export const slRestaurantPack: Pack = {
       yes('oprema', 'Vozilo in oprema ustrezata načrtu'),
       yes('merilo', 'Čas in potrebne meritve ustrezajo merilom za pošiljko'),
     ], HYGIENE, 'Uredba (ES) 852/2004, priloga II, poglavje IV in druge uporabne določbe.'),
+    checklist('sl_teren_spremljanje', 'Terenski dogodek: spremljanje živila', 'Za posamezno živilo, serijo in točko primerjaj čas in meritve z načrtom. Ob več potrebnih meritvah naredi več zapisov.', [
+      { key: 'dogodek', type: 'text', label: 'Dogodek in lokacija', required: true, maxLength: 300 },
+      { key: 'serija', type: 'text', label: 'Jed ali serija', required: true, maxLength: 300 },
+      { key: 'postopek', type: 'text', label: 'Postopek in mesto spremljanja ali meritve', required: true, maxLength: 300 },
+      { key: 'datum', type: 'date', label: 'Datum spremljanja', required: true },
+      { key: 'cas', type: 'time', label: 'Čas spremljanja', required: true },
+      { key: 'temperatura', type: 'temperature', label: 'Temperatura, kadar je potrebna' },
+      { key: 'trajanje', type: 'text', label: 'Trajanje ali druga opažanja, kadar so pomembna', maxLength: 300 },
+      yes('locitev', 'Živilo je ustrezno zaščiteno in ločeno'),
+      yes('merilo', 'Spremljanje in potrebne meritve ustrezajo merilom iz načrta'),
+    ], HYGIENE, 'Uredba (ES) 852/2004, člen 5 in priloga II; konkretna merila določi obrat.'),
+    checklist('sl_sezonski_zakljucek', 'Sezonska zaustavitev kuhinje', 'Ob koncu sezone evidentiraj dejansko ravnanje. Varnosti zalog in opreme za naslednjo sezono zapis sam ne potrjuje.', [
+      { key: 'obrat', type: 'text', label: 'Obrat ali območje', required: true, maxLength: 120 },
+      { key: 'zaloge', type: 'text', label: 'Ravnanje z živili in zalogami', required: true, maxLength: 1000 },
+      yes('zivila', 'Živila in zaloge so obravnavani po načrtu in dejanskih pogojih'),
+      yes('ciscenje', 'Čiščenje in po potrebi razkuževanje sta izvedena po načrtu'),
+      yes('oprema', 'Oprema je varno zaustavljena oziroma vzdrževana po navodilih'),
+      yes('skodljivci', 'Prostori in zaloge so zaščiteni pred škodljivci'),
+      yes('merilo', 'Odstopanja in potrebni nadaljnji ukrepi so obravnavani in zabeleženi'),
+    ], HYGIENE, 'Uredba (ES) 852/2004, člen 5 in priloga II; preveri pogoje svojega obrata.'),
     checklist('sl_teren_zakljucek', 'Terenski dogodek: zaključek in ostanki', 'Po dogodku zabeleži dejansko ravnanje z živili in opremo. Varnosti ostankov ne predpostavljaj; nadaljnjo uporabo določi po načrtu in konkretnih okoliščinah.', [
       { key: 'dogodek', type: 'text', label: 'Dogodek in lokacija', required: true, maxLength: 300 },
       { key: 'ostanki', type: 'text', label: 'Živila ali serije in dejansko ravnanje z ostanki', required: true, maxLength: 1000 },
