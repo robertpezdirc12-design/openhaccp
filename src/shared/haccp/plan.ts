@@ -133,13 +133,14 @@ export const haccpSettings = z.object({
   onboardedAt: z.string().nullable(),
   lateGraceMinutes: z.number(),
   oralAllergenNotice: z.boolean(),
+  allergenJurisdiction: z.enum(['DE', 'SI']).nullable(),
   defaultSiteId: z.uuid().nullable(),
   updatedAt: z.string(),
   /** ETag for If-Match. */
   version: z.string(),
 });
 export type HaccpSettings = z.infer<typeof haccpSettings>;
-export const haccpSettingsPatch = z.object({ lateGraceMinutes: z.number().int().min(5).max(1440).optional(), oralAllergenNotice: z.boolean().optional(), defaultSiteId: z.uuid().optional() });
+export const haccpSettingsPatch = z.object({ lateGraceMinutes: z.number().int().min(5).max(1440).optional(), oralAllergenNotice: z.boolean().optional(), allergenJurisdiction: z.enum(['DE', 'SI']).nullable().optional(), defaultSiteId: z.uuid().optional() });
 
 /** Re-exported for forms that edit inline limits. */
 export { httpsUrl, legalBasis };

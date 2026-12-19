@@ -36,7 +36,7 @@ Ta pregled ni strokovna potrditev. Upoštevani so javno dostopni predpisi in pri
 | Temperatura in čas | Dodatne evidence za toplotno obdelavo, ohlajanje, toplo vzdrževanje, pogrevanje in prevoz; meritve in ročna presoja po načrtu. | Veljavne meje, mersko mesto, trajanje, pogostost in ukrepe glede na posamezno jed in postopek; predloge same ne presojajo vnesenih temperatur ali časa. |
 | Predpogojni programi | Kontrole čiščenja, škodljivcev, osebja, vode, usposabljanja, termometrov in odpadkov. | Pisne programe in dejansko izvajanje, sredstva, varnostne liste, izvajalce, dokazila in primerne roke hrambe. Vode in čiščenja za samo nastanitev paket ne vodi. |
 | Sledljivost in umik | Dobavitelji, kontrola prevzema, kontrola pripravljenosti in zapis posameznega dogodka umika/odpoklica. | Povezavo pošiljk, serij, dobaviteljev in prejemnikov ter pravočasno obveščanje pristojnih organov in potrošnikov, kadar je potrebno; aplikacija obvestil ne pošilja. |
-| Alergeni | Seznam jedi in izvoz obstoječega modula ter kontrolni seznam. | Preveriti vsako jed/pijačo in sestavino, prikaz v ponudbi ter zahteve RS. Obstoječi modul vsebuje tudi nemške podlage; jezik ni izbira zakonodaje. |
+| Alergeni | Seznam jedi, kontrolni seznam in izvoz s posebej izbrano državo za besedilo pravne podlage. | Preveriti vsako jed/pijačo in sestavino, prikaz v ponudbi ter zahteve RS; jezik ni izbira zakonodaje. |
 | Zaposleni in zdravje | Evidenca usposabljanja brez zdravstvenih podrobnosti in splošni kadrovski moduli. | Zakonske zahteve ter pravno podlago, omejitve dostopa in hrambo občutljivih zdravstvenih podatkov; generična kontrola ni zdravstvena izjava. |
 | Pregled in dokazi | Kontrole, odstopanja in izvoz; obstajajo koncepti z zgodovino. | Redne strokovne preglede, preverjanje dejanske izvedbe, zahtevana dokazila in posodobitev po spremembah. Sistem ne potrjuje skladnosti. |
 
@@ -53,3 +53,7 @@ Vnaprej izbrani PRP ni strokovna razvrstitev; za vsak korak preverite ustreznost
 ### Veljavnost podatkov o alergenih
 
 Za jed z zgolj prihodnjo prvo različico aplikacija ne prikazuje podatkov kot trenutno veljavnih ali kot »brez alergenov«. Taka jed ostane vidna tudi pri filtriranju z opozorilom, da je odgovor nepopoln; skupni PDF je do veljavnosti podatkov oziroma arhiviranja jedi blokiran. Če je prihodnji datum vnesen pomotoma, je trenutno treba jed arhivirati in ustvariti novo z veljavnim datumom; stare različice ostanejo v zgodovini arhivirane jedi. To ni nadomestilo za preverjanje dejanskih sestavin in pravilno obveščanje gostov.
+
+### Nastavitev države za alergene
+
+V **Načrt → Nastavitve → Država za informacije o alergenih** odgovorna oseba izrecno izbere Slovenijo, Nemčijo ali pusti neizbrano. Izbira je neodvisna od jezika in začetnega paketa, ker nobeno od tega ne dokazuje države obrata. Pri obstoječih in novih obratih je sprva neizbrana; predhodna nastavitev nemškega ustnega obvestila se ohrani, vendar se v PDF uporabi le pri izbrani Nemčiji. Slovenija uporabi sklic na slovensko uredbo; brez izbire PDF vsebuje samo splošno podlago EU in opozorilo, da je treba preveriti nacionalne zahteve. Izbira ne spremeni zgodovinskih ali že prenesenih dokumentov, ne spreminja nemških predlog in ne potrjuje skladnosti. PDF sam po sebi ne nadomesti obveznih informacij pri predstavitvi ponudbe.

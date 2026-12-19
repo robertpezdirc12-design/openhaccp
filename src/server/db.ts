@@ -436,6 +436,7 @@ export interface HaccpSettingsTable {
   ifsg_instruction_months: Generated<number>;
   lmhv_refresh_months: number | null;
   oral_allergen_notice: Generated<boolean>;
+  allergen_jurisdiction: 'DE' | 'SI' | null;
   default_site_id: string | null;
   daily_report_time: Generated<string>;
   reminder_minutes: Generated<number>;

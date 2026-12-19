@@ -170,11 +170,12 @@ export const allergenRoutes: FastifyPluginAsyncZod = async (app) => {
     const dishes = (await load(db, actor, { ids })).map((d) => d.dish);
     if (dishes.some((dish) => !dish.current)) throw new Problem(409, 'allergens-not-yet-valid', 'Für mindestens ein Gericht gibt es noch keine gültigen Allergenangaben.', 'Prüfe die Gültigkeitsdaten oder wähle nur Gerichte mit aktuell gültigen Angaben.');
     const validDishes = dishes.filter((dish): dish is typeof dish & { current: NonNullable<typeof dish.current> } => !!dish.current);
-    const org = await db.selectFrom('organization').leftJoin('haccp_settings as s', 's.organization_id', 'organization.id').select(['name', 'street', 'postal_code', 'city', 'is_demo', 's.oral_allergen_notice']).where('organization.id', '=', actor.organizationId).executeTakeFirstOrThrow();
+    const org = await db.selectFrom('organization').leftJoin('haccp_settings as s', 's.organization_id', 'organization.id').select(['name', 'street', 'postal_code', 'city', 'is_demo', 's.oral_allergen_notice', 's.allergen_jurisdiction']).where('organization.id', '=', actor.organizationId).executeTakeFirstOrThrow();
     const pdf = await renderAllergenSheet({
       org: [org.name, org.street, [org.postal_code, org.city].filter(Boolean).join(' ')].filter((l): l is string => !!l),
       asOf: await orgToday(db, actor.organizationId),
       oralNotice: !!org.oral_allergen_notice,
+      jurisdiction: org.allergen_jurisdiction ?? null,
       dishes: validDishes,
       demo: config.demoMode || org.is_demo,
       lang,

@@ -237,6 +237,20 @@ describe('closed days and settings', () => {
     expect((await k.as('owner').post('/plan/closed-days', { kind: 'weekly', weekday: 1 })).status).toBe(409);
   });
 
+  it('stores the explicit allergen jurisdiction independently of language, with an audited unset state', async () => {
+    expect((await k.as('owner').get('/plan/settings')).body.allergenJurisdiction).toBeNull();
+    expect((await k.as('owner').patch('/plan/settings', { allergenJurisdiction: 'SI', oralAllergenNotice: true })).body.allergenJurisdiction).toBe('SI');
+    await k.as('owner').put('/language', { language: 'de' });
+    expect((await k.as('owner').get('/plan/settings')).body.allergenJurisdiction).toBe('SI');
+    expect((await k.as('staff').patch('/plan/settings', { allergenJurisdiction: 'DE' })).status).toBe(403);
+    expect((await k.as('owner').patch('/plan/settings', { allergenJurisdiction: 'XY' })).status).toBe(400);
+    expect((await k.as('owner').patch('/plan/settings', { allergenJurisdiction: 'DE' })).body.allergenJurisdiction).toBe('DE');
+    const unset = await k.as('owner').patch('/plan/settings', { allergenJurisdiction: null });
+    expect(unset.body).toMatchObject({ allergenJurisdiction: null, oralAllergenNotice: true });
+    const audits = await auditRows('haccp_settings.updated');
+    expect(audits.map((a) => a.diff)).toEqual(expect.arrayContaining([expect.objectContaining({ allergen_jurisdiction: [null, 'SI'] }), expect.objectContaining({ allergen_jurisdiction: ['DE', null] })]));
+  });
+
   it('changes the late grace with audit; staff may not', async () => {
     const s = await k.as('owner').get('/plan/settings');
     expect(s.body.lateGraceMinutes).toBe(60);

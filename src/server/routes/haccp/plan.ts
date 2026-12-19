@@ -50,7 +50,7 @@ const profileDto = (r: Selectable<LimitProfileTable>) => ({ id: r.id, key: r.key
 const equipmentDto = (r: Selectable<EquipmentTable>, templateIds: string[]) => ({ id: r.id, name: r.name, kind: r.kind as z.infer<typeof equipment>['kind'], location: r.location, limitProfileKey: r.limit_profile_key, identifier: r.identifier, note: r.note, position: r.position, archivedAt: iso(r.archived_at), templateIds, siteId: r.site_id, areaId: r.area_id, updatedAt: r.updated_at.toISOString(), version: versionOf(r.updated_at) });
 const templateDto = (r: Selectable<CheckTemplateTable>, equipmentIds: string[]) => ({ id: r.id, key: r.key, name: r.name, category: r.category as z.infer<typeof templateDetail>['template']['category'], scope: r.scope, equipmentKinds: r.equipment_kinds, schedule: r.schedule as z.infer<typeof templateDetail>['template']['schedule'], currentVersion: r.current_version, retentionYears: r.retention_years, position: r.position, active: r.active, archivedAt: iso(r.archived_at), packKey: r.pack_key, equipmentIds, siteId: r.site_id, areaId: r.area_id, updatedAt: r.updated_at.toISOString(), version: versionOf(r.updated_at) });
 const closedDayDto = (r: Selectable<ClosedDayTable>) => ({ id: r.id, kind: r.kind, weekday: r.weekday, dateFrom: r.date_from, dateTo: r.date_to, reason: r.reason, siteId: r.site_id });
-const settingsDto = (r: Selectable<HaccpSettingsTable>) => ({ businessType: r.business_type, onboardedAt: iso(r.onboarded_at), lateGraceMinutes: r.late_grace_minutes, oralAllergenNotice: r.oral_allergen_notice, defaultSiteId: r.default_site_id, updatedAt: r.updated_at.toISOString(), version: versionOf(r.updated_at) });
+const settingsDto = (r: Selectable<HaccpSettingsTable>) => ({ businessType: r.business_type, onboardedAt: iso(r.onboarded_at), lateGraceMinutes: r.late_grace_minutes, oralAllergenNotice: r.oral_allergen_notice, allergenJurisdiction: r.allergen_jurisdiction, defaultSiteId: r.default_site_id, updatedAt: r.updated_at.toISOString(), version: versionOf(r.updated_at) });
 
 /** "Kühlschrank prüfen" → "kuehlschrank_pruefen": a stable key for a template created by hand. */
 function slug(name: string) {
@@ -525,7 +525,7 @@ export const planRoutes: FastifyPluginAsyncZod = async (app) => {
       const before = await tx.selectFrom('haccp_settings').selectAll().where('organization_id', '=', org).forUpdate().executeTakeFirstOrThrow();
       assertIfMatch(req, versionOf(before.updated_at));
       if (b.defaultSiteId) await assertSite(tx, org, b.defaultSiteId, 'defaultSiteId');
-      const values = { late_grace_minutes: b.lateGraceMinutes, oral_allergen_notice: b.oralAllergenNotice, default_site_id: b.defaultSiteId };
+      const values = { late_grace_minutes: b.lateGraceMinutes, oral_allergen_notice: b.oralAllergenNotice, allergen_jurisdiction: b.allergenJurisdiction, default_site_id: b.defaultSiteId };
       const diff = diffOf(before as unknown as Record<string, unknown>, values);
       if (Object.keys(diff).length) {
         await tx.updateTable('haccp_settings').set({ ...Object.fromEntries(Object.entries(values).filter(([, v]) => v !== undefined)), updated_at: new Date() }).where('organization_id', '=', org).execute();
