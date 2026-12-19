@@ -72,6 +72,42 @@ describe('HACCP concept', () => {
     expect(audit.map((a) => a.action)).toEqual(expect.arrayContaining(['haccp_concept.draft_saved', 'haccp_concept.released']));
   });
 
+  it('persists a separate process worklist with concurrency, permissions and draft lifetime', async () => {
+    const lead = k.as('lead');
+    const initial = await lead.get('/haccp/concept/draft/flow-selection');
+    expect(initial.status).toBe(200);
+    const worklist = initial.body;
+    const concept = (await lead.get('/haccp/concept')).body.draft;
+    expect(worklist).toMatchObject({ draftId: concept.id, selected: [], revision: 0 });
+    expect((await k.as('staff').put('/haccp/concept/draft/flow-selection', { ...worklist, selected: ['goods'] })).status).toBe(403);
+    expect((await lead.put('/haccp/concept/draft/flow-selection', { ...worklist, selected: ['invalid'] })).status).toBe(400);
+    expect((await lead.put('/haccp/concept/draft/flow-selection', { ...worklist, selected: ['goods', 'goods'] })).status).toBe(400);
+    const saved = await lead.put('/haccp/concept/draft/flow-selection', { ...worklist, selected: ['goods', 'cooking'] });
+    expect(saved.body).toMatchObject({ selected: ['goods', 'cooking'], revision: 1 });
+    expect((await lead.get('/haccp/concept/draft/flow-selection')).body).toEqual(saved.body);
+    expect((await lead.put('/haccp/concept/draft/flow-selection', { ...worklist, selected: ['transport'] })).status).toBe(412);
+    expect((await lead.put('/haccp/concept/draft/flow-selection', { ...saved.body, draftId: crypto.randomUUID() })).status).toBe(409);
+    // Selection updates do not bump the concept ETag or change its actual steps.
+    const after = (await lead.get('/haccp/concept')).body.draft;
+    expect(after.etag).toBe(concept.etag);
+    expect(after.steps).toEqual(concept.steps);
+    const ev = await ctx.db.selectFrom('audit_event').select('diff').where('entity_id', '=', concept.id).where('action', '=', 'haccp_concept.flow_selection_saved').executeTakeFirstOrThrow();
+    expect(ev.diff).toMatchObject({ selected: [[], ['goods', 'cooking']] });
+    expect((await save({ steps: [kuehlen] })).status).toBe(200);
+    expect((await lead.post('/haccp/concept/draft/release', { validFrom: today })).status).toBe(200);
+    const exported = await loadExport(ctx.db, k.org, { from: today, to: today, includeStaff: false, includeConcept: true });
+    expect(exported.concept?.version).toBe(concept.version);
+    expect(JSON.stringify(exported.concept)).not.toContain('goods');
+    expect((await lead.get('/haccp/concept')).body.current.steps.map((s: { processStep: string }) => s.processStep)).toEqual([kuehlen.processStep]);
+    expect(await ctx.db.selectFrom('haccp_concept_flow_selection').selectAll().where('concept_version_id', '=', concept.id).executeTakeFirst()).toBeUndefined();
+    expect((await lead.get('/haccp/concept/draft/flow-selection')).status).toBe(404);
+    const next = (await lead.post('/haccp/concept/draft', { from: 'current' })).body;
+    expect((await lead.put('/haccp/concept/draft/flow-selection', { ...saved.body })).status).toBe(409);
+    expect((await lead.put('/haccp/concept/draft/flow-selection', { draftId: next.id, revision: 0, selected: ['storage'] })).status).toBe(200);
+    expect((await lead.del('/haccp/concept/draft')).status).toBe(204);
+    expect(await ctx.db.selectFrom('haccp_concept_flow_selection').selectAll().where('concept_version_id', '=', next.id).executeTakeFirst()).toBeUndefined();
+  });
+
   it('the database refuses any change to a released version', async () => {
     await save({ steps: [kuehlen] });
     const v = (await k.as('owner').post('/haccp/concept/draft/release', { validFrom: today })).body;

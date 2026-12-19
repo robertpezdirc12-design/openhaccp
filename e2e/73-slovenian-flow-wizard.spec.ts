@@ -16,6 +16,12 @@ test('guided selection adds only chosen steps and requires a real hazard assessm
     await wizard.getByRole('button', { name: 'Začni izbiro postopkov' }).click();
     await wizard.getByLabel('Prejem živil', { exact: true }).check();
     await wizard.getByLabel('Toplotna obdelava', { exact: true }).check();
+    await wizard.getByRole('button', { name: 'Shrani izbor postopkov' }).click();
+    await expect(wizard.getByRole('status')).toContainText('delovni seznam');
+    await page.reload();
+    await wizard.getByRole('button', { name: 'Začni izbiro postopkov' }).click();
+    await expect(wizard.getByLabel('Prejem živil', { exact: true })).toBeChecked();
+    await expect(wizard.getByLabel('Toplotna obdelava', { exact: true })).toBeChecked();
     await wizard.getByRole('button', { name: 'Preglej izbor' }).click();
     await expect(wizard).toContainText('nepopolni koraki');
     await expect(wizard.locator('li')).toHaveCount(2);
@@ -45,7 +51,7 @@ test('guided selection adds only chosen steps and requires a real hazard assessm
     await page.reload();
     await expect(steps).toHaveCount(2);
     await wizard.getByRole('button', { name: 'Začni izbiro postopkov' }).click();
-    await expect(wizard.getByLabel('Prejem živil — že v osnutku')).toBeDisabled();
+    await expect(wizard.getByLabel('Prejem živil — že v osnutku')).toBeChecked();
     await expect(wizard.getByLabel('Prevoz / dostava', { exact: true })).not.toBeChecked();
   } finally {
     if (created) await page.request.delete('/api/v1/haccp/concept/draft');

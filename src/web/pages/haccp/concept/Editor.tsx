@@ -121,7 +121,7 @@ export function ConceptEditor({ draft, templates }: { draft: ConceptVersion; tem
         </div>
       </div>
 
-      <FlowWizard existing={steps.map((step) => step.processStep)} onAdd={(names) => {
+      <FlowWizard draftId={draft.id} existing={steps.map((step) => step.processStep)} onAdd={(names) => {
         const added = names.map((processStep) => toStep({ processStep }));
         edit((all) => [...all, ...added]);
         setOpenKey(added[0]?.key ?? null);
@@ -224,6 +224,7 @@ export function ConceptEditor({ draft, templates }: { draft: ConceptVersion; tem
         <h2 id="cc-rel-title">{tx('haccp.cc.releaseN', { n: draft.version })}</h2>
         <p>{tx('haccp.cc.releaseText')}</p>
         <p>{tx('haccp.cc.review.intro')}</p>
+        <p>{tx('haccp.cc.wizard.releaseHint')}</p>
         {review.length > 0 && <p>{tx('haccp.cc.review.title')}: {review.length}</p>}
         <div className="field">
           <label htmlFor="cc-from">{tx('haccp.cc.validFromLabel')}</label>

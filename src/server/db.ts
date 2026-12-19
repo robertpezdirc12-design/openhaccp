@@ -720,6 +720,12 @@ export interface HaccpConceptVersionTable {
   updated_at: Timestamp;
 }
 
+export interface HaccpConceptFlowSelectionTable {
+  concept_version_id: string;
+  selected: Generated<string[]>;
+  revision: Generated<number>;
+}
+
 export interface HaccpConceptStepTable {
   id: Generated<string>;
   organization_id: string;
@@ -943,6 +949,7 @@ export interface Database {
   dish_version: DishVersionTable;
   haccp_concept_version: HaccpConceptVersionTable;
   haccp_concept_step: HaccpConceptStepTable;
+  haccp_concept_flow_selection: HaccpConceptFlowSelectionTable;
   inspector_link: InspectorLinkTable;
   site: SiteTable;
   area: AreaTable;

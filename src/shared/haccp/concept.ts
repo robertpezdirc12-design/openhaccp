@@ -58,3 +58,10 @@ export const conceptDraftCreate = z.object({ from: z.enum(['current', 'starter',
 export const conceptDraftSave = z.object({ scopeNote: z.string().trim().max(4000).nullish(), changeNote: z.string().trim().max(500).nullish(), steps: z.array(conceptStep).max(200) });
 export type ConceptDraftSave = z.input<typeof conceptDraftSave>;
 export const conceptRelease = z.object({ validFrom: z.iso.date() });
+
+/** Suggested names are an editable worklist only, never a HACCP hazard analysis. */
+export const FLOW_SUGGESTIONS = ['goods', 'storage', 'thaw', 'preparation', 'cooking', 'cooling', 'reheat', 'hot', 'service', 'transport', 'return', 'cleaning'] as const;
+export type FlowSuggestion = typeof FLOW_SUGGESTIONS[number];
+const flowSelectionKeys = z.array(z.enum(FLOW_SUGGESTIONS)).max(FLOW_SUGGESTIONS.length).refine((items) => new Set(items).size === items.length, 'Duplicate process');
+export const conceptFlowSelection = z.object({ draftId: z.uuid(), selected: flowSelectionKeys, revision: z.number().int().min(0) });
+export type ConceptFlowSelection = z.infer<typeof conceptFlowSelection>;
