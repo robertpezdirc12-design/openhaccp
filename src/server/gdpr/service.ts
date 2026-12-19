@@ -1,4 +1,4 @@
-import { appendFile, mkdir, readFile } from 'node:fs/promises';
+import { mkdir, open, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { sql } from 'kysely';
 import type { UiLang } from '../../shared/lang.ts';
@@ -73,10 +73,16 @@ export async function anonymise(tx: Db, organizationId: string, personId: string
   await tx.insertInto('erasure_log').values({ organization_id: organizationId, person_id: personId }).execute();
 }
 
-/** Appends the erasure outside the database (after commit), so restoring an older backup can replay it. */
+/** Append after commit and request a durable flush. This cannot be atomic with the database commit. */
 export async function recordErasureFile(organizationId: string, personId: string) {
   await mkdir(config.filesDir, { recursive: true });
-  await appendFile(erasureFile(), JSON.stringify({ o: organizationId, p: personId, at: new Date().toISOString() }) + '\n', { mode: 0o600 });
+  const f = await open(erasureFile(), 'a', 0o600);
+  try {
+    await f.appendFile(JSON.stringify({ o: organizationId, p: personId, at: new Date().toISOString() }) + '\n');
+    await f.sync();
+  } finally {
+    await f.close();
+  }
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;

@@ -54,6 +54,8 @@ Bazo (`pg_dump`) in datotečni nosilec (`/data`) varnostno kopiraj skupaj in kop
 
 Vsaka anonimizacija je v bazi (`erasure_log`) in dodana v `FILES_DIR/erasure-log.jsonl`. Ob zagonu strežnik ponovno anonimizira vsako osebo iz te datoteke, ki jo je obnovljena baza vrnila. Zato ob obnovi ohrani aktualni `erasure-log.jsonl`. Če je dnevnik neberljiv, vsebuje neveljavno vrstico ali ni zaključen z novo vrstico, se zagon ustavi, namesto da bi poškodovane zapise preskočil. Ohrani izvirnik in se posvetuj s strokovnjakom; dnevnika ne izbriši in poškodbe ne odpravljaj z ugibanjem. Odsotnosti novejših dogodkov ni mogoče zaznati zgolj iz stare kopije, zato je treba zagotoviti popoln aktualni dnevnik iste namestitve.
 
+Zapis anonimizacije v zunanji dnevnik se poskusi zapisati in sinhronizirati po uspešni transakciji baze. Ti dve operaciji nista atomski: prekinitev med njima ali napaka shrambe lahko pusti zapis le v trenutni bazi. Če API vrne `journalWarning: true`, je anonimizacija v trenutni bazi **že izvedena**, zapis dnevnika pa ni potrjen. Zavaruj trenutno bazo, odpravi napako shrambe in jo ponovno zaženi z isto bazo, da se manjkajoči zapisi dopolnijo; stare kopije ne obnavljaj, dokler niso novejši izbrisi preverjeni. Opozorilo ni nadomestilo za nadzor strežniških dnevnikov: pri prekinitvi pred odgovorom ga uporabnik morda sploh ne prejme. Niti uspešna sinhronizacija sama ne dokazuje popolnosti zunanjega dnevnika ali njegove prisotnosti na drugi napravi.
+
 Z datotekami Compose iz `deploy/` (za lastnim posrednikom povsod dodaj `-f deploy/compose.external.yml`):
 
 ```sh

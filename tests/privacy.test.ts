@@ -1,5 +1,5 @@
 import { sql } from 'kysely';
-import { appendFile, mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';
+import { appendFile, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { inflateRawSync } from 'node:zlib';
@@ -107,6 +107,7 @@ describe('privacy', () => {
 
     const done = await admin.post(`/persons/${m.id}/anonymise`, {});
     expect(done.status, JSON.stringify(done.body)).toBe(200);
+    expect(done.body.journalWarning).toBe(false);
     const p = await ctx.db.selectFrom('person').selectAll().where('id', '=', m.id).executeTakeFirstOrThrow();
     expect([p.first_name, p.last_name, p.email, p.street]).toEqual([null, 'Anonymisiert', null, null]);
     // Audit entries about the person keep the action, not the values.
@@ -128,6 +129,27 @@ describe('privacy', () => {
     await writeFile(journal, intact);
     expect(await replayErasures(ctx.db, { warn: () => undefined })).toBe(1);
     expect((await ctx.db.selectFrom('person').select('last_name').where('id', '=', m.id).executeTakeFirstOrThrow()).last_name).toBe('Anonymisiert');
+  });
+
+  it('reports a committed erasure when the journal cannot be saved and repairs it from the current database', async () => {
+    const m = await person('NapakaDnevnika');
+    const originalDir = config.filesDir;
+    config.filesDir = await mkdtemp(join(tmpdir(), 'ov-erasure-write-error-'));
+    const journal = join(config.filesDir, 'erasure-log.jsonl');
+    try {
+      await mkdir(journal); // opening a directory for append fails, even when tests run as root
+      const done = await admin.post(`/persons/${m.id}/anonymise`, {});
+      expect(done.status, JSON.stringify(done.body)).toBe(200);
+      expect(done.body.journalWarning).toBe(true);
+      const row = await ctx.db.selectFrom('person').select(['organization_id', 'last_name', 'anonymised_at']).where('id', '=', m.id).executeTakeFirstOrThrow();
+      expect(row.last_name).toBe('Anonymisiert');
+      expect(row.anonymised_at).not.toBeNull();
+      expect(await ctx.db.selectFrom('erasure_log').select('person_id').where('person_id', '=', m.id).executeTakeFirst()).toBeDefined();
+      await rm(journal, { recursive: true });
+      expect(await replayErasures(ctx.db, { warn: () => undefined })).toBe(0);
+      const lines = (await readFile(journal, 'utf8')).trim().split('\n').map((line) => JSON.parse(line));
+      expect(lines).toContainEqual(expect.objectContaining({ o: row.organization_id, p: m.id }));
+    } finally { config.filesDir = originalDir; }
   });
 
   it('replays a newer journal after the snapshot and honours a later purge withdrawal', async () => {

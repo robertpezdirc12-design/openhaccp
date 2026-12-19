@@ -6,7 +6,7 @@ import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import PDFDocument from 'pdfkit';
 import { sql } from 'kysely';
 import { z } from 'zod';
-import { CONSENT_PURPOSE_LABEL, consent, consentInput, privacyState, reviewItem } from '../../shared/privacy.ts';
+import { CONSENT_PURPOSE_LABEL, anonymiseResult, consent, consentInput, privacyState, reviewItem } from '../../shared/privacy.ts';
 import { audit } from '../audit.ts';
 import { requireActor } from '../auth/session.ts';
 import { zip } from '../exports/zip.ts';
@@ -156,7 +156,7 @@ export const privacyRoutes: FastifyPluginAsyncZod = async (app) => {
     return { legalHoldReason: req.body.reason };
   });
 
-  app.post('/persons/:id/anonymise', { schema: { tags, summary: 'Person anonymisieren (endgültig; Belege in Aufbewahrung und gesperrte Dateien bleiben)', params: idParam, body: z.object({}).optional(), response: { 200: privacyState } } }, async (req) => {
+  app.post('/persons/:id/anonymise', { schema: { tags, summary: 'Person anonymisieren (endgültig; Belege in Aufbewahrung und gesperrte Dateien bleiben)', params: idParam, body: z.object({}).optional(), response: { 200: anonymiseResult } } }, async (req) => {
     const actor = requireActor(req);
     requirePermission(actor, 'persons', 'write');
     requireStepUp(actor);
@@ -168,9 +168,12 @@ export const privacyRoutes: FastifyPluginAsyncZod = async (app) => {
       await anonymise(tx, actor.organizationId, req.params.id);
       await audit(tx, actor.organizationId, actor, { action: 'person.anonymised', entityType: 'person', entityId: req.params.id });
     });
-    // The database log is authoritative; a failed append is repaired at the next start.
-    await recordErasureFile(actor.organizationId, req.params.id).catch((err) => req.log.error({ err }, 'erasure file append failed'));
-    return { consents: [], legalHoldReason: null, anonymisedAt: new Date().toISOString(), blockers: [msg(req.uiLang, 'privacy.blocker.anonymised')] };
+    // The deletion has already committed. Never report it as rolled back if the external journal fails.
+    // A restart with this current database retries missing entries, but an older backup cannot repair them.
+    let journalWarning = false;
+    try { await recordErasureFile(actor.organizationId, req.params.id); }
+    catch (err) { journalWarning = true; req.log.error({ err }, 'erasure file append or sync failed after database commit'); }
+    return { consents: [], legalHoldReason: null, anonymisedAt: new Date().toISOString(), blockers: [msg(req.uiLang, 'privacy.blocker.anonymised')], journalWarning };
   });
 
   app.get('/persons/:id/export', { schema: { tags, summary: 'Auskunft nach Art. 15 DSGVO: ZIP mit daten.json und auskunft.pdf; der Abruf wird protokolliert', params: idParam } }, async (req, reply) => {

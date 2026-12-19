@@ -34,6 +34,9 @@ export type Consent = z.infer<typeof consent>;
 
 export const privacyState = z.object({ consents: z.array(consent), legalHoldReason: z.string().nullable(), anonymisedAt: z.string().nullable(), blockers: z.array(z.string()) });
 export type PrivacyState = z.infer<typeof privacyState>;
+/** The database transaction can commit even when the external erasure journal cannot be synced. */
+export const anonymiseResult = privacyState.extend({ journalWarning: z.boolean() });
+export type AnonymiseResult = z.infer<typeof anonymiseResult>;
 
 /** `since`: the day the person was last changed (archived). */
 export const reviewItem = z.object({ personId: z.uuid(), name: z.string(), since: z.string(), blockers: z.array(z.string()) });
