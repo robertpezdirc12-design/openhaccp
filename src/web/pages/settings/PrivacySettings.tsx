@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router';
 import type { Me } from '../../../shared/auth.ts';
-import { RETENTION_CLASSES, type ReviewItem } from '../../../shared/privacy.ts';
+import { RETENTION_CLASSES, type AnonymiseResult, type ReviewItem } from '../../../shared/privacy.ts';
 import { api, ApiError } from '../../lib/api.ts';
 import { useTitle } from '../../lib/useTitle.ts';
 import { useFormat } from '../../lib/format.ts';
@@ -34,8 +34,9 @@ export function PrivacySettings({ me }: { me: Me }) {
     setError(undefined);
     setDone(undefined);
     try {
-      await api(`/persons/${item.personId}/anonymise`, { method: 'POST' });
+      const result = await api<AnonymiseResult>(`/persons/${item.personId}/anonymise`, { method: 'POST' });
       setDone(tx('settings.privacy.anonymised', { name: item.name }));
+      if (result.journalWarning) setError(tx('persons.privacy.journalWarning'));
       await qc.invalidateQueries({ queryKey: ['privacy-review'] });
     } catch (err) {
       setError(err instanceof ApiError ? [err.problem.title, err.problem.detail].filter(Boolean).join(' ') : undefined);

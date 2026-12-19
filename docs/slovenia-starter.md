@@ -33,7 +33,7 @@ Ta pregled ni strokovna potrditev. Upoštevani so javno dostopni predpisi in pri
 | --- | --- | --- |
 | Obseg dejavnosti in registracija | Izbira restavracijskega osnutka ali nastanitve brez lastne ponudbe živil; povezava na UVHVVR. | Nosilca, dejavnosti in potrebne registracije oziroma odobritve, tudi za prevoz, trgovino ali zunanjega izvajalca. |
 | Analiza nevarnosti in KKT | Obstaja splošen urejevalnik koncepta z nevarnostmi, ukrepi, klasifikacijo, mejami, spremljanjem in revizijami. Slovenski paket ne ustvari koncepta samodejno. | Tok živil, biološke, kemijske, fizikalne in alergenske nevarnosti; utemeljeno določiti PRP/KKT, meje, spremljanje, preverjanje in odgovorne. Brez tega načrt ni dokončan. |
-| Temperatura in čas | Dodatne evidence za toplotno obdelavo, ohlajanje, toplo vzdrževanje, pogrevanje in prevoz; meritve in ročna presoja po načrtu. | Veljavne meje, mersko mesto, trajanje, pogostost in ukrepe glede na posamezno jed in postopek; predloge same ne presojajo vnesenih temperatur ali časa. |
+| Temperatura in čas | Dodatne evidence za toplotno obdelavo, ohlajanje, toplo vzdrževanje, pogrevanje in prevoz; meritve in ročna presoja po načrtu; začetne predloge ne vsebujejo samodejnih številčnih mej. | Veljavne meje, mersko mesto, trajanje, pogostost in ukrepe glede na posamezno jed in postopek; za temperaturo je mogoče nastaviti samodejno presojo, ki pa ne nadomesti strokovne presoje. |
 | Predpogojni programi | Kontrole čiščenja, škodljivcev, osebja, vode, usposabljanja, termometrov in odpadkov. | Pisne programe in dejansko izvajanje, sredstva, varnostne liste, izvajalce, dokazila in primerne roke hrambe. Vode in čiščenja za samo nastanitev paket ne vodi. |
 | Sledljivost in umik | Dobavitelji, kontrola prevzema, kontrola pripravljenosti in zapis posameznega dogodka umika/odpoklica. | Povezavo pošiljk, serij, dobaviteljev in prejemnikov ter pravočasno obveščanje pristojnih organov in potrošnikov, kadar je potrebno; aplikacija obvestil ne pošilja. |
 | Alergeni | Seznam jedi, kontrolni seznam in izvoz s posebej izbrano državo za besedilo pravne podlage. | Preveriti vsako jed/pijačo in sestavino, prikaz v ponudbi ter zahteve RS; jezik ni izbira zakonodaje. |
@@ -43,6 +43,22 @@ Ta pregled ni strokovna potrditev. Upoštevani so javno dostopni predpisi in pri
 Predloge se namestijo le ob izrecni namestitvi oziroma ponovni namestitvi slovenskega paketa. Dodajo se manjkajoči ključi; že spremenjene predloge, koncepti in evidence se ne prepisujejo. Ker so vse predloge začetno **na zahtevo**, niso samodejen dnevni razpored in ne zagotavljajo, da so ustrezne kontrole dejansko izvedene.
 
 Odstopanje v novih predlogah zahteva opis dejansko izvedenega korektivnega ukrepa; program ne sme domnevati, da je bilo živilo sanirano ali varno. Že nameščene in uporabljene predloge se pri nadgradnji ne prepišejo, zato lahko ohranijo prejšnje možnosti ukrepov; preverite in po potrebi uredite svojo predlogo.
+
+## Kontrolni seznam pred dejansko uporabo
+
+Seznam je pomoč pri pripravi in pogovoru s strokovnjakom, **ne samodejna presoja skladnosti**. Kjer dejavnost ne velja, zapišite razlog; v kampu ali apartmaju posebej preverite tudi dejavnosti in obveznosti zunaj tega živilskega osnutka.
+
+- [ ] Opišite nosilca, lokacije in dejanski obseg dejavnosti. Pri UVHVVR oziroma drugem pristojnem organu preverite registracijo ali odobritev in trenutni postopek.
+- [ ] Zberite aktualne podatke o ponudbi, dobaviteljih, opremi, zaposlenih in morebitnih zunanjih izvajalcih. Pri zunanjem izvajalcu določite, kdo kaj prejme, hrani, pripravlja in streže.
+- [ ] V čarovniku izrecno izberite ustrezen začetni osnutek; pregled že aktivnih predlog opravite posebej. Predloge, ki ne ustrezajo dejanski dejavnosti, pregledajte in jih po potrebi prilagodite ali izključite, ne da bi izbrisali zgodovinske evidence.
+- [ ] Opišite vse dejanske poti živil od prejema do končne uporabe. Za vsak primeren korak strokovno določite nevarnosti, ukrepe, razvrstitev, spremljanje, odgovorne, odstopanja in preverjanje. Ne prevzemajte generičnih mej brez presoje.
+- [ ] V **Načrt → Predloge** določite smiselne urnike, vprašanja, meje in korektivne ukrepe. Nastavitev »na zahtevo« sama po sebi ne ustvarja opomnikov; po spremembi mej uskladite tudi besedilna navodila.
+- [ ] Preverite čiščenje, škodljivce, vodo, opremo, termometre, vzdrževanje, osebno higieno, usposabljanje in druge za dejansko dejavnost primerne predpogojne programe ter dokazila.
+- [ ] Preverite dobavitelje in sledljivost serij ter postopek umika oziroma odpoklica, vključno z odgovornimi in obveščanjem, kadar je potrebno. Aplikacija ne pošilja obvestil namesto obrata.
+- [ ] Pri jedeh in pijačah preverite sestavine, navzkrižni stik ter aktualen prikaz alergenov v ponudbi. Državo za pravno podlago izberite ločeno od jezika; PDF ni sam po sebi dokaz obveščanja gostov.
+- [ ] Izberite ustrezen kadrovski način ter ročno preverite dejanske vsebine in roke usposabljanj. Prazni opomniki ne dokazujejo, da je dokumentacija popolna.
+- [ ] S strokovnjakom preverite zakonodajo, postopke, meje in hrambo evidenc, določite odgovorno osebo, načrt izvedbe in rednih pregledov. Spremembe obratovanja sproti ocenite in načrt posodobite.
+- [ ] Preizkusite evidenco, ukrep ob odstopanju, izvoz in varno hrambo kopij z izmišljenimi podatki. Za uporabo na Windows sledite ločenemu kontrolnemu seznamu `windows/WINDOWS-PREIZKUS.md`.
 
 ## Priprava načrta v aplikaciji
 
@@ -76,7 +92,7 @@ Urejevalnik HACCP načrta ponuja neobvezne nazive posameznih korakov, na primer 
 
 ### Inšpekcijski izvoz in kadrovski del
 
-Kadrovski razdelek uporablja nemške vrste dokazil in izračune IfSG/LMHV, tudi če je jezik slovenski. Stanja ne preverjajo slovenskih zahtev; dokazila, usposabljanja in zdravstvene zahteve za dejanske naloge zaposlenih je treba določiti in preveriti posebej. Opozorilo je prikazano tudi v inšpekcijskem PDF in javnem pregledu.
+Privzeti kadrovski način uporablja nemške vrste dokazil in izračune IfSG/LMHV tudi pri slovenskem jeziku; pooblaščeni uporabnik lahko izbere spodaj opisani ročni način. Nobeden od načinov ne preverja slovenskih zahtev: dokazila, usposabljanja in zdravstvene zahteve za dejanske naloge zaposlenih je treba določiti in preveriti posebej. V inšpekcijskem PDF in javnem pregledu je prikazano opozorilo o omejitvah.
 
 Inšpekcijski PDF ob izbranem delu za alergene prikazuje trenutno veljavne podatke, ne prihodnjih sprememb; za jed brez veljavnih ali popolnih podatkov izrecno navede neznane podatke, ne pa odsotnosti alergenov. Pravno opozorilo uporablja izrecno izbrano državo alergenov, ne jezika. PDF ni nadomestilo za zahtevano informiranje gostov ob predstavitvi ponudbe. Prikazana različica koncepta je trenutno veljavna, ne prihodnja; razdelek je povzetek, ne celoten načrt. Izvoz ni potrdilo skladnosti.
 

@@ -76,6 +76,12 @@ try {
   Set-Content (Join-Path $data 'postgres/postmaster.pid') 'test stale pid'
   if ((Run-Backup $backup) -eq 0 -or (Test-Path $backup)) { throw 'Backup must reject a database with a PID file' }
   Remove-Item (Join-Path $data 'postgres/postmaster.pid')
+  # A pending person erasure may be missing from the external journal; never label this backup successful.
+  $pending = Join-Path $data 'files/.erasure-pending'
+  New-Item -ItemType Directory -Force $pending | Out-Null
+  Set-Content (Join-Path $pending 'unresolved.json') 'test pending erasure'
+  if ((Run-Backup $backup) -eq 0 -or (Test-Path $backup)) { throw 'Backup must reject unresolved erasure markers' }
+  Remove-Item (Join-Path $pending 'unresolved.json')
   # A present but malformed secrets file creates a ZIP that cannot pass restore validation.
   # Backup must report failure and remove that newly created ZIP, then keep source files intact.
   $secretBytes = [IO.File]::ReadAllBytes("$data/secrets.json")
@@ -84,6 +90,14 @@ try {
     if ((Run-Backup $backup) -eq 0 -or (Test-Path $backup)) { throw 'A backup that fails post-write verification must be removed and reported as failed' }
     if ((Get-Content "$data/secrets.json" -Raw) -ne '{"bad":true}') { throw 'Failed backup changed the source secrets' }
   } finally { [IO.File]::WriteAllBytes("$data/secrets.json", $secretBytes) }
+  # A malformed source journal must not be certified merely because its ZIP checksum matches.
+  $journalPath = Join-Path $data 'files/erasure-log.jsonl'
+  [IO.File]::WriteAllText($journalPath, '{"o":', [Text.UTF8Encoding]::new($false))
+  if ((Run-Backup $backup) -eq 0 -or (Test-Path $backup)) { throw 'Backup must reject a malformed source erasure journal' }
+  [IO.File]::WriteAllBytes($journalPath, [byte[]](0xff, 0x0a))
+  if ((Run-Backup $backup) -eq 0 -or (Test-Path $backup)) { throw 'Backup must reject non-UTF8 erasure journal data' }
+  [IO.File]::WriteAllText($journalPath, '{"o":"not-a-uuid","p":"not-a-uuid"}' + "`n", [Text.UTF8Encoding]::new($false))
+  if ((Run-Backup $backup) -eq 0 -or (Test-Path $backup)) { throw 'Backup must reject invalid erasure journal identifiers' }
   # A journal in the snapshot, followed by a newer journal, must retain chronological order.
   $oldEvent = '{"o":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa","purge":true}' + "`n"
   [IO.File]::WriteAllText("$data/files/erasure-log.jsonl", $oldEvent, [Text.UTF8Encoding]::new($false))

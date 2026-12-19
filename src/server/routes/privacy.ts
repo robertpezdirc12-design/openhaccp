@@ -6,13 +6,14 @@ import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import PDFDocument from 'pdfkit';
 import { sql } from 'kysely';
 import { z } from 'zod';
-import { CONSENT_PURPOSE_LABEL, consent, consentInput, privacyState, reviewItem } from '../../shared/privacy.ts';
+import { CONSENT_PURPOSE_LABEL, anonymiseResult, consent, consentInput, privacyState, reviewItem } from '../../shared/privacy.ts';
 import { audit } from '../audit.ts';
 import { requireActor } from '../auth/session.ts';
 import { zip } from '../exports/zip.ts';
 import { getBlob } from '../files/store.ts';
 import { customText } from '../../shared/customFields.ts';
 import { anonymise, anonymiseBlockers, recordErasureFile } from '../gdpr/service.ts';
+import { clearErasurePending, markErasurePending } from '../gdpr/pending.ts';
 import { notFound, Problem } from '../http/problem.ts';
 import { emailHash } from '../mail/worker.ts';
 import { orgToday } from '../tenant.ts';
@@ -156,21 +157,34 @@ export const privacyRoutes: FastifyPluginAsyncZod = async (app) => {
     return { legalHoldReason: req.body.reason };
   });
 
-  app.post('/persons/:id/anonymise', { schema: { tags, summary: 'Person anonymisieren (endgültig; Belege in Aufbewahrung und gesperrte Dateien bleiben)', params: idParam, body: z.object({}).optional(), response: { 200: privacyState } } }, async (req) => {
+  app.post('/persons/:id/anonymise', { schema: { tags, summary: 'Person anonymisieren (endgültig; Belege in Aufbewahrung und gesperrte Dateien bleiben)', params: idParam, body: z.object({}).optional(), response: { 200: anonymiseResult } } }, async (req) => {
     const actor = requireActor(req);
     requirePermission(actor, 'persons', 'write');
     requireStepUp(actor);
+    let pending: string | undefined;
     await db.transaction().execute(async (tx) => {
       // Lock the person first, then check: parallel writes for this person wait or are seen.
       if (!(await tx.selectFrom('person').select('id').where('id', '=', req.params.id).where('organization_id', '=', actor.organizationId).forUpdate().executeTakeFirst())) throw notFound('Person');
       const blockers = await anonymiseBlockers(tx, actor.organizationId, req.params.id, req.uiLang);
       if (blockers.length) throw new Problem(409, 'anonymise-blocked', 'Anonymisieren ist gerade nicht möglich.', blockers.join(' '), { blockers });
+      pending = await markErasurePending(actor.organizationId, req.params.id.toLowerCase());
       await anonymise(tx, actor.organizationId, req.params.id);
       await audit(tx, actor.organizationId, actor, { action: 'person.anonymised', entityType: 'person', entityId: req.params.id });
+    }).catch((err: unknown) => {
+      // The commit outcome can be uncertain on connection loss. Keep the marker for review, not auto-erasure.
+      if (pending) req.log.error({ err }, 'erasure transaction failed or outcome uncertain; pending marker retained');
+      throw err;
     });
-    // The database log is authoritative; a failed append is repaired at the next start.
-    await recordErasureFile(actor.organizationId, req.params.id).catch((err) => req.log.error({ err }, 'erasure file append failed'));
-    return { consents: [], legalHoldReason: null, anonymisedAt: new Date().toISOString(), blockers: [msg(req.uiLang, 'privacy.blocker.anonymised')] };
+    // The deletion has already committed. Never report it as rolled back if the external journal fails.
+    // A restart with this current database retries missing entries, but an older backup cannot repair them.
+    let journalWarning = false;
+    try {
+      await recordErasureFile(actor.organizationId, req.params.id.toLowerCase());
+      if (!pending) throw new Error('Missing erasure intent');
+      await clearErasurePending(pending);
+    }
+    catch (err) { journalWarning = true; req.log.error({ err }, 'erasure file append or sync failed after database commit'); }
+    return { consents: [], legalHoldReason: null, anonymisedAt: new Date().toISOString(), blockers: [msg(req.uiLang, 'privacy.blocker.anonymised')], journalWarning };
   });
 
   app.get('/persons/:id/export', { schema: { tags, summary: 'Auskunft nach Art. 15 DSGVO: ZIP mit daten.json und auskunft.pdf; der Abruf wird protokolliert', params: idParam } }, async (req, reply) => {

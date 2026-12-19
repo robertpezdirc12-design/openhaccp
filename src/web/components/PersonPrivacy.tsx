@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { CONSENT_PURPOSES, CONSENT_SOURCES, type PrivacyState } from '../../shared/privacy.ts';
+import { CONSENT_PURPOSES, CONSENT_SOURCES, type AnonymiseResult, type PrivacyState } from '../../shared/privacy.ts';
 import { useFormat } from '../lib/format.ts';
 import { useText } from '../lang/index.ts';
 import { useMe } from '../lib/session.tsx';
@@ -21,6 +21,7 @@ export function PersonPrivacy({ personId, canWrite, onAnonymised }: { personId: 
   const [form, setForm] = useState<'consent' | 'hold' | 'anonymise' | null>(null);
   const [purpose, setPurpose] = useState<(typeof CONSENT_PURPOSES)[number]>('newsletter');
   const [error, setError] = useState<string>();
+  const [journalWarning, setJournalWarning] = useState(false);
 
   async function run(fn: () => Promise<unknown>) {
     setError(undefined);
@@ -50,6 +51,7 @@ export function PersonPrivacy({ personId, canWrite, onAnonymised }: { personId: 
       <h3 id="m-privacy">{tx('persons.privacy.title')}</h3>
       {!data.anonymisedAt && <p className="muted" style={{ marginTop: 0 }}>{tx('persons.privacy.intro')}</p>}
       {error && <div className="alert alert-error" role="alert">{error}</div>}
+      {journalWarning && <div className="alert alert-warn" role="alert">{tx('persons.privacy.journalWarning')}</div>}
       {data.anonymisedAt ? (
         <p className="muted">{tx('persons.privacy.anonymisedOn', { date: fmt.date(data.anonymisedAt) })}</p>
       ) : (
@@ -99,7 +101,7 @@ export function PersonPrivacy({ personId, canWrite, onAnonymised }: { personId: 
                 <>
                   <p role="alert">{tx('persons.privacy.anonymiseWarn')}</p>
                   <div className="actions-row" style={{ marginTop: 0 }}>
-                    <button type="button" className="btn btn-danger" onClick={() => void run(async () => { await api(`/persons/${personId}/anonymise`, { method: 'POST' }); onAnonymised(); })}>{tx('persons.privacy.anonymiseNow')}</button>
+                    <button type="button" className="btn btn-danger" onClick={() => void run(async () => { const result = await api<AnonymiseResult>(`/persons/${personId}/anonymise`, { method: 'POST' }); setJournalWarning(result.journalWarning); onAnonymised(); })}>{tx('persons.privacy.anonymiseNow')}</button>
                     <button type="button" className="btn btn-ghost" onClick={() => setForm(null)}>{tx('shell.cancel')}</button>
                   </div>
                 </>

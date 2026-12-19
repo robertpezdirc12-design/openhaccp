@@ -186,6 +186,17 @@ internal static class Launcher
             throw new IOException("Rezervirano ime kontrolnega seznama že obstaja v podatkovni mapi.");
         if (File.Exists(Path.Combine(database, "postmaster.pid")))
             throw new IOException("PostgreSQL se morda še izvaja ali ni bil pravilno ustavljen. Kopija ni ustvarjena; preveri stanje zbirke.");
+        string pending = Path.Combine(root, "files", ".erasure-pending");
+        try
+        {
+            var attributes = File.GetAttributes(pending);
+            if ((attributes & FileAttributes.ReparsePoint) != 0 || (attributes & FileAttributes.Directory) == 0)
+                throw new IOException("Oznake izbrisov niso v varni mapi. Kopiranje je ustavljeno.");
+            using (var entries = Directory.EnumerateFileSystemEntries(pending).GetEnumerator())
+                if (entries.MoveNext()) throw new IOException("Dnevnik izbrisov ima nerešeno oznako. Kopiranje je ustavljeno; zavaruj trenutno zbirko in poišči strokovno pomoč.");
+        }
+        catch (FileNotFoundException) { /* Older or new installations may not have the directory yet. */ }
+        catch (DirectoryNotFoundException) { }
         bool created = false;
         try
         {

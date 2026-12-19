@@ -37,7 +37,7 @@ jobs:
           if (!(Test-Path $nodeLicense)) { throw 'Node.js license is missing' }
           Copy-Item $nodeLicense "$out/runtime/LICENSE"
           Copy-Item -Recurse src, migrations, dist, node_modules $out
-          Copy-Item package.json, LICENSE, NOTICE, windows/WINDOWS.md $out
+          Copy-Item package.json, LICENSE, NOTICE, windows/WINDOWS.md, windows/WINDOWS-PREIZKUS.md $out
           if (!(Test-Path "$out/node_modules/@embedded-postgres/windows-x64/native/bin/initdb.exe")) { throw 'PostgreSQL binaries are missing' }
           & git archive --format=tar.gz "--output=$out/source/source.tar.gz" HEAD
           if ($LASTEXITCODE -ne 0) { throw 'git archive failed' }
@@ -53,8 +53,18 @@ jobs:
           $compilerOutput = & "$env:WINDIR/Microsoft.NET/Framework64/v4.0.30319/csc.exe" /nologo /target:exe /reference:System.IO.Compression.FileSystem.dll /reference:System.IO.Compression.dll /reference:System.Windows.Forms.dll /reference:System.Drawing.dll /reference:System.Web.Extensions.dll "/resource:$payload,payload.zip" /out:OpenHACCP.exe (Resolve-Path windows/Launcher.cs).Path (Resolve-Path windows/Restore.cs).Path (Resolve-Path windows/BackupIntegrity.cs).Path (Resolve-Path windows/Maintenance.cs).Path 2>&1
           if ($LASTEXITCODE -ne 0) { throw "launcher compilation failed: $($compilerOutput -join ' ')" }
           Copy-Item windows/OpenHACCP-kopije.cmd OpenHACCP-kopije.cmd
+          Copy-Item windows/WINDOWS-PREIZKUS.md WINDOWS-PREIZKUS.md
           & ./OpenHACCP.exe --help
           if ($LASTEXITCODE -ne 0) { throw 'launcher smoke test failed' }
+      - name: Preveri meni za kopije
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $compilerOutput = & "$env:WINDIR/Microsoft.NET/Framework64/v4.0.30319/csc.exe" /nologo /target:exe /reference:System.Windows.Forms.dll /reference:System.Drawing.dll /out:MenuSmoke.exe (Resolve-Path windows/MenuSmoke.cs).Path 2>&1
+          if ($LASTEXITCODE -ne 0) { throw "menu test compilation failed: $($compilerOutput -join ' ')" }
+          $process = Start-Process ./MenuSmoke.exe -PassThru -NoNewWindow
+          if (!$process.WaitForExit(30000)) { $process.Kill(); throw 'Menu test timed out' }
+          if ($process.ExitCode -ne 0) { throw "Menu test failed: $($process.ExitCode)" }
       - name: Preveri prvi zagon in PostgreSQL
         shell: pwsh
         run: |
@@ -73,6 +83,7 @@ jobs:
             OpenHACCP.exe
             OpenHACCP.exe.sha256
             OpenHACCP-kopije.cmd
+            WINDOWS-PREIZKUS.md
           if-no-files-found: error
 
   release:
@@ -89,4 +100,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           TAG: ${{ github.ref_name }}
-        run: gh release create "$TAG" OpenHACCP.exe OpenHACCP.exe.sha256 OpenHACCP-kopije.cmd --title "$TAG" --generate-notes
+        run: gh release create "$TAG" OpenHACCP.exe OpenHACCP.exe.sha256 OpenHACCP-kopije.cmd WINDOWS-PREIZKUS.md --title "$TAG" --generate-notes

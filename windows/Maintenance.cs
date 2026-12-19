@@ -6,7 +6,10 @@ using System.Windows.Forms;
 /// <summary>Launcher only. All validation and data operations remain in the existing commands.</summary>
 internal static class Maintenance
 {
-    internal static void ShowMenu()
+    internal static void ShowMenu() { ShowMenu(Launch); }
+
+    // Action injection lets the Windows smoke test exercise the real form without opening dialogs or touching data.
+    internal static void ShowMenu(Action<string> launch)
     {
         Application.EnableVisualStyles();
         using (var form = new Form())
@@ -24,9 +27,9 @@ internal static class Maintenance
             form.Controls.Add(layout);
             AddText(layout, "Varnostne kopije OpenHACCP", true);
             AddText(layout, "Za izdelavo kopije najprej ustavi OpenHACCP s Ctrl+C in počakaj, da se ustavi PostgreSQL. Preverjanje kopije je mogoče tudi med delovanjem.", false);
-            AddButton(form, layout, "Ustvari varnostno kopijo", "--backup");
-            AddButton(form, layout, "Preveri kopijo brez obnove", "--verify");
-            AddButton(form, layout, "Pripravi ločeno testno obnovo", "--restore");
+            AddButton(form, layout, "Ustvari varnostno kopijo", "--backup", launch);
+            AddButton(form, layout, "Preveri kopijo brez obnove", "--verify", launch);
+            AddButton(form, layout, "Pripravi ločeno testno obnovo", "--restore", launch);
             AddText(layout, "Obnova ne prepiše namestitve. Stara kopija lahko vsebuje pozneje izbrisane osebne podatke; pred dejansko uporabo preveri novejši dnevnik izbrisov s strokovnjakom.", false);
             AddText(layout, "ZIP ni šifriran in vsebuje občutljive podatke in ključe. Preverjanje ne dokazuje izvora ali pravilnosti zbirke.", false);
             var close = new Button();
@@ -50,7 +53,14 @@ internal static class Maintenance
         panel.Controls.Add(label);
     }
 
-    private static void AddButton(Form form, FlowLayoutPanel panel, string text, string command)
+    private static void Launch(string command)
+    {
+        var start = new ProcessStartInfo(Application.ExecutablePath, command + " --keep-open");
+        start.UseShellExecute = true;
+        if (Process.Start(start) == null) throw new InvalidOperationException("Ukaza ni bilo mogoče zagnati.");
+    }
+
+    private static void AddButton(Form form, FlowLayoutPanel panel, string text, string command, Action<string> launch)
     {
         var button = new Button();
         button.Text = text;
@@ -61,9 +71,7 @@ internal static class Maintenance
         {
             try
             {
-                var start = new ProcessStartInfo(Application.ExecutablePath, command + " --keep-open");
-                start.UseShellExecute = true;
-                if (Process.Start(start) == null) throw new InvalidOperationException("Ukaza ni bilo mogoče zagnati.");
+                launch(command);
                 form.Close();
             }
             catch (Exception ex) { MessageBox.Show(form, ex.Message, "Ukaza ni bilo mogoče zagnati", MessageBoxButtons.OK, MessageBoxIcon.Error); }

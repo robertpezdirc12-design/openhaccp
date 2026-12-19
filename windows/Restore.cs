@@ -67,24 +67,30 @@ internal static class Restore
             using (var reader = new StreamReader(input, new UTF8Encoding(false, true), false))
             {
                 string text = reader.ReadToEnd();
-                if (text.Length != 0 && !text.EndsWith("\n", StringComparison.Ordinal)) throw new IOException("Dnevnik izbrisov je morda prekinjen.");
-                var json = new JavaScriptSerializer();
-                var uuid = new Regex(@"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$");
-                foreach (string line in text.Split('\n'))
-                {
-                    if (String.IsNullOrWhiteSpace(line)) continue;
-                    try
-                    {
-                        var obj = json.Deserialize<Dictionary<string, object>>(line);
-                        object o, p, purge;
-                        if (obj == null || !obj.TryGetValue("o", out o) || !(o is string) || !uuid.IsMatch((string)o)) throw new FormatException();
-                        if (obj.TryGetValue("purge", out purge) && purge is bool) continue;
-                        if (!obj.TryGetValue("p", out p) || !(p is string) || !uuid.IsMatch((string)p)) throw new FormatException();
-                    }
-                    catch (Exception ex) { throw new IOException("Dnevnik izbrisov vsebuje neveljavno vrstico.", ex); }
-                }
+                ValidateJournalText(text);
                 return text;
             }
+        }
+    }
+
+    // Match the server's fail-closed line validation; this does not establish origin or completeness.
+    private static void ValidateJournalText(string text)
+    {
+        if (text.Length != 0 && !text.EndsWith("\n", StringComparison.Ordinal)) throw new IOException("Dnevnik izbrisov je morda prekinjen.");
+        var json = new JavaScriptSerializer();
+        var uuid = new Regex(@"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$");
+        foreach (string line in text.Split('\n'))
+        {
+            if (String.IsNullOrWhiteSpace(line)) continue;
+            try
+            {
+                var obj = json.Deserialize<Dictionary<string, object>>(line);
+                object o, p, purge;
+                if (obj == null || !obj.TryGetValue("o", out o) || !(o is string) || !uuid.IsMatch((string)o)) throw new FormatException();
+                if (obj.TryGetValue("purge", out purge) && purge is bool) continue;
+                if (!obj.TryGetValue("p", out p) || !(p is string) || !uuid.IsMatch((string)p)) throw new FormatException();
+            }
+            catch (Exception ex) { throw new IOException("Dnevnik izbrisov vsebuje neveljavno vrstico.", ex); }
         }
     }
 
@@ -134,7 +140,9 @@ internal static class Restore
         return trimmed;
     }
 
-    private static string ReadSmall(ZipArchiveEntry entry, int max)
+    private static string ReadSmall(ZipArchiveEntry entry, int max) { return ReadSmall(entry, max, false); }
+
+    private static string ReadSmall(ZipArchiveEntry entry, int max, bool strictUtf8)
     {
         if (entry.Length < 0 || entry.Length > max) throw new IOException("Podatki v kopiji niso veljavni.");
         using (var input = entry.Open())
@@ -149,7 +157,7 @@ internal static class Restore
             }
             if (memory.Length != entry.Length) throw new IOException("Podatki v kopiji so nepopolni.");
             memory.Position = 0;
-            using (var reader = new StreamReader(memory, Encoding.UTF8, true)) return reader.ReadToEnd();
+            using (var reader = new StreamReader(memory, strictUtf8 ? new UTF8Encoding(false, true) : Encoding.UTF8, !strictUtf8)) return reader.ReadToEnd();
         }
     }
 
@@ -171,6 +179,9 @@ internal static class Restore
         if (!files.ContainsKey("secrets.json") || !files.ContainsKey("postgres/PG_VERSION") || !files.ContainsKey("postgres/global/pg_control"))
             throw new IOException("Kopija ne vsebuje zbirke in ključev OpenHACCP.");
         if (ReadSmall(files["postgres/PG_VERSION"], 64).Trim() != "18") throw new IOException("Podprta je samo zbirka PostgreSQL 18.");
+        const string journal = "files/erasure-log.jsonl";
+        if (seen.Contains(journal) && !files.ContainsKey(journal)) throw new IOException("Dnevnik izbrisov ni datoteka.");
+        if (files.ContainsKey(journal)) ValidateJournalText(ReadSmall(files[journal], MaxJournalBytes, true));
         try
         {
             var secrets = new JavaScriptSerializer().Deserialize<Dictionary<string, string>>(ReadSmall(files["secrets.json"], 4096));

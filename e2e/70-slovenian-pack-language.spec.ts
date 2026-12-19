@@ -7,10 +7,21 @@ test('Slovenian setup is an explicit choice in English and survives going back',
   await signIn(page);
   await page.request.put('/api/v1/language', { data: { language: 'en' } });
   try {
+    // Exercise the initial loading state: isVisible() does not wait for onboarding data.
+    let delayed = false;
+    await page.route('**/api/v1/onboarding', async (route) => {
+      if (!delayed && route.request().method() === 'GET') {
+        delayed = true;
+        await new Promise((resolve) => setTimeout(resolve, 1200));
+      }
+      await route.continue();
+    });
     await page.goto('/app/einrichtung');
+    await expect(page.getByRole('list', { name: 'Steps' })).toBeVisible();
     const back = page.getByRole('button', { name: 'Back', exact: true });
     if (await back.isVisible()) await back.click();
     if (await back.isVisible()) await back.click();
+    await expect(page.locator('.onb-type-step')).toBeVisible();
     await page.getByText('Camp or apartment: check your food offering').click();
     await expect(page.getByText('The answers below are informational', { exact: false })).toBeVisible();
     await page.getByLabel('I offer breakfast, drinks or other food').check();
