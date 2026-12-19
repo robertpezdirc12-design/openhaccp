@@ -11,3 +11,15 @@ Program in zbirka poslušata samo na tem računalniku; dostop s telefona ni omog
 Podatki so v `%LOCALAPPDATA%\OpenHACCP`: `postgres` je podatkovna zbirka, `files` so priložene datoteke, `secrets.json` pa vsebuje geslo zbirke in ključ za šifriranje. Dostop do mape omeji na zaupanja vredne uporabnike Windows. **Ključa ne spreminjaj ali briši**; brez njega šifriranih podatkov ni mogoče obnoviti.
 
 **Varnostna kopija:** ustavi aplikacijo in kopiraj celotno mapo `%LOCALAPPDATA%\OpenHACCP` na varno mesto; redno preizkusi obnovo. Varnostna kopija vsebuje občutljive podatke in ključe. Pred posodobitvijo jo vedno ustvari. Nova izdaja se razširi v ločeno mapo `versions`, podatki pa ostanejo na mestu. Ne vračaj stare različice čez migrirano zbirko brez preverjene obnove. Če je prvi zagon prekinjen ali manjka `secrets.json`, program podatkov ne briše samodejno; preveri stanje in po potrebi obnovi kopijo.
+
+## Varnostna kopija z izbirnim oknom
+
+1. Aplikacijo ustavi s **Ctrl+C** in počakaj, da se okno zapre in PostgreSQL ustavi.
+2. Na namizju naredi bližnjico do `OpenHACCP.exe`. V lastnostih bližnjice za navedeno pot do programa dodaj presledek in `--backup`. Primer cilja: `"C:\Prenosi\OpenHACCP.exe" --backup`.
+3. Zaženi to bližnjico in v oknu izberi novo datoteko ZIP **zunaj** podatkovne mape OpenHACCP. Za poznejše kopije izberi novo ime. Alternativa v ukazni vrstici je `OpenHACCP.exe --backup "D:\Kopije\kopija.zip"`.
+
+Program zavrne kopiranje, če je aplikacija zagnana, če v podatkovni zbirki še obstaja `postmaster.pid`, če manjkajo ključi ali če cilj že obstaja. Po nepravilnem izklopu lahko PID datoteka ostane: ne briši je na pamet; preveri, da je zbirka ustavljena, in po potrebi poišči pomoč. Simbolične povezave in preusmerjene mape niso podprte. Neuspešna kopija se poskuša odstraniti; če odstranitev ni mogoča, je treba nepopolno datoteko varno izbrisati.
+
+ZIP vsebuje zbirko, priloge, dnevnik izbrisov in `secrets.json`, ne pa zamenljivih programskih datotek v `versions` ali dnevniških datotek PostgreSQL. **Ni šifriran** in vsebuje osebne podatke ter ključ: zaščiti ga pred nepooblaščenim dostopom, hrani ločeno od računalnika in ga varno izbriši, ko ni več potreben. Preveri tudi razpoložljiv prostor.
+
+Kopija ni samodejna in ustvarjen ZIP sam po sebi še ne dokazuje uspešne obnove. Za preverjanje obnove uporabi ločeno prazno testno okolje z združljivo različico programa in PostgreSQL; obstoječe namestitve ne prepisuj. Pred dejansko obnovo naj novejše podatke in ključe zavaruje strokovnjak. Še posebej preveri **novejši dnevnik izbrisov osebnih podatkov**: obnova stare kopije ga ne sme izgubiti ali obuditi pozneje izbrisanih podatkov. Samodejna obnova v aplikaciji še ni na voljo.
