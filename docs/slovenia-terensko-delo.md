@@ -10,6 +10,23 @@ Delovni pripomoček za nosilca živilske dejavnosti, ne celovit HACCP načrt ali
 4. Določite varne postopke za prekinitev dejavnosti in sezonski zagon, dobavitelje in sledljivost, čiščenje, škodljivce, vodo, ravnanje z odpadki, osebno higieno, usposobljenost, preverjanje meril in termometrov ter ravnanje ob izpadu vode ali elektrike.
 5. Zagotovite zahtevane informacije o alergenih v dejanski ponudbi in obvladovanje navzkrižnega stika. Uredba RS za obrate javne prehrane zahteva navedbo alergenov najmanj na enem mestu predstavitve ponudbe jedi; izvoz iz aplikacije sam ne dokazuje, da so informacije gostom dejansko dostopne.
 
+## Podatki, ki jih dopolni nosilec obrata
+
+To ni obrazec, ki bi se sam shranil v aplikacijo, in ne nadomešča dokazil. Uporabite ga pri pripravi opisa obrata in postopkov; ne vnašajte diagnoz ali nepotrebnih osebnih podatkov.
+
+- Nosilec, stalni obrat, odgovorna oseba in obdobje sezone: __________
+- Dejanske dejavnosti, registracija/odobritev in preverjene spremembe: __________
+- Vrste jedi in živil, dobavitelji, način prepoznavanja serij: __________
+- Kje potekajo nabava, hranjenje, priprava, prevoz in strežba: __________
+- Zunanje lokacije, oprema, vir vode in razdelitev odgovornosti: __________
+- Dejanske nevarnosti, ukrepi, razvrstitve, strokovno določena merila, merilna mesta in pogostost: __________
+- Alergeni in način prikaza gostom, preprečevanje navzkrižnega stika: __________
+- Ukrepanje ob odstopanjih, izpadih vode/elektrike, nevarnem živilu in po dogodku: __________
+- Urniki čiščenja, nadzora škodljivcev, preverjanja opreme in usposabljanja: __________
+- Odgovorni za izvedbo, pregled, dokazila in roke hrambe: __________
+
+V aplikaciji podatke razporedite v opis obsega HACCP načrta, njegove korake, prilagojene predloge in evidence; delovna vprašanja ne ustvarijo načrta samodejno. Pri posameznem dogodku dopolnite še lokacijo, čas, serije, dejanske meritve in ukrepe.
+
 ## Izhodišča za analizo nevarnosti
 
 To so primeri vprašanj za analizo, **ne vnaprej določene KKT, zakonske meje ali popoln seznam**. Uporabite samo postopke, ki jih res izvajate, in dodajte svoje. Pri vsakem določite nosilca, merilo, način spremljanja, odgovornega, ukrep in način preverjanja.

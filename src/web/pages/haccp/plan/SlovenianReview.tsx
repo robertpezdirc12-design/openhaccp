@@ -21,6 +21,19 @@ export function SlovenianReview({ templates, canReadConcept }: { templates: Temp
       <p>{tx('haccp.slReview.intro')}</p>
       <p>{tx('haccp.slReview.customize')}</p>
       <UniversalBasics templates={templates} />
+      <details>
+        <summary>{tx('haccp.slReview.selfTitle')}</summary>
+        <p>{tx('haccp.slReview.selfIntro')}</p>
+        <ol>
+          <li>{tx('haccp.slReview.selfScope')}</li>
+          <li>{tx('haccp.slReview.selfFlow')}</li>
+          <li>{tx('haccp.slReview.selfTemplates')}</li>
+          <li>{tx('haccp.slReview.selfEvent')}</li>
+          <li>{tx('haccp.slReview.selfPeople')}</li>
+        </ol>
+        {canReadConcept && <p><Link to="/haccp-konzept">{tx('haccp.slReview.conceptLink')}</Link></p>}
+      </details>
+
       {canReadConcept && concept.data && !concept.data.current && <p><Link to="/haccp-konzept">{tx('haccp.slReview.noConcept')} {tx('haccp.slReview.conceptLink')}</Link></p>}
       {settings.data && !settings.data.allergenJurisdiction && <p><Link to="/plan/einstellungen">{tx('haccp.slReview.noCountry')} {tx('haccp.slReview.countryLink')}</Link></p>}
       {(review.isError || settings.isError || (canReadConcept && concept.isError)) && <p role="alert">{tx('haccp.slReview.error')}</p>}
